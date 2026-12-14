@@ -1,0 +1,352 @@
+import { PROJECT_KEY_REGEX, STATUS_CATEGORIES, STATUS_CATEGORY_LABELS, type Status, type StatusCategory } from '@myworkflow/shared';
+import { Archive, ArchiveRestore, ArrowLeft, ArrowRight, Plus, Trash2 } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router';
+import { useArchiveProject, useBoardConfig, useBoardConfigMutations, useProject, useProjectIssues, useUpdateProject } from '../../api/hooks';
+import { StatusLozenge } from '../../components/icons';
+import { ErrorMessage, Spinner } from '../../components/Misc';
+import { Modal } from '../../components/Modal';
+import { useToast } from '../../components/Toasts';
+import styles from './ProjectSettings.module.css';
+
+export function ProjectSettingsPage() {
+  const { projectKey = '' } = useParams();
+  const { data: project } = useProject(projectKey);
+  return (
+    <div className="page">
+      <div className="breadcrumbs">
+        <Link to="/projects">Projects</Link> / <Link to={`/projects/${projectKey}/board`}>{project?.name}</Link>
+      </div>
+      <h1 style={{ marginBottom: 20 }}>Configuración del proyecto</h1>
+      <DetailsSection />
+      <BoardSection />
+    </div>
+  );
+}
+
+function DetailsSection() {
+  const { projectKey = '' } = useParams();
+  const { data: project } = useProject(projectKey);
+  const update = useUpdateProject(projectKey);
+  const archive = useArchiveProject();
+  const toast = useToast();
+  const navigate = useNavigate();
+  const [name, setName] = useState('');
+  const [key, setKey] = useState('');
+  const [description, setDescription] = useState('');
+
+  useEffect(() => {
+    if (project) {
+      setName(project.name);
+      setKey(project.key);
+      setDescription(project.description);
+    }
+  }, [project]);
+
+  if (!project) return <Spinner />;
+  const dirty = name !== project.name || key !== project.key || description !== project.description;
+
+  const save = async () => {
+    if (!PROJECT_KEY_REGEX.test(key)) return toast.error('Clave no válida (2–10 caracteres A-Z/0-9, empieza por letra)');
+    try {
+      const p = await update.mutateAsync({ name, key, description });
+      toast.success('Proyecto actualizado');
+      if (p.key !== projectKey) navigate(`/projects/${p.key}/settings`, { replace: true });
+    } catch (e) {
+      toast.error((e as Error).message);
+    }
+  };
+
+  return (
+    <section className={`card ${styles.section}`}>
+      <h2>Detalles</h2>
+      <div className={styles.grid}>
+        <div className="field">
+          <label>Nombre</label>
+          <input className="input" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} />
+        </div>
+        <div className="field">
+          <label>Clave</label>
+          <input className="input mono" value={key} maxLength={10} onChange={(e) => setKey(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))} />
+          {key !== project.key && (
+            <span className="field-hint">
+              Las issues pasarán a llamarse {key}-1, {key}-2… Los enlaces con {project.key}-N seguirán funcionando.
+            </span>
+          )}
+        </div>
+      </div>
+      <div className="field">
+        <label>Descripción</label>
+        <textarea className="textarea" value={description} onChange={(e) => setDescription(e.target.value)} rows={3} />
+      </div>
+      <div style={{ display: 'flex', gap: 8 }}>
+        <button className="btn btn-primary" disabled={!dirty || update.isPending} onClick={save}>
+          Guardar cambios
+        </button>
+        <div className="spacer" />
+        <button
+          className="btn"
+          onClick={() =>
+            archive.mutate(
+              { key: project.key, archived: !project.archivedAt },
+              { onSuccess: () => toast.success(project.archivedAt ? 'Proyecto restaurado' : 'Proyecto archivado'), onError: (e) => toast.error(e.message) }
+            )
+          }
+        >
+          {project.archivedAt ? <><ArchiveRestore size={15} /> Restaurar proyecto</> : <><Archive size={15} /> Archivar proyecto</>}
+        </button>
+      </div>
+      {project.archivedAt && <p className="small muted">Un proyecto archivado no admite issues nuevas y no aparece en las listas por defecto.</p>}
+    </section>
+  );
+}
+
+function BoardSection() {
+  const { projectKey = '' } = useParams();
+  const { data: config, isLoading, error } = useBoardConfig(projectKey);
+  const { data: issues = [] } = useProjectIssues(projectKey);
+  const m = useBoardConfigMutations(projectKey);
+  const toast = useToast();
+  const [newColumn, setNewColumn] = useState('');
+  const [newStatus, setNewStatus] = useState<{ name: string; category: StatusCategory; columnId: number | null }>({ name: '', category: 'in_progress', columnId: null });
+  const [deleting, setDeleting] = useState<Status | null>(null);
+
+  if (isLoading) return <Spinner />;
+  if (error || !config) return <ErrorMessage error={error} />;
+
+  const onErr = { onError: (e: Error) => toast.error(e.message) };
+  const columns = config.columns;
+  const statusesOf = (columnId: number | null) => config.statuses.filter((s) => s.columnId === columnId);
+  const countIn = (statusId: number) => issues.filter((i) => i.status.id === statusId).length;
+
+  const moveColumn = (idx: number, dir: -1 | 1) => {
+    const ids = columns.map((c) => c.id);
+    const j = idx + dir;
+    if (j < 0 || j >= ids.length) return;
+    [ids[idx], ids[j]] = [ids[j]!, ids[idx]!];
+    m.reorderColumns.mutate(ids, onErr);
+  };
+
+  const unmapped = statusesOf(null);
+
+  return (
+    <section className={`card ${styles.section}`}>
+      <h2>Board y estados</h2>
+      <p className="muted small" style={{ marginTop: 4 }}>
+        Cada columna del board agrupa uno o más estados. Arrastrar una tarjeta a una columna la pasa al primer estado de esa columna. La
+        categoría de cada estado (Por hacer / En curso / Hecho) se usa para el progreso y los reports.
+      </p>
+
+      <div className={styles.columns}>
+        {columns.map((col, idx) => (
+          <div key={col.id} className={styles.column}>
+            <div className={styles.columnHead}>
+              <input
+                className="input input-sm"
+                defaultValue={col.name}
+                onBlur={(e) => e.target.value.trim() && e.target.value !== col.name && m.updateColumn.mutate({ id: col.id, name: e.target.value.trim() }, onErr)}
+                aria-label="Nombre de la columna"
+              />
+            </div>
+            <div className={styles.columnTools}>
+              <label className="small muted" title="Límite de trabajo en curso">
+                Máx.
+                <input
+                  className="input input-sm"
+                  style={{ width: 56, marginLeft: 4 }}
+                  type="number"
+                  min={1}
+                  defaultValue={col.wipLimit ?? ''}
+                  onBlur={(e) => {
+                    const v = e.target.value === '' ? null : Number(e.target.value);
+                    if (v !== col.wipLimit) m.updateColumn.mutate({ id: col.id, wipLimit: v }, onErr);
+                  }}
+                />
+              </label>
+              <div className="spacer" />
+              <button className="btn btn-subtle btn-icon btn-sm" disabled={idx === 0} onClick={() => moveColumn(idx, -1)} title="Mover a la izquierda">
+                <ArrowLeft size={14} />
+              </button>
+              <button className="btn btn-subtle btn-icon btn-sm" disabled={idx === columns.length - 1} onClick={() => moveColumn(idx, 1)} title="Mover a la derecha">
+                <ArrowRight size={14} />
+              </button>
+              <button
+                className="btn btn-subtle btn-icon btn-sm"
+                disabled={columns.length <= 1}
+                onClick={() => window.confirm(`¿Eliminar la columna "${col.name}"? Sus estados quedarán sin columna.`) && m.deleteColumn.mutate(col.id, onErr)}
+                title="Eliminar columna"
+              >
+                <Trash2 size={14} />
+              </button>
+            </div>
+            <div className={styles.statusList}>
+              {statusesOf(col.id).map((s) => (
+                <StatusRow key={s.id} status={s} count={countIn(s.id)} onDelete={() => setDeleting(s)} />
+              ))}
+              {statusesOf(col.id).length === 0 && <div className="small muted">Sin estados</div>}
+            </div>
+          </div>
+        ))}
+        <div className={`${styles.column} ${styles.newColumn}`}>
+          <input className="input input-sm" placeholder="Nueva columna" value={newColumn} onChange={(e) => setNewColumn(e.target.value)} />
+          <button
+            className="btn btn-sm"
+            disabled={!newColumn.trim()}
+            onClick={() => m.createColumn.mutate(newColumn.trim(), { ...onErr, onSuccess: () => setNewColumn('') })}
+          >
+            <Plus size={14} /> Añadir columna
+          </button>
+        </div>
+      </div>
+
+      {unmapped.length > 0 && (
+        <div className={styles.unmapped}>
+          <h3>Estados sin columna</h3>
+          <p className="small muted">Sus issues no aparecen en el board. Asígnales una columna.</p>
+          {unmapped.map((s) => (
+            <StatusRow key={s.id} status={s} count={countIn(s.id)} onDelete={() => setDeleting(s)} />
+          ))}
+        </div>
+      )}
+
+      <h3 style={{ marginTop: 20, marginBottom: 8 }}>Añadir estado</h3>
+      <div className={styles.addStatus}>
+        <input className="input input-sm" placeholder="Nombre del estado" value={newStatus.name} onChange={(e) => setNewStatus({ ...newStatus, name: e.target.value })} />
+        <select className="select select-sm" value={newStatus.category} onChange={(e) => setNewStatus({ ...newStatus, category: e.target.value as StatusCategory })}>
+          {STATUS_CATEGORIES.map((c) => (
+            <option key={c} value={c}>
+              {STATUS_CATEGORY_LABELS[c]}
+            </option>
+          ))}
+        </select>
+        <select className="select select-sm" value={newStatus.columnId ?? ''} onChange={(e) => setNewStatus({ ...newStatus, columnId: e.target.value ? Number(e.target.value) : null })}>
+          <option value="">Sin columna</option>
+          {columns.map((c) => (
+            <option key={c.id} value={c.id}>
+              Columna: {c.name}
+            </option>
+          ))}
+        </select>
+        <button
+          className="btn btn-primary btn-sm"
+          disabled={!newStatus.name.trim()}
+          onClick={() =>
+            m.createStatus.mutate(
+              { ...newStatus, name: newStatus.name.trim() },
+              { ...onErr, onSuccess: () => setNewStatus({ name: '', category: 'in_progress', columnId: null }) }
+            )
+          }
+        >
+          Añadir
+        </button>
+      </div>
+      <p className="small muted" style={{ marginTop: 12 }}>Las transiciones permitidas entre estados se configuran en la fase 2.</p>
+
+      {deleting && <DeleteStatusModal status={deleting} statuses={config.statuses} count={countIn(deleting.id)} onClose={() => setDeleting(null)} />}
+    </section>
+  );
+}
+
+function StatusRow({ status, count, onDelete }: { status: Status; count: number; onDelete: () => void }) {
+  const { projectKey = '' } = useParams();
+  const { data: config } = useBoardConfig(projectKey);
+  const m = useBoardConfigMutations(projectKey);
+  const toast = useToast();
+  const onErr = { onError: (e: Error) => toast.error(e.message) };
+  return (
+    <div className={styles.statusRow}>
+      <StatusLozenge name={status.name} category={status.category} />
+      <span className="small muted">{count}</span>
+      <div className="spacer" />
+      <select
+        className="select select-sm"
+        style={{ width: 'auto' }}
+        value={status.category}
+        title="Categoría"
+        onChange={(e) => m.updateStatus.mutate({ id: status.id, category: e.target.value as StatusCategory }, onErr)}
+      >
+        {STATUS_CATEGORIES.map((c) => (
+          <option key={c} value={c}>
+            {STATUS_CATEGORY_LABELS[c]}
+          </option>
+        ))}
+      </select>
+      <select
+        className="select select-sm"
+        style={{ width: 'auto' }}
+        value={status.columnId ?? ''}
+        title="Columna"
+        onChange={(e) => m.updateStatus.mutate({ id: status.id, columnId: e.target.value ? Number(e.target.value) : null }, onErr)}
+      >
+        <option value="">Sin columna</option>
+        {config?.columns.map((c) => (
+          <option key={c.id} value={c.id}>
+            {c.name}
+          </option>
+        ))}
+      </select>
+      <button
+        className="btn btn-subtle btn-icon btn-sm"
+        title="Renombrar"
+        onClick={() => {
+          const name = window.prompt('Nuevo nombre del estado', status.name)?.trim();
+          if (name && name !== status.name) m.updateStatus.mutate({ id: status.id, name }, onErr);
+        }}
+      >
+        Aa
+      </button>
+      <button className="btn btn-subtle btn-icon btn-sm" title="Eliminar estado" onClick={onDelete}>
+        <Trash2 size={14} />
+      </button>
+    </div>
+  );
+}
+
+function DeleteStatusModal({ status, statuses, count, onClose }: { status: Status; statuses: Status[]; count: number; onClose: () => void }) {
+  const { projectKey = '' } = useParams();
+  const m = useBoardConfigMutations(projectKey);
+  const toast = useToast();
+  const others = statuses.filter((s) => s.id !== status.id);
+  const [moveTo, setMoveTo] = useState<number | undefined>(others[0]?.id);
+  return (
+    <Modal
+      title={`Eliminar estado "${status.name}"`}
+      onClose={onClose}
+      width={460}
+      footer={
+        <>
+          <button className="btn btn-subtle" onClick={onClose}>
+            Cancelar
+          </button>
+          <button
+            className="btn btn-danger"
+            disabled={m.deleteStatus.isPending}
+            onClick={() =>
+              m.deleteStatus.mutate(
+                { id: status.id, moveTo: count ? moveTo : undefined },
+                { onSuccess: () => { toast.success('Estado eliminado'); onClose(); }, onError: (e) => toast.error(e.message) }
+              )
+            }
+          >
+            Eliminar
+          </button>
+        </>
+      }
+    >
+      {count > 0 ? (
+        <div className="field">
+          <label>Hay {count} issues en este estado. ¿A qué estado se mueven?</label>
+          <select className="select" value={moveTo} onChange={(e) => setMoveTo(Number(e.target.value))}>
+            {others.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
+          </select>
+        </div>
+      ) : (
+        <p>No hay issues en este estado.</p>
+      )}
+    </Modal>
+  );
+}

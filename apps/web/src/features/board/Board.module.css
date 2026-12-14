@@ -1,0 +1,195 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+.header {
+  padding: 20px 24px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.filterSearch {
+  position: relative;
+  width: 220px;
+}
+.filterSearch > svg {
+  position: absolute;
+  left: 9px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--c-text-muted);
+  pointer-events: none;
+}
+.filterSearch input {
+  padding-left: 30px;
+}
+.notice {
+  margin: 0 24px 10px;
+  padding: 8px 12px;
+  border-radius: var(--radius);
+  background: var(--c-warning-soft);
+  color: var(--c-warning);
+  font-size: 13px;
+}
+.board {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  gap: 10px;
+  padding: 0 24px 20px;
+  overflow-x: auto;
+  align-items: stretch;
+}
+.column {
+  width: 272px;
+  min-width: 272px;
+  display: flex;
+  flex-direction: column;
+  background: var(--c-surface-2);
+  border-radius: var(--radius-lg);
+  max-height: 100%;
+  transition: opacity 0.15s;
+}
+.overLimit {
+  background: #fbe9e8;
+}
+.disabled {
+  opacity: 0.45;
+}
+.columnHeader {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 12px 8px;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--c-text-subtle);
+}
+.count {
+  font-weight: 600;
+  color: var(--c-text-muted);
+  text-transform: none;
+}
+.overLimit .count {
+  color: var(--c-danger);
+}
+.cards {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 2px 8px 8px;
+  overflow-y: auto;
+  min-height: 80px;
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+  transition: background 0.12s;
+}
+.over {
+  background: rgba(36, 87, 197, 0.06);
+}
+.card {
+  background: var(--c-surface);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm), 0 0 0 1px rgba(16, 30, 60, 0.06);
+  padding: 10px 10px 8px;
+  cursor: grab;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  user-select: none;
+}
+.card:hover {
+  background: #fbfcfe;
+  box-shadow: var(--shadow), 0 0 0 1px rgba(16, 30, 60, 0.08);
+}
+.selected {
+  box-shadow: 0 0 0 2px var(--c-focus);
+}
+.dragging {
+  cursor: grabbing;
+  box-shadow: var(--shadow-lg);
+  transform: rotate(2deg);
+}
+.cardTitle {
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+}
+.cardDone {
+  color: var(--c-text-subtle);
+}
+.cardTags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.epicTag {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: #efe7fb;
+  color: var(--type-epic);
+  text-transform: uppercase;
+}
+.due {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  align-self: flex-start;
+  font-size: 12px;
+  color: var(--c-text-subtle);
+}
+.dueSoon {
+  color: var(--c-warning);
+}
+.overdue {
+  color: var(--c-danger);
+  font-weight: 600;
+}
+.cardFooter {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.keyDone {
+  text-decoration: line-through;
+}
+.subtasks {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 12px;
+  color: var(--c-text-muted);
+}
+.addCard {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 8px 8px;
+  padding: 8px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--c-text-subtle);
+  font: inherit;
+  cursor: pointer;
+}
+.addCard:hover {
+  background: var(--c-surface-hover);
+  color: var(--c-text);
+}

@@ -1,0 +1,82 @@
+.section {
+  padding: 20px 24px;
+  margin-bottom: 20px;
+}
+.section > h2 {
+  margin-bottom: 14px;
+}
+.grid {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 16px;
+}
+.columns {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  padding: 14px 0 6px;
+  align-items: flex-start;
+}
+.column {
+  width: 300px;
+  min-width: 300px;
+  background: var(--c-surface-2);
+  border-radius: var(--radius-lg);
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.newColumn {
+  width: 220px;
+  min-width: 220px;
+  background: transparent;
+  border: 1px dashed var(--c-border-strong);
+}
+.columnHead input {
+  font-weight: 600;
+}
+.columnTools {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.columnTools label {
+  display: inline-flex;
+  align-items: center;
+}
+.statusList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.statusRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  flex-wrap: wrap;
+}
+.unmapped {
+  margin-top: 16px;
+  padding: 12px;
+  border-radius: var(--radius);
+  background: var(--c-warning-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.addStatus {
+  display: flex;
+  gap: 8px;
+  max-width: 760px;
+}
+.addStatus > input {
+  flex: 2;
+}
+.addStatus > select {
+  flex: 1;
+}

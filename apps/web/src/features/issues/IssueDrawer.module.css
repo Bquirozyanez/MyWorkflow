@@ -1,0 +1,20 @@
+.drawer {
+  width: min(760px, 55vw);
+  min-width: 420px;
+  flex-shrink: 0;
+  border-left: 1px solid var(--c-border);
+  box-shadow: -4px 0 16px rgba(16, 30, 60, 0.08);
+  background: var(--c-surface);
+  overflow-y: auto;
+  animation: slideIn 0.16s ease-out;
+}
+@keyframes slideIn {
+  from {
+    transform: translateX(24px);
+    opacity: 0.6;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
