@@ -8,17 +8,28 @@ export function parseDateOnly(d: string): Date {
   return new Date(y!, m! - 1, day!);
 }
 
-export const formatDateOnly = (d: string | null) => (d ? dateFmt.format(parseDateOnly(d)) : '');
-export const formatDateTime = (iso: string) => dateTimeFmt.format(new Date(iso));
+/** Fecha válida o null (evita el RangeError de Intl con fechas vacías o mal formadas). */
+const validDate = (d: Date) => (Number.isFinite(d.getTime()) ? d : null);
 
-export function formatRelative(iso: string): string {
-  const diff = (new Date(iso).getTime() - Date.now()) / 1000;
+export const formatDateOnly = (d: string | null) => {
+  const x = d ? validDate(parseDateOnly(d)) : null;
+  return x ? dateFmt.format(x) : '';
+};
+export const formatDateTime = (iso: string | null | undefined) => {
+  const x = iso ? validDate(new Date(iso)) : null;
+  return x ? dateTimeFmt.format(x) : '';
+};
+
+export function formatRelative(iso: string | null | undefined): string {
+  const d = iso ? validDate(new Date(iso)) : null;
+  if (!d) return '';
+  const diff = (d.getTime() - Date.now()) / 1000;
   const abs = Math.abs(diff);
   if (abs < 45) return 'hace un momento';
   if (abs < 3600) return rtf.format(Math.round(diff / 60), 'minute');
   if (abs < 86400) return rtf.format(Math.round(diff / 3600), 'hour');
   if (abs < 86400 * 7) return rtf.format(Math.round(diff / 86400), 'day');
-  return dateFmt.format(new Date(iso));
+  return dateFmt.format(d);
 }
 
 /** Días desde hoy hasta una fecha 'YYYY-MM-DD' (negativo = vencida). */

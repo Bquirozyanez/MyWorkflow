@@ -1,5 +1,5 @@
 import { PROJECT_KEY_REGEX, type Project } from '@myworkflow/shared';
-import { Archive, ArchiveRestore, ArrowDownUp, Ellipsis, FolderPlus, Pencil } from 'lucide-react';
+import { Archive, ArchiveRestore, ArrowDownUp, Ellipsis, FolderPlus, Pencil, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useArchiveProject, useCreateProject, useProjects } from '../../api/hooks';
@@ -12,12 +12,14 @@ import { useToast } from '../../components/Toasts';
 import { suggestProjectKey } from '../../lib/format';
 import { downloadFromApi } from '../transfer/download';
 import { JsonImportModal } from '../transfer/JsonImportModal';
+import { DeleteProjectDialog } from './DeleteProjectDialog';
 
 export function ProjectsPage() {
   const [showArchived, setShowArchived] = useState(false);
   const { data: projects, isLoading, error } = useProjects(showArchived);
   const [creating, setCreating] = useState(false);
   const [importing, setImporting] = useState(false);
+  const [deleting, setDeleting] = useState<Project | null>(null);
   const archive = useArchiveProject();
   const toast = useToast();
   const navigate = useNavigate();
@@ -61,6 +63,7 @@ export function ProjectsPage() {
         </button>
       </div>
       {importing && <JsonImportModal onClose={() => setImporting(false)} />}
+      {deleting && <DeleteProjectDialog project={deleting} onClose={() => setDeleting(null)} />}
 
       {isLoading ? (
         <Spinner />
@@ -116,6 +119,7 @@ export function ProjectsPage() {
                           label: p.archivedAt ? <><ArchiveRestore size={14} /> Restaurar</> : <><Archive size={14} /> Archivar</>,
                           onSelect: () => toggleArchive(p),
                         },
+                        { key: 'delete', label: <><Trash2 size={14} /> Eliminar…</>, danger: true, onSelect: () => setDeleting(p) },
                       ]}
                     />
                   </td>

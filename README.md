@@ -62,14 +62,14 @@ Para parar el servidor pulsa `Ctrl + C` (si pregunta "¿Desea terminar el trabaj
 ## Datos
 
 - La base de datos está en `data/myworkflow.db` (fuera del control de versiones). Para hacer una copia de seguridad, para el servidor y copia ese archivo.
-- La primera vez que arranca con la base de datos vacía se crea el proyecto de ejemplo **DEMO** (tres sprints cerrados con historial, uno activo y uno futuro; versiones v1.0 publicada, v1.1 y v1.2; filtros guardados y el dashboard «Mi dashboard») y un pequeño proyecto **CASA**.
+- La primera vez que arranca, con una base de datos nueva, se crea el proyecto de ejemplo **DEMO** (tres sprints cerrados con historial, uno activo y uno futuro; versiones v1.0 publicada, v1.1 y v1.2; filtros guardados y el dashboard «Mi dashboard») y un pequeño proyecto **CASA**.
 - Al actualizar a una versión nueva, la base de datos se migra sola al arrancar y **conserva tus datos**. Si quieres ver los datos de ejemplo nuevos (por ejemplo el historial de sprints, las versiones o el dashboard), usa `npm run db:reset`, que **borra todo lo demás**.
 - Para una copia de seguridad completa en un solo archivo también puedes usar **Projects → Importar / exportar → Exportar todo a JSON**.
 - Comandos útiles (iguales en macOS y Windows):
 
   | Comando | Qué hace |
   |---|---|
-  | `npm run seed` | Añade el proyecto DEMO si no existe. |
+  | `npm run seed` | Añade el proyecto DEMO si no existe (por ejemplo, si lo borraste y quieres recuperarlo). |
   | `npm run db:reset` | **Borra todos los datos** y vuelve a crear los de ejemplo. |
   | `npm test` | Ejecuta los tests. |
 
@@ -87,7 +87,7 @@ Copia `.env.example` como `.env` en la raíz y ajusta:
 ## Cómo se usa
 
 - **Barra superior**: *Your work* (pestañas *Asignado a mí*, *Visto recientemente* y *Vence esta semana*), *Projects*, *Filters* (búsquedas de issues y filtros guardados), *Dashboards*, botón **Crear** (siempre visible) y buscador (escribe una clave como `DEMO-5` y pulsa Enter, o busca por texto).
-- **Projects**: crea un proyecto con nombre y clave (la clave se sugiere a partir del nombre). Desde el menú `…` puedes archivarlo o restaurarlo.
+- **Projects**: crea un proyecto con nombre y clave (la clave se sugiere a partir del nombre). Desde el menú `…` (o en su *Configuración*) puedes archivarlo, restaurarlo o **eliminarlo**. Eliminar borra el proyecto con todas sus issues, sprints y versiones y no se puede deshacer: hay que escribir su clave para confirmar (exporta antes a JSON si quieres una copia).
 - **Dentro de un proyecto**, la barra lateral lleva a *Roadmap*, *Backlog*, *Board*, *Reports*, *Issues*, *Releases* y *Configuración*.
 - **Backlog**: los sprints abiertos arriba y el backlog debajo. Arrastra issues para priorizarlas o para moverlas entre sprints y backlog; crea issues en línea con «Crear issue». Cada sección muestra sus story points por categoría (por hacer / en curso / hecho). «Crear sprint» añade uno nuevo; «Iniciar sprint» (en el primero de la lista) pide fechas y objetivo; solo puede haber un sprint activo.
 - **Board**: si hay un sprint activo muestra solo sus issues, con los días que quedan y el botón «Completar sprint» (las pendientes pasan al backlog, al siguiente sprint o a uno nuevo). Sin sprint activo muestra todas las issues. Arrastra tarjetas entre columnas para cambiar su estado, o dentro de una columna para reordenarlas. Filtra por texto, tipo, etiqueta o "Solo mis issues". Haz clic en una tarjeta para abrir el panel de detalle.

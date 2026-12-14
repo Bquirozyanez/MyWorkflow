@@ -52,6 +52,11 @@ export function registerRoutes(app: FastifyInstance, db: DB) {
   app.post('/api/projects/:key/restore', async (req) =>
     projects.setProjectArchived(ctx(req), keyParam.parse(req.params).key, false)
   );
+  app.delete('/api/projects/:key', async (req, reply) => {
+    const { confirm } = z.object({ confirm: z.string().optional() }).parse(req.query);
+    projects.deleteProject(ctx(req), keyParam.parse(req.params).key, confirm);
+    reply.code(204);
+  });
 
   // ---- Workflow y board
   app.get('/api/projects/:key/board-config', async (req) =>

@@ -2,14 +2,19 @@ import { buildApp } from './app';
 import { config, dbPath } from './config';
 import { openDatabase } from './db/connection';
 import { DEFAULT_USER_ID } from './lib/context';
-import { isDatabaseEmpty, seedDemo } from './seed/demo';
+import { isDatabaseEmpty, isFirstRun, markInitialized, seedDemo } from './seed/demo';
 
 const file = dbPath();
 const db = openDatabase(file);
 
-if (config.seedDemo && isDatabaseEmpty(db)) {
-  seedDemo({ db, userId: DEFAULT_USER_ID });
-  console.log('[MyWorkflow] Base de datos vacía: creado el proyecto demo DEMO.');
+// El demo solo se crea la primera vez que se inicializa la base de datos: si después borras todos
+// los proyectos, no vuelve a aparecer. `PRAGMA user_version` marca que ya se inicializó.
+if (isFirstRun(db)) {
+  if (config.seedDemo && isDatabaseEmpty(db)) {
+    seedDemo({ db, userId: DEFAULT_USER_ID });
+    console.log('[MyWorkflow] Base de datos nueva: creado el proyecto demo DEMO.');
+  }
+  markInitialized(db);
 }
 
 const app = await buildApp({

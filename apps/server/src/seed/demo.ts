@@ -13,6 +13,10 @@ export function isDatabaseEmpty(db: DB): boolean {
   return (db.prepare('SELECT count(*) FROM projects').pluck().get() as number) === 0;
 }
 
+/** true si la base de datos nunca se ha inicializado (user_version = 0). */
+export const isFirstRun = (db: DB) => db.pragma('user_version', { simple: true }) === 0;
+export const markInitialized = (db: DB) => void db.pragma('user_version = 1');
+
 const DAY = 86_400_000;
 const isoDaysAgo = (days: number, hour = 10) => {
   const d = new Date(Date.now() - days * DAY);

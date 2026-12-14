@@ -104,7 +104,8 @@ export function recordView(ctx: Ctx, issueId: number, at = nowIso()) {
 export function listRecent(ctx: Ctx, limit = 20): RecentIssue[] {
   const rows = ctx.db
     .prepare(
-      `${ISSUE_SELECT} JOIN recent_views rv ON rv.issue_id = i.id AND rv.user_id = ?
+      // ISSUE_SELECT no incluye columnas de recent_views: se añade la fecha de la visita.
+      `${ISSUE_SELECT.replace('SELECT i.*,', 'SELECT i.*, rv.viewed_at AS viewed_at,')} JOIN recent_views rv ON rv.issue_id = i.id AND rv.user_id = ?
        WHERE p.archived_at IS NULL ORDER BY rv.viewed_at DESC LIMIT ?`
     )
     .all(ctx.userId, Math.min(Math.max(limit, 1), MAX_RECENT)) as (JoinedRow & { viewed_at: string })[];

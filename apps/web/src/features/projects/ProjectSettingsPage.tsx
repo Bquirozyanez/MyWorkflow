@@ -8,6 +8,7 @@ import { ErrorMessage, Spinner } from '../../components/Misc';
 import { Modal } from '../../components/Modal';
 import { useToast } from '../../components/Toasts';
 import styles from './ProjectSettings.module.css';
+import { DeleteProjectDialog } from './DeleteProjectDialog';
 import { TransitionsSection } from './TransitionsSection';
 import { CsvImportModal } from '../transfer/CsvImportModal';
 import { downloadFromApi } from '../transfer/download';
@@ -76,6 +77,7 @@ function DetailsSection() {
   const [name, setName] = useState('');
   const [key, setKey] = useState('');
   const [description, setDescription] = useState('');
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     if (project) {
@@ -137,7 +139,11 @@ function DetailsSection() {
         >
           {project.archivedAt ? <><ArchiveRestore size={15} /> Restaurar proyecto</> : <><Archive size={15} /> Archivar proyecto</>}
         </button>
+        <button className="btn btn-danger" onClick={() => setDeleting(true)}>
+          <Trash2 size={15} /> Eliminar proyecto
+        </button>
       </div>
+      {deleting && <DeleteProjectDialog project={project} onClose={() => setDeleting(false)} onDeleted={() => navigate('/projects')} />}
       {project.archivedAt && <p className="small muted">Un proyecto archivado no admite issues nuevas y no aparece en las listas por defecto.</p>}
     </section>
   );

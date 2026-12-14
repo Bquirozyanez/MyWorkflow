@@ -505,3 +505,17 @@ export function useUpdateAnyIssue() {
     onSuccess: (_d, v) => invalidateIssues(qc, v.key),
   });
 }
+
+/** Elimina un proyecto (irreversible; el servidor exige repetir la clave). */
+export function useDeleteProject() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ key, confirm }: { key: string; confirm: string }) => api.del(`/projects/${key}${qs({ confirm })}`),
+    // Afecta a casi todo (issues, filtros, dashboards, recientes): se refresca todo, sin esperar
+    // (si no, la mutación esperaría a los reintentos del proyecto ya borrado).
+    onSuccess: (_d, v) => {
+      qc.removeQueries({ queryKey: keys.project(v.key) });
+      void qc.invalidateQueries();
+    },
+  });
+}

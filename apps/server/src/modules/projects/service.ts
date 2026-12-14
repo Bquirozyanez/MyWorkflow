@@ -7,7 +7,7 @@ import {
 } from '@myworkflow/shared';
 import type { DB } from '../../db/connection';
 import type { Ctx } from '../../lib/context';
-import { conflict, notFound } from '../../lib/errors';
+import { badRequest, conflict, notFound } from '../../lib/errors';
 import { nowIso } from '../../lib/time';
 import { userFromPrefixed } from '../users/service';
 import { createDefaultWorkflow } from '../workflow/service';
@@ -135,4 +135,21 @@ export function setProjectArchived(ctx: Ctx, key: string, archived: boolean): Pr
     .prepare('UPDATE projects SET archived_at = ?, updated_at = ? WHERE id = ?')
     .run(archived ? nowIso() : null, nowIso(), row.id);
   return getProjectById(ctx.db, row.id);
+}
+
+/**
+ * Elimina un proyecto y todo lo suyo (issues, comentarios, historial, sprints, versiones, board…).
+ * Es irreversible: se exige repetir la clave del proyecto. Los enlaces desde issues de otros
+ * proyectos se borran con sus issues; los filtros que nombraban el proyecto dejan de devolver sus issues.
+ */
+export function deleteProject(ctx: Ctx, key: string, confirmKey: string | undefined): void {
+  const row = getProjectRowByKey(ctx.db, key);
+  if ((confirmKey ?? '').trim().toUpperCase() !== row.key) {
+    throw badRequest(`Para eliminar el proyecto escribe su clave (${row.key})`);
+  }
+  ctx.db.transaction(() => {
+    // Primero las issues (sus tablas dependientes caen en cascada) y después el proyecto.
+    ctx.db.prepare('DELETE FROM issues WHERE project_id = ?').run(row.id);
+    ctx.db.prepare('DELETE FROM projects WHERE id = ?').run(row.id);
+  })();
 }

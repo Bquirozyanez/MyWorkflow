@@ -28,6 +28,7 @@ describe('vistos recientemente', () => {
     const recent = listRecent(ctx, 50);
     expect(recent).toHaveLength(50);
     expect(recent[0]!.title).toBe('i0');
+    expect(Number.isFinite(Date.parse(recent[0]!.viewedAt))).toBe(true);
     expect(new Set(recent.map((r) => r.id)).size).toBe(50);
     expect(listRecent(ctx, 5).map((r) => r.title)).toEqual(['i0', 'i54', 'i53', 'i52', 'i51']);
     const total = ctx.db.prepare('SELECT count(*) FROM recent_views').pluck().get();
