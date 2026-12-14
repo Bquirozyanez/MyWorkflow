@@ -47,3 +47,16 @@ export const ISSUE_KEY_REGEX = /^([A-Z][A-Z0-9]{1,9})-(\d+)$/;
 
 /** Fecha sin hora (YYYY-MM-DD) para evitar desfases de zona horaria. */
 export const DATE_ONLY_REGEX = /^\d{4}-\d{2}-\d{2}$/;
+
+export const SPRINT_STATES = ['future', 'active', 'closed'] as const;
+export type SprintState = (typeof SPRINT_STATES)[number];
+
+export const SPRINT_STATE_LABELS: Record<SprintState, string> = {
+  future: 'Futuro',
+  active: 'Activo',
+  closed: 'Cerrado',
+};
+
+/** Destino de las issues sin terminar al completar un sprint. */
+export const COMPLETE_SPRINT_TARGETS = ['backlog', 'next', 'new'] as const;
+export type CompleteSprintTarget = (typeof COMPLETE_SPRINT_TARGETS)[number];

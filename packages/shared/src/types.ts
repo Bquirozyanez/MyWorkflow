@@ -1,4 +1,5 @@
-import type { IssueType, LinkType, Priority, StatusCategory } from './constants';
+import type { IssueType, LinkType, Priority, SprintState, StatusCategory } from './constants';
+import type { SearchQuery } from './schemas';
 
 export interface User {
   id: number;
@@ -77,6 +78,8 @@ export interface Issue {
   dueDate: string | null;
   rank: string;
   labels: string[];
+  /** Sprint al que pertenece (null = backlog). */
+  sprint: { id: number; name: string; state: SprintState } | null;
   subtaskCount: number;
   subtaskDoneCount: number;
   createdAt: string;
@@ -120,4 +123,50 @@ export interface ApiError {
   error: string;
   message: string;
   details?: unknown;
+}
+
+export interface Sprint {
+  id: number;
+  projectId: number;
+  name: string;
+  goal: string;
+  state: SprintState;
+  startDate: string | null;
+  endDate: string | null;
+  startedAt: string | null;
+  completedAt: string | null;
+  position: number;
+  issueCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** Datos de la vista Backlog: sprints abiertos (activo + futuros) e issues planificables. */
+export interface BacklogData {
+  sprints: Sprint[];
+  /** Issues que no son épicas ni subtareas: las de sprints abiertos y las del backlog sin terminar. */
+  issues: Issue[];
+}
+
+export interface CompleteSprintResult {
+  sprint: Sprint;
+  completedCount: number;
+  movedCount: number;
+  /** Sprint destino de las issues sin terminar (null = backlog). */
+  movedTo: Sprint | null;
+}
+
+export interface RecentIssue extends Issue {
+  viewedAt: string;
+}
+
+export interface SavedFilter {
+  id: number;
+  name: string;
+  description: string;
+  query: SearchQuery;
+  isFavorite: boolean;
+  owner: User | null;
+  createdAt: string;
+  updatedAt: string;
 }

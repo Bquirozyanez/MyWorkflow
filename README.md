@@ -2,7 +2,7 @@
 
 Gestor de proyectos **local y personal** con la experiencia de un tracker ágil: proyectos, issues con claves tipo `WEB-12`, board con arrastrar y soltar, subtareas, enlaces, comentarios e historial. Funciona en tu equipo, sin cuentas ni nube: todo se guarda en un archivo SQLite.
 
-> Estado: **Fase 1 (núcleo)** completada. Backlog, sprints, workflows editables, filtros, reports, roadmap, dashboards y releases llegan en las fases 2 y 3.
+> Estado: **Fase 1 (núcleo)** y **Fase 2 (planificación: backlog, sprints, workflows, Your work y Filters)** completadas. Reports, roadmap, dashboards, releases e importación/exportación llegan en la fase 3.
 
 ## Requisitos
 
@@ -62,7 +62,8 @@ Para parar el servidor pulsa `Ctrl + C` (si pregunta "¿Desea terminar el trabaj
 ## Datos
 
 - La base de datos está en `data/myworkflow.db` (fuera del control de versiones). Para hacer una copia de seguridad, para el servidor y copia ese archivo.
-- La primera vez que arranca con la base de datos vacía se crea el proyecto de ejemplo **DEMO** (y un pequeño proyecto **CASA**).
+- La primera vez que arranca con la base de datos vacía se crea el proyecto de ejemplo **DEMO** (con un sprint cerrado, uno activo y uno futuro, y tres filtros guardados) y un pequeño proyecto **CASA**.
+- Al actualizar a una versión nueva, la base de datos se migra sola al arrancar y **conserva tus datos**. Si quieres ver los datos de ejemplo nuevos (por ejemplo los sprints), usa `npm run db:reset`, que borra todo lo demás.
 - Comandos útiles (iguales en macOS y Windows):
 
   | Comando | Qué hace |
@@ -84,12 +85,14 @@ Copia `.env.example` como `.env` en la raíz y ajusta:
 
 ## Cómo se usa
 
-- **Barra superior**: *Your work* (tus issues pendientes y accesos a proyectos), *Projects*, *Filters* y *Dashboards* (próximas fases), botón **Crear** (siempre visible) y buscador (escribe una clave como `DEMO-5` y pulsa Enter, o busca por texto).
+- **Barra superior**: *Your work* (pestañas *Asignado a mí*, *Visto recientemente* y *Vence esta semana*), *Projects*, *Filters* (búsquedas de issues y filtros guardados), *Dashboards* (fase 3), botón **Crear** (siempre visible) y buscador (escribe una clave como `DEMO-5` y pulsa Enter, o busca por texto).
 - **Projects**: crea un proyecto con nombre y clave (la clave se sugiere a partir del nombre). Desde el menú `…` puedes archivarlo o restaurarlo.
-- **Dentro de un proyecto**, la barra lateral lleva a *Board*, *Issues* y *Configuración* (Roadmap, Backlog, Reports y Releases llegan más adelante).
-- **Board**: arrastra tarjetas entre columnas para cambiar su estado, o dentro de una columna para reordenarlas. Filtra por texto, tipo, etiqueta o "Solo mis issues". Haz clic en una tarjeta para abrir el panel de detalle.
-- **Detalle de issue**: edita el resumen haciendo clic, la descripción con el editor de texto enriquecido, y los campos de la derecha (estado, responsable, prioridad, tipo, etiquetas, épica/padre, story points, fechas). Crea subtareas, enlaza issues ("bloquea a", "se relaciona con"…), comenta y consulta el historial de cambios.
-- **Configuración**: renombra el proyecto o su clave (los enlaces antiguos siguen funcionando), y define columnas del board, límites WIP y estados (con su categoría *Por hacer / En curso / Hecho*).
+- **Dentro de un proyecto**, la barra lateral lleva a *Backlog*, *Board*, *Issues* y *Configuración* (Roadmap, Reports y Releases llegan en la fase 3).
+- **Backlog**: los sprints abiertos arriba y el backlog debajo. Arrastra issues para priorizarlas o para moverlas entre sprints y backlog; crea issues en línea con «Crear issue». Cada sección muestra sus story points por categoría (por hacer / en curso / hecho). «Crear sprint» añade uno nuevo; «Iniciar sprint» (en el primero de la lista) pide fechas y objetivo; solo puede haber un sprint activo.
+- **Board**: si hay un sprint activo muestra solo sus issues, con los días que quedan y el botón «Completar sprint» (las pendientes pasan al backlog, al siguiente sprint o a uno nuevo). Sin sprint activo muestra todas las issues. Arrastra tarjetas entre columnas para cambiar su estado, o dentro de una columna para reordenarlas. Filtra por texto, tipo, etiqueta o "Solo mis issues". Haz clic en una tarjeta para abrir el panel de detalle.
+- **Detalle de issue**: edita el resumen haciendo clic, la descripción con el editor de texto enriquecido, y los campos de la derecha (estado, responsable, prioridad, tipo, etiquetas, épica/padre, story points, sprint, fechas). Crea subtareas, enlaza issues ("bloquea a", "se relaciona con"…), comenta y consulta el historial de cambios.
+- **Configuración**: renombra el proyecto o su clave (los enlaces antiguos siguen funcionando), y define columnas del board, límites WIP y estados (con su categoría *Por hacer / En curso / Hecho*). En **Workflow**, activa «Restringir transiciones» y marca en la matriz a qué estados se puede pasar desde cada uno.
+- **Filters**: «Buscar issues» combina proyecto, tipo, estado, prioridad, responsable, sprint, etiquetas, story points, fechas (creada, actualizada, vence; atajos *vencidas*, *esta semana*, *sin fecha*) y texto. Ordena haciendo clic en las cabeceras. «Guardar como…» la guarda como filtro; márcalo con estrella para tenerlo arriba.
 
 ## Solución de problemas
 

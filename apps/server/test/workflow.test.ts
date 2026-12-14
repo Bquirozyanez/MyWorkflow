@@ -83,3 +83,34 @@ describe('workflows', () => {
     expect(() => deleteColumn(ctx.db, ids[0]!)).toThrow(/al menos una columna/);
   });
 });
+
+describe('editor de transiciones', () => {
+  it('reemplaza el conjunto, ignora duplicados y bucles, y vacío = sin restricciones', async () => {
+    const { setTransitions } = await import('../src/modules/workflow/service');
+    const ctx = makeCtx();
+    const { project, statuses: s } = makeProject(ctx);
+    const cfg = setTransitions(ctx.db, project.id, {
+      transitions: [
+        { fromStatusId: s['Por hacer'], toStatusId: s['En curso'] },
+        { fromStatusId: s['Por hacer'], toStatusId: s['En curso'] },
+        { fromStatusId: s['En curso'], toStatusId: s['En curso'] },
+        { fromStatusId: null, toStatusId: s['Hecho'] },
+      ],
+    });
+    expect(cfg.transitions).toHaveLength(2);
+    expect(isTransitionAllowed(ctx.db, project.id, s['Por hacer'], s['En revisión'])).toBe(false);
+    expect(isTransitionAllowed(ctx.db, project.id, s['En revisión'], s['Hecho'])).toBe(true);
+    expect(setTransitions(ctx.db, project.id, { transitions: [] }).transitions).toEqual([]);
+    expect(isTransitionAllowed(ctx.db, project.id, s['Por hacer'], s['En revisión'])).toBe(true);
+  });
+
+  it('rechaza estados de otro proyecto', async () => {
+    const { setTransitions } = await import('../src/modules/workflow/service');
+    const ctx = makeCtx();
+    const { project, statuses: s } = makeProject(ctx);
+    const other = makeProject(ctx, 'APP');
+    expect(() =>
+      setTransitions(ctx.db, project.id, { transitions: [{ fromStatusId: s['Por hacer'], toStatusId: other.statuses['Hecho'] }] })
+    ).toThrow(/estados del proyecto/);
+  });
+});

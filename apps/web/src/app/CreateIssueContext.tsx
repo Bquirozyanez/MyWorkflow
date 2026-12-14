@@ -7,6 +7,7 @@ export interface CreateIssueDefaults {
   type?: IssueType;
   parentId?: number;
   statusId?: number;
+  sprintId?: number | null;
 }
 
 const Ctx = createContext<(defaults?: CreateIssueDefaults) => void>(() => {});

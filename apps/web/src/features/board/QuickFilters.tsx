@@ -10,14 +10,17 @@ export interface BoardFilters {
   onlyMine: boolean;
   types: IssueType[];
   labels: string[];
+  /** Filtra por épica padre (id). */
+  epicIds: number[];
 }
 
-export const emptyFilters: BoardFilters = { text: '', onlyMine: false, types: [], labels: [] };
+export const emptyFilters: BoardFilters = { text: '', onlyMine: false, types: [], labels: [], epicIds: [] };
 
 export function matchesFilters(i: Issue, f: BoardFilters, myId?: number): boolean {
   if (f.onlyMine && i.assignee?.id !== myId) return false;
   if (f.types.length && !f.types.includes(i.type)) return false;
   if (f.labels.length && !i.labels.some((l) => f.labels.includes(l))) return false;
+  if (f.epicIds.length && !(i.parent && i.parent.type === 'epic' && f.epicIds.includes(i.parent.id))) return false;
   const q = f.text.trim().toLowerCase();
   if (q && !i.title.toLowerCase().includes(q) && !i.key.toLowerCase().includes(q)) return false;
   return true;
@@ -25,10 +28,23 @@ export function matchesFilters(i: Issue, f: BoardFilters, myId?: number): boolea
 
 const toggle = <T,>(arr: T[], v: T) => (arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
 
-export function QuickFilters({ issues, value, onChange }: { issues: Issue[]; value: BoardFilters; onChange: (f: BoardFilters) => void }) {
+export function QuickFilters({
+  issues,
+  value,
+  onChange,
+  epics = [],
+  placeholder = 'Buscar en el board',
+}: {
+  issues: Issue[];
+  value: BoardFilters;
+  onChange: (f: BoardFilters) => void;
+  /** Épicas disponibles para el filtro (si se omite, no se muestra). */
+  epics?: Pick<Issue, 'id' | 'key' | 'title'>[];
+  placeholder?: string;
+}) {
   const labels = useMemo(() => [...new Set(issues.flatMap((i) => i.labels))].sort((a, b) => a.localeCompare(b)), [issues]);
   const types: IssueType[] = ['story', 'task', 'bug', 'subtask'];
-  const active = value.text || value.onlyMine || value.types.length || value.labels.length;
+  const active = value.text || value.onlyMine || value.types.length || value.labels.length || value.epicIds.length;
 
   return (
     <div className={styles.filters}>
@@ -36,7 +52,7 @@ export function QuickFilters({ issues, value, onChange }: { issues: Issue[]; val
         <Search size={15} />
         <input
           className="input input-sm"
-          placeholder="Buscar en el board"
+          placeholder={placeholder}
           value={value.text}
           onChange={(e) => onChange({ ...value, text: e.target.value })}
         />
@@ -45,6 +61,7 @@ export function QuickFilters({ issues, value, onChange }: { issues: Issue[]; val
         Solo mis issues
       </button>
       <Dropdown
+        keepOpen
         trigger={({ toggle: t }) => (
           <button className={`btn btn-sm ${value.types.length ? 'is-active' : 'btn-subtle'}`} onClick={t}>
             Tipo{value.types.length ? ` (${value.types.length})` : ''} <ChevronDown size={14} />
@@ -61,6 +78,7 @@ export function QuickFilters({ issues, value, onChange }: { issues: Issue[]; val
         }))}
       />
       <Dropdown
+        keepOpen
         trigger={({ toggle: t }) => (
           <button className={`btn btn-sm ${value.labels.length ? 'is-active' : 'btn-subtle'}`} onClick={t}>
             Etiqueta{value.labels.length ? ` (${value.labels.length})` : ''} <ChevronDown size={14} />
@@ -80,6 +98,25 @@ export function QuickFilters({ issues, value, onChange }: { issues: Issue[]; val
             : [{ key: 'none', label: 'No hay etiquetas', disabled: true, onSelect: () => {} }]
         }
       />
+      {epics.length > 0 && (
+        <Dropdown
+          keepOpen
+          trigger={({ toggle: t }) => (
+            <button className={`btn btn-sm ${value.epicIds.length ? 'is-active' : 'btn-subtle'}`} onClick={t}>
+              Épica{value.epicIds.length ? ` (${value.epicIds.length})` : ''} <ChevronDown size={14} />
+            </button>
+          )}
+          items={epics.map((e) => ({
+            key: e.id,
+            label: (
+              <>
+                <input type="checkbox" readOnly checked={value.epicIds.includes(e.id)} /> <IssueTypeIcon type="epic" /> {e.title}
+              </>
+            ),
+            onSelect: () => onChange({ ...value, epicIds: toggle(value.epicIds, e.id) }),
+          }))}
+        />
+      )}
       {active ? (
         <button className="btn btn-subtle btn-sm" onClick={() => onChange(emptyFilters)}>
           <X size={14} /> Limpiar filtros

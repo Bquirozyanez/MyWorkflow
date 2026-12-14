@@ -1,4 +1,4 @@
-import { allowedStatusIds, type BoardColumn, type BoardConfig, type Issue } from '@myworkflow/shared';
+import { allowedStatusIds, type BoardColumn, type BoardConfig, type Issue, type Sprint } from '@myworkflow/shared';
 import {
   closestCorners,
   DndContext,
@@ -15,14 +15,16 @@ import {
 } from '@dnd-kit/core';
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { Plus, Settings } from 'lucide-react';
+import { Clock, Info, Plus, Settings } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
-import { useBoardConfig, useMe, useMoveIssue, useProject, useProjectIssues } from '../../api/hooks';
+import { useBoardConfig, useMe, useMoveIssue, useProject, useProjectIssues, useSprints } from '../../api/hooks';
 import { useOpenCreateIssue } from '../../app/CreateIssueContext';
 import { ErrorMessage, Spinner } from '../../components/Misc';
 import { useToast } from '../../components/Toasts';
 import { useSelectIssue } from '../issues/IssueDrawer';
+import { CompleteSprintModal } from '../sprints/SprintModals';
+import { parseDateOnly } from '../../lib/format';
 import { BoardCard } from './BoardCard';
 import { emptyFilters, matchesFilters, QuickFilters, type BoardFilters } from './QuickFilters';
 import styles from './Board.module.css';
@@ -34,10 +36,15 @@ export function BoardPage() {
   const { projectKey = '' } = useParams();
   const { data: project } = useProject(projectKey);
   const { data: config, isLoading: lc, error: ec } = useBoardConfig(projectKey);
-  const { data: issues, isLoading: li, error: ei } = useProjectIssues(projectKey);
+  const { data: allIssues, isLoading: li, error: ei } = useProjectIssues(projectKey);
+  const { data: sprints, isLoading: ls } = useSprints(projectKey);
   const [filters, setFilters] = useState<BoardFilters>(emptyFilters);
+  const [completing, setCompleting] = useState(false);
+  const active = sprints?.find((s) => s.state === 'active');
+  // Modo Scrum: con un sprint activo, el board muestra solo sus issues.
+  const issues = useMemo(() => (active ? allIssues?.filter((i) => i.sprint?.id === active.id) : allIssues), [allIssues, active]);
 
-  if (lc || li) return <Spinner />;
+  if (lc || li || ls) return <Spinner />;
   if (ec || ei || !config || !issues) return <ErrorMessage error={ec ?? ei} />;
 
   return (
@@ -47,20 +54,59 @@ export function BoardPage() {
           <Link to="/projects">Projects</Link> / <Link to={`/projects/${projectKey}/board`}>{project?.name}</Link>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <h1>Board {project?.key}</h1>
+          <h1>{active ? active.name : `Board ${project?.key ?? ''}`}</h1>
+          {active && <DaysLeft sprint={active} />}
           <div className="spacer" />
+          {active && (
+            <button className="btn btn-primary btn-sm" onClick={() => setCompleting(true)}>
+              Completar sprint
+            </button>
+          )}
           <Link to={`/projects/${projectKey}/settings`} className="btn btn-subtle btn-sm">
             <Settings size={15} /> Configurar board
           </Link>
         </div>
+        {active?.goal && <p className={styles.goal}>{active.goal}</p>}
+        {!active && (
+          <p className={styles.notice}>
+            <Info size={15} /> No hay ningún sprint activo: se muestran todas las issues del proyecto.{' '}
+            <Link to={`/projects/${projectKey}/backlog`}>Planifica e inicia un sprint en el Backlog</Link>.
+          </p>
+        )}
         <QuickFilters issues={issues} value={filters} onChange={setFilters} />
       </div>
-      <Board config={config} issues={issues} filters={filters} projectKey={projectKey} />
+      <Board config={config} issues={issues} filters={filters} projectKey={projectKey} sprintId={active?.id ?? null} />
+      {completing && active && <CompleteSprintModal sprint={active} projectKey={projectKey} onClose={() => setCompleting(false)} />}
     </div>
   );
 }
 
-function Board({ config, issues, filters, projectKey }: { config: BoardConfig; issues: Issue[]; filters: BoardFilters; projectKey: string }) {
+function DaysLeft({ sprint }: { sprint: Sprint }) {
+  if (!sprint.endDate) return null;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const days = Math.round((parseDateOnly(sprint.endDate).getTime() - today.getTime()) / 86_400_000);
+  const text = days > 1 ? `Quedan ${days} días` : days === 1 ? 'Queda 1 día' : days === 0 ? 'Termina hoy' : `Terminó hace ${-days} días`;
+  return (
+    <span className="small muted" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+      <Clock size={14} /> {text}
+    </span>
+  );
+}
+
+function Board({
+  config,
+  issues,
+  filters,
+  projectKey,
+  sprintId,
+}: {
+  config: BoardConfig;
+  issues: Issue[];
+  filters: BoardFilters;
+  projectKey: string;
+  sprintId: number | null;
+}) {
   const { data: me } = useMe();
   const move = useMoveIssue();
   const toast = useToast();
@@ -228,7 +274,7 @@ function Board({ config, issues, filters, projectKey }: { config: BoardConfig; i
                   })}
                 </SortableContext>
                 {col.position === Math.min(...config.columns.map((c) => c.position)) && (
-                  <button className={styles.addCard} onClick={() => openCreate({ projectKey, statusId: columnStatuses.get(col.id)?.[0] })}>
+                  <button className={styles.addCard} onClick={() => openCreate({ projectKey, statusId: columnStatuses.get(col.id)?.[0], sprintId })}>
                     <Plus size={15} /> Crear issue
                   </button>
                 )}

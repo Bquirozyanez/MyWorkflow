@@ -1,0 +1,40 @@
+.project {
+  width: 220px;
+  padding: 14px;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  color: inherit;
+}
+.project:hover {
+  border-color: var(--c-border-strong);
+  text-decoration: none;
+}
+.tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 2px solid var(--c-border);
+  margin-bottom: 16px;
+}
+.tab {
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 500;
+  color: var(--c-text-subtle);
+  padding: 8px 12px;
+  margin-bottom: -2px;
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+}
+.tab:hover {
+  color: var(--c-text);
+}
+.tabActive {
+  color: var(--c-primary-text);
+  border-bottom-color: var(--c-primary);
+}
+.groupTitle {
+  font-size: 14px;
+  margin: 0 0 8px;
+}

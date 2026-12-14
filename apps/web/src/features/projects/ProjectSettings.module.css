@@ -80,3 +80,45 @@
 .addStatus > select {
   flex: 1;
 }
+
+.switchRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0;
+  font-weight: 500;
+  cursor: pointer;
+}
+.matrixWrap {
+  overflow-x: auto;
+}
+.matrix {
+  width: auto;
+}
+.matrix th,
+.matrix td {
+  text-align: center;
+  white-space: nowrap;
+}
+.matrix td:first-child,
+.matrix th:first-child {
+  text-align: left;
+}
+.matrixCorner {
+  font-size: 12px;
+  color: var(--c-text-subtle);
+  font-weight: 500;
+}
+.matrixSelf {
+  color: var(--c-text-muted);
+}
+.anyRow td {
+  background: var(--c-surface-2);
+}
+.warning {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--c-warning);
+  font-size: 13px;
+}

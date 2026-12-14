@@ -1,0 +1,149 @@
+.section {
+  background: var(--c-surface-2);
+  border-radius: 8px;
+  padding: 8px 10px 6px;
+  margin-bottom: 16px;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  flex-wrap: wrap;
+}
+
+.title {
+  font-size: 15px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.goal {
+  font-style: italic;
+}
+
+.points {
+  display: inline-flex;
+  gap: 4px;
+  margin-right: 4px;
+}
+
+.pt {
+  min-width: 24px;
+  padding: 0 6px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 20px;
+  text-align: center;
+}
+.ptTodo {
+  background: var(--cat-todo-bg);
+  color: var(--cat-todo-fg);
+}
+.ptProgress {
+  background: var(--cat-progress-bg);
+  color: var(--cat-progress-fg);
+}
+.ptDone {
+  background: var(--cat-done-bg);
+  color: var(--cat-done-fg);
+}
+
+.list {
+  min-height: 44px;
+  border-radius: 6px;
+  border: 1px dashed transparent;
+  margin-top: 6px;
+}
+.over {
+  border-color: var(--c-primary);
+  background: rgba(37, 99, 201, 0.05);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 10px;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  margin-bottom: -1px;
+  cursor: pointer;
+  font-size: 14px;
+}
+.row:hover {
+  background: var(--c-surface-hover);
+}
+.selected {
+  background: var(--c-primary-soft);
+}
+.overlay {
+  box-shadow: 0 6px 18px rgba(20, 40, 80, 0.2);
+  border-radius: 4px;
+  cursor: grabbing;
+}
+.rowTitle {
+  min-width: 80px;
+  flex: 1 1 auto;
+}
+.rowMeta {
+  display: contents;
+}
+@media (max-width: 1100px) {
+  .rowMeta {
+    display: none;
+  }
+}
+.strike {
+  text-decoration: line-through;
+}
+.epic {
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: #5b3fa8;
+  background: #ece6fa;
+  border-radius: 3px;
+  padding: 1px 6px;
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.empty {
+  padding: 14px;
+  text-align: center;
+  color: var(--c-text-subtle);
+  font-size: 13px;
+}
+
+.create {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  background: transparent;
+  color: var(--c-text-subtle);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  border-radius: 4px;
+}
+.create:hover {
+  background: rgba(0, 0, 0, 0.04);
+  color: var(--c-text);
+}
+
+.createForm {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 6px 0;
+}

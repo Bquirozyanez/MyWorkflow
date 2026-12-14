@@ -2,8 +2,12 @@ import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { DB } from './db/connection';
 import { DEFAULT_USER_ID, type Ctx } from './lib/context';
+import { getBacklog } from './modules/backlog/service';
+import * as filters from './modules/filters/service';
 import * as issues from './modules/issues/service';
 import * as projects from './modules/projects/service';
+import { searchIssues } from './modules/search/service';
+import * as sprints from './modules/sprints/service';
 import * as users from './modules/users/service';
 import * as workflow from './modules/workflow/service';
 
@@ -120,4 +124,65 @@ export function registerRoutes(app: FastifyInstance, db: DB) {
     reply.code(204);
   });
   app.get('/api/labels', async () => issues.listLabels(db));
+  // Nombres de estado de todos los proyectos activos (para el buscador de Filters).
+  app.get('/api/statuses', async () =>
+    db
+      .prepare(
+        `SELECT s.name, min(s.category) AS category FROM statuses s JOIN projects p ON p.id = s.project_id
+         WHERE p.archived_at IS NULL GROUP BY lower(s.name) ORDER BY min(CASE s.category WHEN 'todo' THEN 0 WHEN 'in_progress' THEN 1 ELSE 2 END), s.name`
+      )
+      .all()
+  );
+
+  // ---- Sprints y backlog
+  const sprintsQuery = z.object({ includeClosed: z.enum(['0', '1', 'true', 'false']).optional() });
+  app.get('/api/projects/:key/sprints', async (req) => {
+    const q = sprintsQuery.parse(req.query);
+    return sprints.listSprints(db, projectIdOf(keyParam.parse(req.params).key), {
+      includeClosed: q.includeClosed === '1' || q.includeClosed === 'true',
+    });
+  });
+  app.post('/api/projects/:key/sprints', async (req, reply) => {
+    reply.code(201);
+    return sprints.createSprint(ctx(req), projectIdOf(keyParam.parse(req.params).key), req.body as never);
+  });
+  app.get('/api/sprints/:id', async (req) => sprints.getSprint(db, idParam.parse(req.params).id));
+  app.patch('/api/sprints/:id', async (req) => sprints.updateSprint(ctx(req), idParam.parse(req.params).id, req.body as never));
+  app.delete('/api/sprints/:id', async (req, reply) => {
+    sprints.deleteSprint(ctx(req), idParam.parse(req.params).id);
+    reply.code(204);
+  });
+  app.post('/api/sprints/:id/start', async (req) => sprints.startSprint(ctx(req), idParam.parse(req.params).id, req.body as never));
+  app.post('/api/sprints/:id/complete', async (req) =>
+    sprints.completeSprint(ctx(req), idParam.parse(req.params).id, req.body as never)
+  );
+  app.get('/api/projects/:key/backlog', async (req) => getBacklog(db, projectIdOf(keyParam.parse(req.params).key)));
+
+  // ---- Transiciones
+  app.put('/api/projects/:key/transitions', async (req) =>
+    workflow.setTransitions(db, projectIdOf(keyParam.parse(req.params).key), req.body)
+  );
+
+  // ---- Búsqueda, filtros guardados y vistos recientemente
+  app.post('/api/search', async (req) => {
+    const body = z.object({ query: z.unknown() }).parse(req.body ?? {});
+    return searchIssues(db, (body.query ?? {}) as never, { userId: ctx(req).userId });
+  });
+  app.get('/api/filters', async (req) => filters.listFilters(ctx(req)));
+  app.post('/api/filters', async (req, reply) => {
+    reply.code(201);
+    return filters.createFilter(ctx(req), req.body as never);
+  });
+  app.get('/api/filters/:id', async (req) => filters.getFilter(ctx(req), idParam.parse(req.params).id));
+  app.patch('/api/filters/:id', async (req) => filters.updateFilter(ctx(req), idParam.parse(req.params).id, req.body));
+  app.delete('/api/filters/:id', async (req, reply) => {
+    filters.deleteFilter(ctx(req), idParam.parse(req.params).id);
+    reply.code(204);
+  });
+  app.post('/api/issues/:key/view', async (req, reply) => {
+    filters.recordView(ctx(req), issues.getIssueRowByKey(db, keyParam.parse(req.params).key).id);
+    reply.code(204);
+  });
+  const recentQuery = z.object({ limit: z.coerce.number().int().min(1).max(50).optional() });
+  app.get('/api/me/recent', async (req) => filters.listRecent(ctx(req), recentQuery.parse(req.query).limit));
 }

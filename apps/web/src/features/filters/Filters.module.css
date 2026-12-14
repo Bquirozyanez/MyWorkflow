@@ -1,0 +1,76 @@
+.star {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: none;
+  padding: 4px;
+  border-radius: var(--radius-sm);
+  color: var(--c-text-muted);
+  cursor: pointer;
+}
+.star:hover {
+  background: var(--c-surface-hover);
+  color: var(--c-text-subtle);
+}
+.starOn,
+.starOn:hover {
+  color: #d99a00;
+}
+
+.criteria {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+.textBox {
+  position: relative;
+  width: 240px;
+}
+.textBox svg {
+  position: absolute;
+  left: 9px;
+  top: 9px;
+  color: var(--c-text-muted);
+}
+.textBox input {
+  padding-left: 30px;
+}
+.summary {
+  flex-basis: 100%;
+  font-size: 12px;
+  color: var(--c-text-subtle);
+}
+
+.popWrap {
+  position: relative;
+  display: inline-block;
+}
+.pop {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 50;
+  width: 420px;
+  padding: 12px;
+  background: var(--c-surface);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lg);
+}
+.dateRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.dateRow input {
+  width: 150px;
+}
+.dateLabel {
+  width: 80px;
+  flex-shrink: 0;
+  font-size: 13px;
+  font-weight: 500;
+}

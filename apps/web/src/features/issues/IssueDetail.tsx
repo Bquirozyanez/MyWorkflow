@@ -14,7 +14,7 @@ import {
   type UpdateIssueInput,
 } from '@myworkflow/shared';
 import { ChevronDown, Ellipsis, Link2, Maximize2, Plus, Trash2, X } from 'lucide-react';
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import {
   useAddLink,
@@ -25,7 +25,9 @@ import {
   useMe,
   useProject,
   useProjectIssues,
+  useRecordView,
   useRemoveLink,
+  useSprints,
   useUpdateIssue,
 } from '../../api/hooks';
 import { Avatar } from '../../components/Avatar';
@@ -61,6 +63,13 @@ function IssueDetailLoaded({ issue, mode, onClose }: { issue: IssueDetailT; mode
   const navigate = useNavigate();
   const { data: project } = useProject(issue.projectKey);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const recordView = useRecordView();
+
+  // "Visto recientemente" (Your work): se registra al abrir la issue.
+  useEffect(() => {
+    recordView.mutate(issue.key);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [issue.key]);
 
   const save = (patch: UpdateIssueInput) =>
     update.mutateAsync(patch).catch((e: Error) => {
@@ -448,6 +457,39 @@ function StatusButton({ issue, onChange }: { issue: IssueDetailT; onChange: (sta
   );
 }
 
+function SprintField({ issue, onChange }: { issue: IssueDetailT; onChange: (id: number | null) => void }) {
+  const { data: sprints = [] } = useSprints(issue.projectKey);
+  if (issue.type === 'epic') return null;
+  if (issue.type === 'subtask') {
+    return (
+      <Field label="Sprint">
+        <span className={issue.sprint ? '' : 'muted'} title="Las subtareas siguen el sprint de su issue padre">
+          {issue.sprint?.name ?? 'Backlog'}
+        </span>
+      </Field>
+    );
+  }
+  const current = issue.sprint;
+  const options = current && !sprints.some((s) => s.id === current.id) ? [current, ...sprints] : sprints;
+  return (
+    <Field label="Sprint">
+      <select
+        className={`select select-sm ${styles.subtle}`}
+        value={current?.id ?? ''}
+        onChange={(e) => onChange(e.target.value ? Number(e.target.value) : null)}
+      >
+        <option value="">Backlog</option>
+        {options.map((s) => (
+          <option key={s.id} value={s.id} disabled={s.state === 'closed'}>
+            {s.name}
+            {s.state === 'active' ? ' (activo)' : s.state === 'closed' ? ' (cerrado)' : ''}
+          </option>
+        ))}
+      </select>
+    </Field>
+  );
+}
+
 function DetailsPanel({ issue, save }: { issue: IssueDetailT; save: (p: UpdateIssueInput) => Promise<unknown> }) {
   const { data: me } = useMe();
   const { data: projectIssues = [] } = useProjectIssues(issue.projectKey);
@@ -554,6 +596,8 @@ function DetailsPanel({ issue, save }: { issue: IssueDetailT; save: (p: UpdateIs
           </select>
         </Field>
       )}
+
+      <SprintField issue={issue} onChange={(sprintId) => quiet({ sprintId })} />
 
       <Field label="Story points">
         <input

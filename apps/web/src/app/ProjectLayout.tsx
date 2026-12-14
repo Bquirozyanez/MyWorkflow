@@ -13,7 +13,7 @@ export function ProjectLayout() {
 
   const planning = [
     { to: 'roadmap', label: t.projectNav.roadmap, icon: GanttChart, soon: true },
-    { to: 'backlog', label: t.projectNav.backlog, icon: ListTodo, soon: true },
+    { to: 'backlog', label: t.projectNav.backlog, icon: ListTodo },
     { to: 'board', label: t.projectNav.board, icon: SquareKanban },
     { to: 'reports', label: t.projectNav.reports, icon: ChartColumn, soon: true },
   ];

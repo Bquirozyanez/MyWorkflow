@@ -8,6 +8,7 @@ import { ErrorMessage, Spinner } from '../../components/Misc';
 import { Modal } from '../../components/Modal';
 import { useToast } from '../../components/Toasts';
 import styles from './ProjectSettings.module.css';
+import { TransitionsSection } from './TransitionsSection';
 
 export function ProjectSettingsPage() {
   const { projectKey = '' } = useParams();
@@ -20,6 +21,7 @@ export function ProjectSettingsPage() {
       <h1 style={{ marginBottom: 20 }}>Configuración del proyecto</h1>
       <DetailsSection />
       <BoardSection />
+      <TransitionsSection />
     </div>
   );
 }
@@ -240,7 +242,6 @@ function BoardSection() {
           Añadir
         </button>
       </div>
-      <p className="small muted" style={{ marginTop: 12 }}>Las transiciones permitidas entre estados se configuran en la fase 2.</p>
 
       {deleting && <DeleteStatusModal status={deleting} statuses={config.statuses} count={countIn(deleting.id)} onClose={() => setDeleting(null)} />}
     </section>

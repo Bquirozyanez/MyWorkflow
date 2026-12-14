@@ -15,10 +15,12 @@ interface Props {
   items: DropdownItem[];
   align?: 'left' | 'right';
   header?: ReactNode;
+  /** No cerrar al elegir (selección múltiple). */
+  keepOpen?: boolean;
 }
 
 /** Menú desplegable simple; se cierra al hacer clic fuera o pulsar Escape. */
-export function Dropdown({ trigger, items, align = 'left', header }: Props) {
+export function Dropdown({ trigger, items, align = 'left', header, keepOpen }: Props) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -47,7 +49,7 @@ export function Dropdown({ trigger, items, align = 'left', header }: Props) {
               disabled={it.disabled}
               title={it.title}
               onClick={() => {
-                setOpen(false);
+                if (!keepOpen) setOpen(false);
                 it.onSelect();
               }}
             >

@@ -20,16 +20,19 @@ import {
   type LinkType,
   type MoveIssueInput,
   type Priority,
+  type Sprint,
   type StatusCategory,
   type UpdateIssueInput,
 } from '@myworkflow/shared';
 import type { DB } from '../../db/connection';
 import type { Ctx } from '../../lib/context';
 import { AppError, badRequest, conflict, notFound } from '../../lib/errors';
+import { addHistory } from '../../lib/history';
 import { rankAfterLast, rankBetween, rebalanceRanks } from '../../lib/rank';
 import { nowIso } from '../../lib/time';
 import { findProjectRowByKey, getProjectRowByKey } from '../projects/service';
 import { findUser, userFromPrefixed } from '../users/service';
+import { onStoryPointsChanged, setIssueSprint } from '../sprints/service';
 import { defaultStatusId, getStatusRow, isTransitionAllowed } from '../workflow/service';
 
 // ---- Lectura -----------------------------------------------------------------
@@ -51,14 +54,16 @@ export interface IssueRow {
   due_date: string | null;
   rank: string;
   resolved_at: string | null;
+  sprint_id: number | null;
   created_at: string;
   updated_at: string;
 }
 
 const LABEL_SEP = '\u001f';
 
-const ISSUE_SELECT = `
+export const ISSUE_SELECT = `
   SELECT i.*, p.key AS project_key,
+         sp.name AS sprint_name, sp.state AS sprint_state,
          s.name AS status_name, s.category AS status_category,
          a.id AS a_id, a.name AS a_name, a.email AS a_email, a.avatar_color AS a_color,
          r.id AS r_id, r.name AS r_name, r.email AS r_email, r.avatar_color AS r_color,
@@ -74,11 +79,12 @@ const ISSUE_SELECT = `
   LEFT JOIN users a ON a.id = i.assignee_id
   LEFT JOIN users r ON r.id = i.reporter_id
   LEFT JOIN issues par ON par.id = i.parent_id
-  LEFT JOIN projects pp ON pp.id = par.project_id`;
+  LEFT JOIN projects pp ON pp.id = par.project_id
+  LEFT JOIN sprints sp ON sp.id = i.sprint_id`;
 
-type JoinedRow = IssueRow & Record<string, unknown>;
+export type JoinedRow = IssueRow & Record<string, unknown>;
 
-function mapIssue(r: JoinedRow): Issue {
+export function mapIssue(r: JoinedRow): Issue {
   const labels = r.label_names ? String(r.label_names).split(LABEL_SEP).sort((a, b) => a.localeCompare(b)) : [];
   return {
     id: r.id,
@@ -107,6 +113,10 @@ function mapIssue(r: JoinedRow): Issue {
     dueDate: r.due_date,
     rank: r.rank,
     labels,
+    sprint:
+      r.sprint_id != null
+        ? { id: r.sprint_id, name: r.sprint_name as string, state: r.sprint_state as Sprint['state'] }
+        : null,
     subtaskCount: Number(r.subtask_count ?? 0),
     subtaskDoneCount: Number(r.subtask_done_count ?? 0),
     createdAt: r.created_at,
@@ -287,12 +297,6 @@ function assertStatusInProject(db: DB, statusId: number, projectId: number) {
 
 // ---- Historial ---------------------------------------------------------------
 
-function addHistory(ctx: Ctx, issueId: number, field: string, oldValue: string | null, newValue: string | null) {
-  ctx.db
-    .prepare('INSERT INTO issue_history (issue_id, actor_id, field, old_value, new_value, created_at) VALUES (?, ?, ?, ?, ?, ?)')
-    .run(issueId, ctx.userId, field, oldValue, newValue, nowIso());
-}
-
 function logStatusChange(
   ctx: Ctx,
   issue: { id: number; project_id: number },
@@ -405,6 +409,13 @@ export function createIssue(ctx: Ctx, input: CreateIssueInput): Issue {
     setLabels(db, id, normalizeLabels(data.labels));
     addHistory(ctx, id, 'created', null, `${project.key}-${number}`);
     logStatusChange(ctx, { id, project_id: project.id }, null, { id: status.id, category: status.category }, now);
+    // Sprint: las subtareas heredan el de su padre; el resto, el indicado (si lo hay).
+    if (data.type === 'subtask' && data.parentId != null) {
+      const parentSprint = getIssueRowById(db, data.parentId).sprint_id;
+      if (parentSprint != null) setIssueSprint(ctx, id, parentSprint, { fromParent: true });
+    } else if (data.sprintId != null) {
+      setIssueSprint(ctx, id, data.sprintId);
+    }
     return getIssueById(db, id);
   })();
 }
@@ -492,6 +503,22 @@ export function updateIssue(ctx: Ctx, key: string, input: UpdateIssueInput): Iss
         row.id
       );
     }
+
+    // Story points en un sprint activo → evento de alcance (burndown).
+    if (data.storyPoints !== undefined && data.storyPoints !== row.story_points) {
+      onStoryPointsChanged(ctx, row.id, row.story_points, data.storyPoints);
+    }
+
+    // Sprint: las épicas salen del sprint; las subtareas siguen al padre; el resto, lo indicado.
+    if (nextType === 'epic') {
+      if (row.sprint_id != null) setIssueSprint(ctx, row.id, null, { fromParent: true });
+      if (data.sprintId != null) throw badRequest('Las épicas no se añaden a sprints');
+    } else if (nextType === 'subtask') {
+      const parentSprint = nextParent != null ? getIssueRowById(db, nextParent).sprint_id : null;
+      setIssueSprint(ctx, row.id, parentSprint, { fromParent: true });
+    } else if (data.sprintId !== undefined) {
+      setIssueSprint(ctx, row.id, data.sprintId);
+    }
     return getIssueById(db, row.id);
   })();
 }
@@ -506,6 +533,7 @@ export function moveIssue(ctx: Ctx, key: string, input: MoveIssueInput): Issue {
   return db.transaction(() => {
     const row = getIssueRowByKey(db, key);
     if (data.statusId !== undefined) applyStatusChange(ctx, row, data.statusId);
+    if (data.sprintId !== undefined) setIssueSprint(ctx, row.id, data.sprintId);
 
     if (data.prevIssueId !== undefined || data.nextIssueId !== undefined) {
       const neighbourRank = (id: number | null | undefined) => {

@@ -1,7 +1,7 @@
 import { ISSUE_TYPE_LABELS, ISSUE_TYPES, PRIORITIES, PRIORITY_LABELS, type IssueType, type Priority } from '@myworkflow/shared';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
-import { useBoardConfig, useCreateIssue, useMe, useProjectIssues, useProjects } from '../../api/hooks';
+import { useBoardConfig, useCreateIssue, useMe, useProjectIssues, useProjects, useSprints } from '../../api/hooks';
 import type { CreateIssueDefaults } from '../../app/CreateIssueContext';
 import { IssueTypeIcon } from '../../components/icons';
 import { LabelsInput } from '../../components/LabelsInput';
@@ -25,6 +25,7 @@ export function CreateIssueModal({ defaults, onClose }: { defaults: CreateIssueD
   const [labels, setLabels] = useState<string[]>([]);
   const [parentId, setParentId] = useState<number | null>(defaults.parentId ?? null);
   const [statusId, setStatusId] = useState<number | null>(defaults.statusId ?? null);
+  const [sprintId, setSprintId] = useState<number | null>(defaults.sprintId ?? null);
   const [storyPoints, setStoryPoints] = useState('');
   const [startDate, setStartDate] = useState('');
   const [dueDate, setDueDate] = useState('');
@@ -34,6 +35,9 @@ export function CreateIssueModal({ defaults, onClose }: { defaults: CreateIssueD
 
   const { data: projectIssues = [] } = useProjectIssues(effectiveProject);
   const { data: config } = useBoardConfig(effectiveProject);
+  const { data: sprints = [] } = useSprints(effectiveProject);
+  // Épicas no van a sprints; las subtareas heredan el de su padre.
+  const sprintSelectable = type !== 'epic' && type !== 'subtask';
 
   const parentOptions = useMemo(() => {
     if (type === 'epic') return [];
@@ -62,6 +66,7 @@ export function CreateIssueModal({ defaults, onClose }: { defaults: CreateIssueD
         labels,
         parentId,
         statusId: statusId ?? undefined,
+        sprintId: sprintSelectable ? sprintId : null,
         storyPoints: storyPoints === '' ? null : Number(storyPoints),
         startDate: startDate || null,
         dueDate: dueDate || null,
@@ -115,7 +120,7 @@ export function CreateIssueModal({ defaults, onClose }: { defaults: CreateIssueD
           <div className="row">
             <div className="field">
               <label className="required">Proyecto</label>
-              <select className="select" value={effectiveProject} onChange={(e) => { setProjectKey(e.target.value); setParentId(null); setStatusId(null); }}>
+              <select className="select" value={effectiveProject} onChange={(e) => { setProjectKey(e.target.value); setParentId(null); setStatusId(null); setSprintId(null); }}>
                 {projects.map((p) => (
                   <option key={p.key} value={p.key}>
                     {p.name} ({p.key})
@@ -205,9 +210,29 @@ export function CreateIssueModal({ defaults, onClose }: { defaults: CreateIssueD
             </div>
           </div>
 
-          <div className="field">
-            <label>Etiquetas</label>
-            <LabelsInput value={labels} onChange={setLabels} />
+          <div className="row">
+            <div className="field">
+              <label>Sprint</label>
+              <select
+                className="select"
+                value={sprintSelectable ? (sprintId ?? '') : ''}
+                disabled={!sprintSelectable}
+                onChange={(e) => setSprintId(e.target.value ? Number(e.target.value) : null)}
+              >
+                <option value="">{type === 'subtask' ? 'El de su issue padre' : type === 'epic' ? 'Las épicas no van a sprints' : 'Backlog'}</option>
+                {sprintSelectable &&
+                  sprints.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name}
+                      {s.state === 'active' ? ' (activo)' : ''}
+                    </option>
+                  ))}
+              </select>
+            </div>
+            <div className="field">
+              <label>Etiquetas</label>
+              <LabelsInput value={labels} onChange={setLabels} />
+            </div>
           </div>
 
           <div className="row">

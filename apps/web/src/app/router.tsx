@@ -1,5 +1,8 @@
 import { createBrowserRouter, Navigate } from 'react-router';
+import { BacklogPage } from '../features/backlog/BacklogPage';
 import { BoardPage } from '../features/board/BoardPage';
+import { FilterSearchPage } from '../features/filters/FilterSearchPage';
+import { FiltersPage } from '../features/filters/FiltersPage';
 import { YourWorkPage } from '../features/home/YourWorkPage';
 import { IssuePage } from '../features/issues/IssuePage';
 import { IssuesListPage } from '../features/issues/IssuesListPage';
@@ -26,13 +29,15 @@ export const router = createBrowserRouter([
           { path: 'issues', element: <IssuesListPage /> },
           { path: 'settings', element: <ProjectSettingsPage /> },
           { path: 'roadmap', element: <ComingSoon title="Roadmap" phase={3} /> },
-          { path: 'backlog', element: <ComingSoon title="Backlog y sprints" phase={2} /> },
+          { path: 'backlog', element: <BacklogPage /> },
           { path: 'reports', element: <ComingSoon title="Reports" phase={3} /> },
           { path: 'releases', element: <ComingSoon title="Releases" phase={3} /> },
         ],
       },
       { path: 'browse/:issueKey', element: <IssuePage /> },
-      { path: 'filters', element: <ComingSoon title="Filters" phase={2} /> },
+      { path: 'filters', element: <FiltersPage /> },
+      { path: 'filters/search', element: <FilterSearchPage /> },
+      { path: 'filters/:filterId', element: <FilterSearchPage /> },
       { path: 'dashboards', element: <ComingSoon title="Dashboards" phase={3} /> },
       { path: '*', element: <NotFound /> },
     ],

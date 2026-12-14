@@ -1,5 +1,18 @@
 import type {
+  BacklogData,
   BoardColumn,
+  CompleteSprintInput,
+  CompleteSprintResult,
+  CreateSprintInput,
+  RecentIssue,
+  SavedFilter,
+  SavedFilterInput,
+  SearchQuery,
+  SetTransitionsInput,
+  Sprint,
+  StartSprintInput,
+  StatusCategory,
+  UpdateSprintInput,
   BoardConfig,
   Comment,
   CreateIssueInput,
@@ -30,6 +43,12 @@ export const keys = {
   comments: (key: string) => ['comments', key] as const,
   history: (key: string) => ['history', key] as const,
   labels: ['labels'] as const,
+  sprints: (key: string, includeClosed = false) => ['sprints', key, { includeClosed }] as const,
+  backlog: (key: string) => ['backlog', key] as const,
+  search: (query: SearchQuery) => ['search', query] as const,
+  filters: ['filters'] as const,
+  filter: (id: number) => ['filters', id] as const,
+  recent: ['recent'] as const,
 };
 
 // ---- Consultas ---------------------------------------------------------------
@@ -94,12 +113,18 @@ export const useHistory = (key: string) =>
   useQuery({ queryKey: keys.history(key), queryFn: () => api.get<HistoryEntry[]>(`/issues/${key}/history`) });
 
 export const useLabels = () => useQuery({ queryKey: keys.labels, queryFn: () => api.get<string[]>('/labels') });
+export const useStatusNames = () =>
+  useQuery({ queryKey: ['statusNames'], queryFn: () => api.get<{ name: string; category: StatusCategory }[]>('/statuses') });
 
 // ---- Mutaciones --------------------------------------------------------------
 
 /** Tras cambiar una issue: refresca listas, detalle e historial. */
 function invalidateIssues(qc: QueryClient, key?: string) {
   void qc.invalidateQueries({ queryKey: ['issues'] });
+  void qc.invalidateQueries({ queryKey: ['backlog'] });
+  void qc.invalidateQueries({ queryKey: ['sprints'] });
+  void qc.invalidateQueries({ queryKey: ['search'] });
+  void qc.invalidateQueries({ queryKey: keys.recent });
   void qc.invalidateQueries({ queryKey: ['issue'] });
   void qc.invalidateQueries({ queryKey: ['projects'] });
   void qc.invalidateQueries({ queryKey: keys.labels });
@@ -129,7 +154,7 @@ export function useMoveIssue() {
     // Devuelve la promesa: la mutación sigue "pendiente" hasta que la lista se ha recargado.
     onSettled: (_d, _e, v) => {
       invalidateIssues(qc, v.key);
-      return qc.invalidateQueries({ queryKey: ['issues'] });
+      return Promise.all([qc.invalidateQueries({ queryKey: ['issues'] }), qc.invalidateQueries({ queryKey: ['backlog'] })]);
     },
   });
 }
@@ -257,4 +282,89 @@ export function useBoardConfigMutations(projectKey: string) {
       onSuccess: done,
     }),
   };
+}
+
+// ---- Fase 2: sprints, backlog, transiciones, búsqueda, filtros, vistos ----------
+
+export const useSprints = (projectKey: string | undefined, includeClosed = false) =>
+  useQuery({
+    queryKey: keys.sprints(projectKey ?? '', includeClosed),
+    queryFn: () => api.get<Sprint[]>(`/projects/${projectKey}/sprints${qs({ includeClosed: includeClosed ? 1 : undefined })}`),
+    enabled: !!projectKey,
+  });
+
+export const useBacklog = (projectKey: string | undefined) =>
+  useQuery({
+    queryKey: keys.backlog(projectKey ?? ''),
+    queryFn: () => api.get<BacklogData>(`/projects/${projectKey}/backlog`),
+    enabled: !!projectKey,
+  });
+
+export function useSprintMutations(projectKey: string) {
+  const qc = useQueryClient();
+  const done = () => invalidateIssues(qc);
+  return {
+    create: useMutation({
+      mutationFn: (input: CreateSprintInput) => api.post<Sprint>(`/projects/${projectKey}/sprints`, input),
+      onSuccess: done,
+    }),
+    update: useMutation({
+      mutationFn: ({ id, ...input }: UpdateSprintInput & { id: number }) => api.patch<Sprint>(`/sprints/${id}`, input),
+      onSuccess: done,
+    }),
+    remove: useMutation({ mutationFn: (id: number) => api.del(`/sprints/${id}`), onSuccess: done }),
+    start: useMutation({
+      mutationFn: ({ id, ...input }: StartSprintInput & { id: number }) => api.post<Sprint>(`/sprints/${id}/start`, input),
+      onSuccess: done,
+    }),
+    complete: useMutation({
+      mutationFn: ({ id, ...input }: CompleteSprintInput & { id: number }) =>
+        api.post<CompleteSprintResult>(`/sprints/${id}/complete`, input),
+      onSuccess: done,
+    }),
+  };
+}
+
+export function useSetTransitions(projectKey: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: SetTransitionsInput) => api.put<BoardConfig>(`/projects/${projectKey}/transitions`, input),
+    onSuccess: (cfg) => qc.setQueryData(keys.boardConfig(projectKey), cfg),
+  });
+}
+
+export const useSearch = (query: SearchQuery, enabled = true) =>
+  useQuery({
+    queryKey: keys.search(query),
+    queryFn: () => api.post<Issue[]>('/search', { query }),
+    enabled,
+    placeholderData: (prev) => prev,
+  });
+
+export const useFilters = () => useQuery({ queryKey: keys.filters, queryFn: () => api.get<SavedFilter[]>('/filters') });
+export const useFilter = (id: number | undefined) =>
+  useQuery({ queryKey: keys.filter(id ?? 0), queryFn: () => api.get<SavedFilter>(`/filters/${id}`), enabled: !!id });
+
+export function useFilterMutations() {
+  const qc = useQueryClient();
+  const done = () => qc.invalidateQueries({ queryKey: keys.filters });
+  return {
+    create: useMutation({ mutationFn: (input: SavedFilterInput) => api.post<SavedFilter>('/filters', input), onSuccess: done }),
+    update: useMutation({
+      mutationFn: ({ id, ...input }: Partial<SavedFilterInput> & { id: number }) => api.patch<SavedFilter>(`/filters/${id}`, input),
+      onSuccess: done,
+    }),
+    remove: useMutation({ mutationFn: (id: number) => api.del(`/filters/${id}`), onSuccess: done }),
+  };
+}
+
+export const useRecent = (limit = 20) =>
+  useQuery({ queryKey: [...keys.recent, limit], queryFn: () => api.get<RecentIssue[]>(`/me/recent${qs({ limit })}`) });
+
+export function useRecordView() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (key: string) => api.post<void>(`/issues/${key}/view`),
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.recent }),
+  });
 }

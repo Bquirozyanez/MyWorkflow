@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import {
+  COMPLETE_SPRINT_TARGETS,
   DATE_ONLY_REGEX,
   ISSUE_TYPES,
   LINK_TYPES,
@@ -43,6 +44,8 @@ const issueFields = {
   startDate: dateOnly,
   dueDate: dateOnly,
   labels: z.array(z.string().trim().min(1).max(50).regex(/^\S+$/, 'Las etiquetas no llevan espacios')).max(30),
+  /** null = backlog. */
+  sprintId: z.number().int().positive().nullable(),
 };
 
 export const createIssueSchema = z.object({
@@ -58,6 +61,7 @@ export const createIssueSchema = z.object({
   startDate: issueFields.startDate.optional().default(null),
   dueDate: issueFields.dueDate.optional().default(null),
   labels: issueFields.labels.optional().default([]),
+  sprintId: issueFields.sprintId.optional().default(null),
 });
 export type CreateIssueInput = z.input<typeof createIssueSchema>;
 
@@ -72,6 +76,8 @@ export type UpdateIssueInput = z.input<typeof updateIssueSchema>;
 /** Mover una issue en el board: nuevo estado y/o posición entre dos vecinas. */
 export const moveIssueSchema = z.object({
   statusId: z.number().int().positive().optional(),
+  /** Si se indica, mueve la issue a ese sprint (null = backlog). */
+  sprintId: z.number().int().positive().nullable().optional(),
   prevIssueId: z.number().int().positive().nullable().optional(),
   nextIssueId: z.number().int().positive().nullable().optional(),
 });
@@ -113,3 +119,101 @@ export const updateStatusSchema = z.object({
   category: z.enum(STATUS_CATEGORIES).optional(),
   columnId: z.number().int().positive().nullable().optional(),
 });
+
+// ---- Fase 2: sprints, transiciones, búsqueda y filtros -------------------------
+
+const sprintDates = {
+  startDate: dateOnly.optional(),
+  endDate: dateOnly.optional(),
+};
+
+export const createSprintSchema = z.object({
+  name: z.string().trim().min(1).max(80).optional(),
+  goal: z.string().max(2000).optional(),
+  ...sprintDates,
+});
+export type CreateSprintInput = z.input<typeof createSprintSchema>;
+
+export const updateSprintSchema = z.object({
+  name: z.string().trim().min(1).max(80).optional(),
+  goal: z.string().max(2000).optional(),
+  ...sprintDates,
+});
+export type UpdateSprintInput = z.input<typeof updateSprintSchema>;
+
+export const startSprintSchema = z.object({
+  name: z.string().trim().min(1).max(80).optional(),
+  goal: z.string().max(2000).optional(),
+  startDate: z.string().regex(DATE_ONLY_REGEX, 'Fecha de inicio obligatoria (YYYY-MM-DD)'),
+  endDate: z.string().regex(DATE_ONLY_REGEX, 'Fecha de fin obligatoria (YYYY-MM-DD)'),
+});
+export type StartSprintInput = z.input<typeof startSprintSchema>;
+
+export const completeSprintSchema = z.object({
+  moveOpenTo: z.enum(COMPLETE_SPRINT_TARGETS).default('backlog'),
+});
+export type CompleteSprintInput = z.input<typeof completeSprintSchema>;
+
+export const setTransitionsSchema = z.object({
+  transitions: z
+    .array(
+      z.object({
+        fromStatusId: z.number().int().positive().nullable(),
+        toStatusId: z.number().int().positive(),
+        name: z.string().max(60).optional(),
+      })
+    )
+    .max(500),
+});
+export type SetTransitionsInput = z.input<typeof setTransitionsSchema>;
+
+const dateRange = z
+  .object({
+    from: z.string().regex(DATE_ONLY_REGEX).optional(),
+    to: z.string().regex(DATE_ONLY_REGEX).optional(),
+  })
+  .optional();
+
+export const SEARCH_SORT_FIELDS = ['rank', 'key', 'created', 'updated', 'due', 'priority', 'status'] as const;
+export type SearchSortField = (typeof SEARCH_SORT_FIELDS)[number];
+export const DUE_PRESETS = ['overdue', 'thisWeek', 'none'] as const;
+export type DuePreset = (typeof DUE_PRESETS)[number];
+
+/**
+ * Consulta de búsqueda de issues (Filters, Your work, Dashboards).
+ * Dentro de un mismo criterio los valores se combinan con OR; entre criterios, con AND.
+ */
+export const searchQuerySchema = z.object({
+  projectKeys: z.array(z.string().trim().toUpperCase()).optional(),
+  types: z.array(z.enum(ISSUE_TYPES)).optional(),
+  priorities: z.array(z.enum(PRIORITIES)).optional(),
+  labels: z.array(z.string()).optional(),
+  /** Estado por nombre (sin distinguir mayúsculas) o por categoría: se unen con OR. */
+  statusNames: z.array(z.string()).optional(),
+  statusCategories: z.array(z.enum(STATUS_CATEGORIES)).optional(),
+  assignee: z.array(z.union([z.literal('me'), z.literal('unassigned'), z.number().int().positive()])).optional(),
+  sprint: z
+    .array(z.union([z.literal('active'), z.literal('future'), z.literal('closed'), z.literal('backlog'), z.number().int().positive()]))
+    .optional(),
+  created: dateRange,
+  updated: dateRange,
+  due: dateRange,
+  duePreset: z.enum(DUE_PRESETS).optional(),
+  /** true = con story points; false = sin estimar. */
+  estimated: z.boolean().optional(),
+  text: z.string().max(200).optional(),
+  sort: z
+    .object({ field: z.enum(SEARCH_SORT_FIELDS), dir: z.enum(['asc', 'desc']).default('asc') })
+    .optional(),
+  limit: z.number().int().min(1).max(2000).optional(),
+});
+export type SearchQuery = z.input<typeof searchQuerySchema>;
+
+export const savedFilterSchema = z.object({
+  name: z.string().trim().min(1, 'El nombre es obligatorio').max(80),
+  description: z.string().max(500).optional().default(''),
+  query: searchQuerySchema,
+  isFavorite: z.boolean().optional().default(false),
+});
+export type SavedFilterInput = z.input<typeof savedFilterSchema>;
+export const updateSavedFilterSchema = savedFilterSchema.partial();

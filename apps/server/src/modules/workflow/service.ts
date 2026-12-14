@@ -2,6 +2,7 @@ import {
   createColumnSchema,
   createStatusSchema,
   reorderSchema,
+  setTransitionsSchema,
   updateColumnSchema,
   updateStatusSchema,
   type BoardColumn,
@@ -252,4 +253,33 @@ export function deleteStatus(
     }
     db.prepare('DELETE FROM statuses WHERE id = ?').run(id);
   })();
+}
+
+// ---- Transiciones -------------------------------------------------------------
+
+/**
+ * Reemplaza el conjunto de transiciones del proyecto. Lista vacía = sin restricciones.
+ * Se eliminan duplicados y transiciones de un estado a sí mismo.
+ */
+export function setTransitions(db: DB, projectId: number, input: unknown): BoardConfig {
+  const { transitions } = setTransitionsSchema.parse(input);
+  const own = new Set(db.prepare('SELECT id FROM statuses WHERE project_id = ?').pluck().all(projectId) as number[]);
+  const seen = new Set<string>();
+  const rows: { from: number | null; to: number; name: string }[] = [];
+  for (const t of transitions) {
+    if (!own.has(t.toStatusId) || (t.fromStatusId != null && !own.has(t.fromStatusId))) {
+      throw badRequest('Todas las transiciones deben usar estados del proyecto');
+    }
+    if (t.fromStatusId === t.toStatusId) continue;
+    const k = `${t.fromStatusId ?? '*'}>${t.toStatusId}`;
+    if (seen.has(k)) continue;
+    seen.add(k);
+    rows.push({ from: t.fromStatusId, to: t.toStatusId, name: t.name ?? '' });
+  }
+  db.transaction(() => {
+    db.prepare('DELETE FROM transitions WHERE project_id = ?').run(projectId);
+    const ins = db.prepare('INSERT INTO transitions (project_id, from_status_id, to_status_id, name) VALUES (?, ?, ?, ?)');
+    for (const r of rows) ins.run(projectId, r.from, r.to, r.name);
+  })();
+  return getBoardConfig(db, projectId);
 }

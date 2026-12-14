@@ -2,7 +2,9 @@ import type { IssueType, Priority } from '@myworkflow/shared';
 import type { DB } from '../db/connection';
 import type { Ctx } from '../lib/context';
 import { addComment, addLink, createIssue, updateIssue } from '../modules/issues/service';
+import { createFilter, recordView } from '../modules/filters/service';
 import { createProject } from '../modules/projects/service';
+import { completeSprint, createSprint, setIssueSprint, startSprint } from '../modules/sprints/service';
 import { listStatuses } from '../modules/workflow/service';
 
 export function isDatabaseEmpty(db: DB): boolean {
@@ -122,6 +124,9 @@ export function seedDemo(ctx: Ctx) {
     addComment(ctx, keys.get('S3')!, { bodyHtml: '<p>El token debería caducar en 30 minutos.</p>' });
     addComment(ctx, keys.get('E3')!, { bodyHtml: '<p>Fecha objetivo de la beta: en 4 semanas. Revisar alcance el viernes.</p>' });
 
+    seedSprints(ctx, project.id, ids);
+    seedFiltersAndViews(ctx, ids);
+
     // Segundo proyecto pequeño para que la lista de proyectos no esté vacía.
     createProject(ctx, { key: 'CASA', name: 'Tareas de casa', description: 'Proyecto personal de ejemplo.' });
     createIssue(ctx, { projectKey: 'CASA', type: 'task', title: 'Renovar el seguro del coche', priority: 'high', assigneeId: ctx.userId, dueDate: dateFromToday(3), labels: ['papeleo'] });
@@ -151,4 +156,62 @@ function backdate(db: DB, issueId: number, daysAgo: number) {
     if (c.to_category === 'done') db.prepare('UPDATE issues SET resolved_at = ? WHERE id = ?').run(at, issueId);
   });
   db.prepare('UPDATE issues SET updated_at = ? WHERE id = ?').run(last, issueId);
+}
+
+const dateOnlyFromToday = (days: number) => {
+  const d = new Date(Date.now() + days * DAY);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
+/**
+ * Sprints del demo:
+ *  - Sprint 1 cerrado (de hace 19 a hace 5 días): S1 y T1 hechas; S2 y S3 pasan al Sprint 2.
+ *  - Sprint 2 activo (empezó hace 5 días, termina en 9): + B1, T3, T5, B3; B2 añadida a mitad de sprint.
+ *  - Sprint 3 futuro: T2, T4, S4. El resto queda en el backlog.
+ * Se usan los servicios reales y después se ajustan las fechas de los eventos.
+ */
+function seedSprints(ctx: Ctx, projectId: number, ids: Map<string, number>) {
+  const { db } = ctx;
+  const id = (ref: string) => ids.get(ref)!;
+
+  const s1 = createSprint(ctx, projectId, { goal: 'Registro e inicio de sesión funcionando' });
+  for (const r of ['S1', 'T1', 'S2', 'S3']) setIssueSprint(ctx, id(r), s1.id);
+  startSprint(ctx, s1.id, { startDate: dateOnlyFromToday(-19), endDate: dateOnlyFromToday(-5) });
+
+  const s2 = createSprint(ctx, projectId, { goal: 'Cerrar autenticación y preparar la landing de la beta' });
+  completeSprint(ctx, s1.id, { moveOpenTo: 'next' });
+  for (const r of ['B1', 'T3', 'T5', 'B3']) setIssueSprint(ctx, id(r), s2.id);
+  startSprint(ctx, s2.id, { startDate: dateOnlyFromToday(-5), endDate: dateOnlyFromToday(9) });
+  setIssueSprint(ctx, id('B2'), s2.id); // cambio de alcance a mitad de sprint
+
+  const s3 = createSprint(ctx, projectId, { goal: 'Primeras métricas del panel' });
+  for (const r of ['T2', 'T4', 'S4']) setIssueSprint(ctx, id(r), s3.id);
+
+  // Fechas realistas para los eventos y los sprints.
+  const upd = db.prepare('UPDATE sprint_events SET at = ? WHERE sprint_id = ? AND event IN (SELECT value FROM json_each(?))');
+  upd.run(isoDaysAgo(19, 9), s1.id, JSON.stringify(['committed']));
+  upd.run(isoDaysAgo(5, 17), s1.id, JSON.stringify(['completed', 'carried_over']));
+  upd.run(isoDaysAgo(5, 9), s2.id, JSON.stringify(['committed']));
+  db.prepare(`UPDATE sprint_events SET at = ? WHERE sprint_id = ? AND event = 'added'`).run(isoDaysAgo(2, 11), s2.id);
+  db.prepare('UPDATE sprints SET started_at = ?, completed_at = ? WHERE id = ?').run(isoDaysAgo(19, 9), isoDaysAgo(5, 17), s1.id);
+  db.prepare('UPDATE sprints SET started_at = ? WHERE id = ?').run(isoDaysAgo(5, 9), s2.id);
+}
+
+function seedFiltersAndViews(ctx: Ctx, ids: Map<string, number>) {
+  createFilter(ctx, {
+    name: 'Mis bugs abiertos',
+    description: 'Bugs asignados a mí que no están terminados',
+    query: { types: ['bug'], assignee: ['me'], statusCategories: ['todo', 'in_progress'], sort: { field: 'priority', dir: 'asc' } },
+    isFavorite: true,
+  });
+  createFilter(ctx, {
+    name: 'Vence esta semana',
+    query: { duePreset: 'thisWeek', statusCategories: ['todo', 'in_progress'], sort: { field: 'due', dir: 'asc' } },
+  });
+  createFilter(ctx, {
+    name: 'Sin estimar',
+    description: 'Historias, tareas y bugs sin story points',
+    query: { types: ['story', 'task', 'bug'], statusCategories: ['todo', 'in_progress'], estimated: false, sort: { field: 'rank', dir: 'asc' } },
+  });
+  ['E1', 'S3', 'B1', 'T3', 'S2'].forEach((ref, i) => recordView(ctx, ids.get(ref)!, isoDaysAgo(0.1 * (i + 1), 12 - i)));
 }

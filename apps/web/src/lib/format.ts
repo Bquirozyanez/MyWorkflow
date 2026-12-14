@@ -51,3 +51,19 @@ export function suggestProjectKey(name: string): string {
   if (key.length < 2) key = (words[0]! + 'X').slice(0, 2);
   return key.slice(0, 10);
 }
+
+const pad = (n: number) => String(n).padStart(2, '0');
+export const toDateOnly = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+export const todayDateOnly = () => toDateOnly(new Date());
+export function addDaysDateOnly(d: string, days: number): string {
+  const x = parseDateOnly(d);
+  x.setDate(x.getDate() + days);
+  return toDateOnly(x);
+}
+const shortFmt = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'short' });
+/** "1 dic – 14 dic" */
+export function formatDateRange(from: string | null, to: string | null): string {
+  if (!from && !to) return '';
+  const f = (d: string | null) => (d ? shortFmt.format(parseDateOnly(d)) : '…');
+  return `${f(from)} – ${f(to)}`;
+}
