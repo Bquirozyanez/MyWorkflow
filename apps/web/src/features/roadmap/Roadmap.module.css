@@ -1,0 +1,294 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 20px 24px 12px;
+  min-height: 0;
+}
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+.scroller {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-lg);
+  background: var(--c-surface);
+  position: relative;
+}
+.grid {
+  position: relative;
+  width: max-content;
+  min-width: 100%;
+}
+.row {
+  display: flex;
+  height: 40px;
+  border-bottom: 1px solid var(--c-surface-2);
+}
+.row:hover .label,
+.row:hover .lane {
+  background-color: var(--c-surface-hover);
+}
+.label {
+  position: sticky;
+  left: 0;
+  z-index: 3;
+  width: 320px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px;
+  background: var(--c-surface);
+  border-right: 1px solid var(--c-border);
+  font-size: 13px;
+  min-width: 0;
+}
+.childLabel {
+  padding-left: 34px;
+}
+.expander {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: none;
+  border-radius: var(--radius-sm);
+  color: var(--c-text-subtle);
+  cursor: pointer;
+}
+.expander:hover {
+  background: var(--c-surface-2);
+}
+.title {
+  flex: 1;
+  min-width: 0;
+  cursor: pointer;
+}
+.title:hover {
+  color: var(--c-primary);
+}
+.lane {
+  position: relative;
+  flex: none;
+}
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  background: var(--c-surface);
+  border-bottom: 1px solid var(--c-border);
+}
+.headerRow {
+  display: flex;
+  height: 26px;
+}
+.headerLabel {
+  position: sticky;
+  left: 0;
+  z-index: 5;
+  width: 320px;
+  flex: none;
+  background: var(--c-surface);
+  border-right: 1px solid var(--c-border);
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--c-text-subtle);
+}
+.tick {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  padding-left: 6px;
+  font-size: 11px;
+  color: var(--c-text-subtle);
+  border-left: 1px solid var(--c-border);
+  white-space: nowrap;
+  overflow: clip;
+}
+.stickyText {
+  position: sticky;
+  left: 326px;
+}
+.tickMajor {
+  font-weight: 600;
+  color: var(--c-text);
+  font-size: 12px;
+}
+.sprintChip {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  border-radius: var(--radius-sm);
+  background: var(--c-surface-2);
+  border: 1px solid var(--c-border);
+  font-size: 11px;
+  padding: 0 6px;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  white-space: nowrap;
+  color: var(--c-text-subtle);
+}
+.sprintActive {
+  background: var(--c-primary-soft);
+  border-color: #c4d4f6;
+  color: var(--c-primary-text);
+}
+.gridLine {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 1px solid var(--c-surface-2);
+  pointer-events: none;
+}
+.weekend {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: #f8f9fc;
+  pointer-events: none;
+}
+.today {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  border-left: 2px solid var(--c-danger);
+  z-index: 2;
+  pointer-events: none;
+}
+.todayLabel {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  font-size: 10px;
+  font-weight: 600;
+  color: #fff;
+  background: var(--c-danger);
+  border-radius: 3px;
+  padding: 0 4px;
+}
+.bar {
+  position: absolute;
+  top: 8px;
+  height: 24px;
+  border-radius: 6px;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  align-items: center;
+  z-index: 1;
+}
+.bar:active {
+  cursor: grabbing;
+}
+.bar:focus-visible {
+  outline: 2px solid var(--c-focus);
+  outline-offset: 2px;
+}
+.barPartial {
+  border: 1px dashed currentColor;
+}
+.barFill {
+  position: absolute;
+  inset: 0 auto 0 0;
+}
+.barText {
+  position: relative;
+  padding: 0 10px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+.handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 8px;
+  cursor: ew-resize;
+  z-index: 2;
+}
+.handle:hover {
+  background: rgba(0, 0, 0, 0.12);
+}
+.handleL {
+  left: 0;
+}
+.handleR {
+  right: 0;
+}
+.afterBar {
+  position: absolute;
+  top: 0;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  padding-left: 8px;
+  font-size: 12px;
+  color: var(--c-text-subtle);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.schedule {
+  position: absolute;
+  top: 8px;
+  height: 24px;
+  border: 1px dashed var(--c-border-strong);
+  border-radius: 6px;
+  background: var(--c-surface);
+  color: var(--c-text-subtle);
+  font-size: 12px;
+  padding: 0 10px;
+  cursor: pointer;
+  white-space: nowrap;
+  z-index: 1;
+}
+.schedule:hover {
+  border-color: var(--c-primary);
+  color: var(--c-primary);
+}
+.noDates {
+  font-size: 11px;
+  color: var(--c-warning);
+  background: var(--c-warning-soft);
+  border-radius: 3px;
+  padding: 0 5px;
+  white-space: nowrap;
+}
+.createRow input {
+  border: none;
+  background: transparent;
+  font: inherit;
+  width: 100%;
+  outline: none;
+}
+.dragTip {
+  position: fixed;
+  z-index: 50;
+  pointer-events: none;
+  background: var(--c-text);
+  color: #fff;
+  font-size: 12px;
+  padding: 3px 8px;
+  border-radius: var(--radius-sm);
+}

@@ -60,3 +60,47 @@ export const SPRINT_STATE_LABELS: Record<SprintState, string> = {
 /** Destino de las issues sin terminar al completar un sprint. */
 export const COMPLETE_SPRINT_TARGETS = ['backlog', 'next', 'new'] as const;
 export type CompleteSprintTarget = (typeof COMPLETE_SPRINT_TARGETS)[number];
+
+export const VERSION_STATUSES = ['unreleased', 'released', 'archived'] as const;
+export type VersionStatus = (typeof VERSION_STATUSES)[number];
+
+export const VERSION_STATUS_LABELS: Record<VersionStatus, string> = {
+  unreleased: 'Sin publicar',
+  released: 'Publicada',
+  archived: 'Archivada',
+};
+
+/** Tipos de widget de un dashboard. */
+export const GADGET_TYPES = ['filterResults', 'distribution', 'counter', 'createdResolved', 'sprintBurndown'] as const;
+export type GadgetType = (typeof GADGET_TYPES)[number];
+
+export const GADGET_TYPE_LABELS: Record<GadgetType, string> = {
+  filterResults: 'Resultados de un filtro',
+  distribution: 'Distribución',
+  counter: 'Contador',
+  createdResolved: 'Creadas vs resueltas',
+  sprintBurndown: 'Burndown del sprint activo',
+};
+
+/** Widgets que necesitan un filtro guardado. */
+export const GADGETS_WITH_FILTER: readonly GadgetType[] = ['filterResults', 'distribution', 'counter', 'createdResolved'];
+
+/** Campos por los que se puede agrupar una distribución. */
+export const GROUP_BY_FIELDS = ['status', 'category', 'type', 'priority', 'assignee', 'project', 'label', 'version', 'sprint'] as const;
+export type GroupByField = (typeof GROUP_BY_FIELDS)[number];
+
+export const GROUP_BY_LABELS: Record<GroupByField, string> = {
+  status: 'Estado',
+  category: 'Categoría de estado',
+  type: 'Tipo',
+  priority: 'Prioridad',
+  assignee: 'Responsable',
+  project: 'Proyecto',
+  label: 'Etiqueta',
+  version: 'Versión',
+  sprint: 'Sprint',
+};
+
+/** Unidad de los reports de sprint. */
+export const REPORT_UNITS = ['points', 'count'] as const;
+export type ReportUnit = (typeof REPORT_UNITS)[number];

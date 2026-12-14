@@ -2,6 +2,8 @@ import { z } from 'zod';
 import {
   COMPLETE_SPRINT_TARGETS,
   DATE_ONLY_REGEX,
+  GADGET_TYPES,
+  GROUP_BY_FIELDS,
   ISSUE_TYPES,
   LINK_TYPES,
   PRIORITIES,
@@ -46,6 +48,8 @@ const issueFields = {
   labels: z.array(z.string().trim().min(1).max(50).regex(/^\S+$/, 'Las etiquetas no llevan espacios')).max(30),
   /** null = backlog. */
   sprintId: z.number().int().positive().nullable(),
+  /** Versión de entrega (null = ninguna). */
+  fixVersionId: z.number().int().positive().nullable(),
 };
 
 export const createIssueSchema = z.object({
@@ -62,6 +66,7 @@ export const createIssueSchema = z.object({
   dueDate: issueFields.dueDate.optional().default(null),
   labels: issueFields.labels.optional().default([]),
   sprintId: issueFields.sprintId.optional().default(null),
+  fixVersionId: issueFields.fixVersionId.optional().default(null),
 });
 export type CreateIssueInput = z.input<typeof createIssueSchema>;
 
@@ -199,6 +204,8 @@ export const searchQuerySchema = z.object({
   updated: dateRange,
   due: dateRange,
   duePreset: z.enum(DUE_PRESETS).optional(),
+  /** Versión de entrega por id; 'none' = sin versión. */
+  versions: z.array(z.union([z.literal('none'), z.number().int().positive()])).optional(),
   /** true = con story points; false = sin estimar. */
   estimated: z.boolean().optional(),
   text: z.string().max(200).optional(),
@@ -217,3 +224,113 @@ export const savedFilterSchema = z.object({
 });
 export type SavedFilterInput = z.input<typeof savedFilterSchema>;
 export const updateSavedFilterSchema = savedFilterSchema.partial();
+
+// ---- Fase 3 -------------------------------------------------------------------
+
+export const createVersionSchema = z.object({
+  name: z.string().trim().min(1, 'El nombre es obligatorio').max(60),
+  description: z.string().max(2000).optional().default(''),
+  startDate: dateOnly.optional().default(null),
+  releaseDate: dateOnly.optional().default(null),
+});
+export type CreateVersionInput = z.input<typeof createVersionSchema>;
+
+export const updateVersionSchema = z.object({
+  name: z.string().trim().min(1).max(60).optional(),
+  description: z.string().max(2000).optional(),
+  startDate: dateOnly.optional(),
+  releaseDate: dateOnly.optional(),
+  /** Archivar/desarchivar o deshacer una publicación ('released' solo con la acción Publicar). */
+  status: z.enum(['unreleased', 'archived']).optional(),
+});
+export type UpdateVersionInput = z.input<typeof updateVersionSchema>;
+
+export const releaseVersionSchema = z.object({
+  /** Fecha de publicación; por defecto, la prevista o hoy. */
+  releaseDate: dateOnly.optional(),
+  /** Mover las issues sin terminar a otra versión (si se omite, se quedan). */
+  moveOpenToVersionId: z.number().int().positive().optional(),
+});
+export type ReleaseVersionInput = z.input<typeof releaseVersionSchema>;
+
+export const reportQuerySchema = z.object({
+  unit: z.enum(['points', 'count']).optional().default('points'),
+});
+
+export const createDashboardSchema = z.object({
+  name: z.string().trim().min(1, 'El nombre es obligatorio').max(80),
+  description: z.string().max(500).optional().default(''),
+  columns: z.number().int().min(1).max(3).optional().default(2),
+  isFavorite: z.boolean().optional().default(false),
+});
+export type CreateDashboardInput = z.input<typeof createDashboardSchema>;
+export const updateDashboardSchema = createDashboardSchema.partial();
+export type UpdateDashboardInput = z.input<typeof updateDashboardSchema>;
+
+/** Configuración de cada tipo de widget (todas opcionales con valores por defecto). */
+export const gadgetConfigSchema = z.object({
+  limit: z.number().int().min(1).max(50).optional(),
+  groupBy: z.enum(GROUP_BY_FIELDS).optional(),
+  days: z.number().int().min(7).max(180).optional(),
+  projectKey: z.string().trim().toUpperCase().optional(),
+  unit: z.enum(['points', 'count']).optional(),
+});
+export type GadgetConfig = z.infer<typeof gadgetConfigSchema>;
+
+export const createGadgetSchema = z.object({
+  type: z.enum(GADGET_TYPES),
+  title: z.string().trim().max(80).optional().default(''),
+  filterId: z.number().int().positive().nullable().optional().default(null),
+  config: gadgetConfigSchema.optional().default({}),
+  column: z.number().int().min(0).max(2).optional().default(0),
+});
+export type CreateGadgetInput = z.input<typeof createGadgetSchema>;
+export const updateGadgetSchema = z.object({
+  title: z.string().trim().max(80).optional(),
+  filterId: z.number().int().positive().nullable().optional(),
+  config: gadgetConfigSchema.optional(),
+});
+export type UpdateGadgetInput = z.input<typeof updateGadgetSchema>;
+/** Nueva disposición completa: lista de widgets por columna, en orden. */
+export const gadgetLayoutSchema = z.object({ columns: z.array(z.array(z.number().int().positive())).min(1).max(3) });
+export type GadgetLayoutInput = z.input<typeof gadgetLayoutSchema>;
+
+export const statsQuerySchema = z.object({ query: searchQuerySchema, groupBy: z.enum(GROUP_BY_FIELDS) });
+export const createdResolvedQuerySchema = z.object({ query: searchQuerySchema, days: z.number().int().min(7).max(180).default(30) });
+
+export const exportCsvSchema = z.object({
+  query: searchQuerySchema,
+  delimiter: z.enum([',', ';']).optional().default(';'),
+});
+
+/** Campos destino al importar un CSV. */
+export const CSV_IMPORT_FIELDS = [
+  'key',
+  'title',
+  'type',
+  'status',
+  'priority',
+  'assignee',
+  'parent',
+  'storyPoints',
+  'labels',
+  'startDate',
+  'dueDate',
+  'description',
+  'sprint',
+  'version',
+] as const;
+export type CsvImportField = (typeof CSV_IMPORT_FIELDS)[number];
+
+export const importCsvSchema = z.object({
+  rows: z.array(z.record(z.string(), z.string())).min(1, 'El archivo no tiene filas').max(5000),
+  dryRun: z.boolean().optional().default(false),
+});
+export type ImportCsvInput = z.input<typeof importCsvSchema>;
+
+export const importJsonSchema = z.object({
+  data: z.unknown(),
+  /** Nuevas claves para proyectos cuya clave ya existe: { CLAVE_ANTIGUA: CLAVE_NUEVA }. */
+  keyMap: z.record(z.string(), projectKey).optional().default({}),
+  includeFilters: z.boolean().optional().default(true),
+});

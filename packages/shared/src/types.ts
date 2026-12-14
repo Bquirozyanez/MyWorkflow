@@ -1,5 +1,5 @@
-import type { IssueType, LinkType, Priority, SprintState, StatusCategory } from './constants';
-import type { SearchQuery } from './schemas';
+import type { GadgetType, IssueType, LinkType, Priority, ReportUnit, SprintState, StatusCategory, VersionStatus } from './constants';
+import type { GadgetConfig, SearchQuery } from './schemas';
 
 export interface User {
   id: number;
@@ -80,6 +80,8 @@ export interface Issue {
   labels: string[];
   /** Sprint al que pertenece (null = backlog). */
   sprint: { id: number; name: string; state: SprintState } | null;
+  /** Versión de entrega. */
+  fixVersion: { id: number; name: string; status: VersionStatus } | null;
   subtaskCount: number;
   subtaskDoneCount: number;
   createdAt: string;
@@ -169,4 +171,136 @@ export interface SavedFilter {
   owner: User | null;
   createdAt: string;
   updatedAt: string;
+}
+
+// ---- Fase 3 -------------------------------------------------------------------
+
+export interface CategoryCounts {
+  todo: number;
+  in_progress: number;
+  done: number;
+}
+
+export interface Version {
+  id: number;
+  projectId: number;
+  name: string;
+  description: string;
+  status: VersionStatus;
+  startDate: string | null;
+  releaseDate: string | null;
+  releasedAt: string | null;
+  position: number;
+  /** Issues por categoría de estado. */
+  counts: CategoryCounts;
+  points: CategoryCounts;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface BurndownPoint {
+  at: string;
+  /** Pendiente (puntos o número de issues) tras el cambio. */
+  remaining: number;
+  /** Alcance total tras el cambio. */
+  scope: number;
+}
+
+export interface ScopeChange {
+  at: string;
+  event: 'added' | 'removed' | 'estimate_changed';
+  issue: IssueRef;
+  pointsBefore: number | null;
+  pointsAfter: number | null;
+}
+
+export interface BurndownReport {
+  sprint: Sprint;
+  unit: ReportUnit;
+  /** Pendiente al inicio (origen de la línea ideal). */
+  startValue: number;
+  series: BurndownPoint[];
+  /** Momento final de la serie (fin del sprint, cierre o ahora). */
+  endAt: string;
+  scopeChanges: ScopeChange[];
+  completed: IssueRef[];
+  notCompleted: IssueRef[];
+}
+
+export interface VelocityEntry {
+  sprint: Pick<Sprint, 'id' | 'name' | 'startDate' | 'endDate' | 'completedAt'>;
+  committed: number;
+  completed: number;
+}
+
+export interface VelocityReport {
+  unit: ReportUnit;
+  sprints: VelocityEntry[];
+  averageCompleted: number;
+}
+
+export interface WeekBucket {
+  /** Lunes de la semana (YYYY-MM-DD). */
+  weekStart: string;
+  count: number;
+  points: number;
+}
+
+export interface CompletedPerWeekReport {
+  weeks: WeekBucket[];
+  averageCount: number;
+  averagePoints: number;
+}
+
+export interface DayCreatedResolved {
+  date: string;
+  created: number;
+  resolved: number;
+}
+
+export interface StatBucket {
+  key: string;
+  label: string;
+  count: number;
+  /** Para estados: categoría, para colorear. */
+  category?: StatusCategory;
+}
+
+export interface Gadget {
+  id: number;
+  dashboardId: number;
+  type: GadgetType;
+  title: string;
+  /** Filtro usado (null si no tiene o si se borró). */
+  filter: { id: number; name: string; query: SearchQuery } | null;
+  config: GadgetConfig;
+  column: number;
+  position: number;
+}
+
+export interface Dashboard {
+  id: number;
+  name: string;
+  description: string;
+  columns: number;
+  isFavorite: boolean;
+  owner: User | null;
+  gadgets: Gadget[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CsvImportResult {
+  /** Filas válidas (que se crearían o se han creado). */
+  valid: number;
+  errors: { row: number; message: string }[];
+  created: string[];
+  /** Versiones creadas automáticamente. */
+  createdVersions: string[];
+}
+
+export interface JsonImportResult {
+  projects: { key: string; name: string; issues: number }[];
+  filters: number;
+  dashboards: number;
 }

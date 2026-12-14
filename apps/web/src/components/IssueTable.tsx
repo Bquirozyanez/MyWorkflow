@@ -16,11 +16,12 @@ interface Props {
   selectedKey?: string | null;
   /** Columnas opcionales. */
   showSprint?: boolean;
+  showVersion?: boolean;
   extra?: { header: string; width?: number; render: (i: Issue) => ReactNode };
 }
 
 /** Tabla de issues compartida por la lista del proyecto, Filters y Your work. */
-export function IssueTable({ issues, sort, onSort, onOpen, selectedKey, showSprint, extra }: Props) {
+export function IssueTable({ issues, sort, onSort, onOpen, selectedKey, showSprint, showVersion, extra }: Props) {
   const Th = ({ field, children, width }: { field?: SearchSortField; children?: ReactNode; width?: number }) => {
     const sortable = !!field && !!onSort;
     const active = sortable && sort?.field === field;
@@ -40,7 +41,7 @@ export function IssueTable({ issues, sort, onSort, onOpen, selectedKey, showSpri
 
   return (
     <div className="card" style={{ overflow: 'auto' }}>
-      <table className="table" style={{ minWidth: showSprint ? 1180 : 1040 }}>
+      <table className="table" style={{ minWidth: 1040 + (showSprint ? 140 : 0) + (showVersion ? 110 : 0) }}>
         <thead>
           <tr>
             <Th width={44}>Tipo</Th>
@@ -56,6 +57,7 @@ export function IssueTable({ issues, sort, onSort, onOpen, selectedKey, showSpri
             </Th>
             <Th width={150}>Responsable</Th>
             {showSprint && <Th width={140}>Sprint</Th>}
+            {showVersion && <Th width={110}>Versión</Th>}
             <Th>Etiquetas</Th>
             <Th field="due" width={110}>
               Vence
@@ -102,6 +104,11 @@ export function IssueTable({ issues, sort, onSort, onOpen, selectedKey, showSpri
               {showSprint && (
                 <td className="small" style={{ whiteSpace: 'nowrap' }}>
                   {i.sprint?.name ?? <span className="muted">—</span>}
+                </td>
+              )}
+              {showVersion && (
+                <td className="small" style={{ whiteSpace: 'nowrap' }}>
+                  {i.fixVersion?.name ?? <span className="muted">—</span>}
                 </td>
               )}
               <td>

@@ -53,6 +53,7 @@ export function describeQuery(q: SearchQuery): string {
   if (q.assignee?.length)
     parts.push(`Responsable: ${q.assignee.map((a) => (a === 'me' ? 'yo' : a === 'unassigned' ? 'sin asignar' : `#${a}`)).join(', ')}`);
   if (q.sprint?.length) parts.push(`Sprint: ${q.sprint.map((s) => (typeof s === 'number' ? `#${s}` : SPRINT_LABELS[s])).join(', ')}`);
+  if (q.versions?.length) parts.push(`Versión: ${q.versions.map((v) => (v === 'none' ? 'sin versión' : `#${v}`)).join(', ')}`);
   if (q.labels?.length) parts.push(`Etiquetas: ${q.labels.join(', ')}`);
   if (q.duePreset) parts.push(DUE_LABELS[q.duePreset]);
   if (q.estimated != null) parts.push(q.estimated ? 'con story points' : 'sin estimar');

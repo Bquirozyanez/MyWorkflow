@@ -10,6 +10,7 @@ import {
   PRIORITY_LABELS,
   updateIssueSchema,
   type Comment,
+  type VersionStatus,
   type CreateIssueInput,
   type HistoryEntry,
   type Issue,
@@ -55,6 +56,7 @@ export interface IssueRow {
   rank: string;
   resolved_at: string | null;
   sprint_id: number | null;
+  fix_version_id: number | null;
   created_at: string;
   updated_at: string;
 }
@@ -64,6 +66,7 @@ const LABEL_SEP = '\u001f';
 export const ISSUE_SELECT = `
   SELECT i.*, p.key AS project_key,
          sp.name AS sprint_name, sp.state AS sprint_state,
+         v.name AS version_name, v.status AS version_status,
          s.name AS status_name, s.category AS status_category,
          a.id AS a_id, a.name AS a_name, a.email AS a_email, a.avatar_color AS a_color,
          r.id AS r_id, r.name AS r_name, r.email AS r_email, r.avatar_color AS r_color,
@@ -80,7 +83,8 @@ export const ISSUE_SELECT = `
   LEFT JOIN users r ON r.id = i.reporter_id
   LEFT JOIN issues par ON par.id = i.parent_id
   LEFT JOIN projects pp ON pp.id = par.project_id
-  LEFT JOIN sprints sp ON sp.id = i.sprint_id`;
+  LEFT JOIN sprints sp ON sp.id = i.sprint_id
+  LEFT JOIN versions v ON v.id = i.fix_version_id`;
 
 export type JoinedRow = IssueRow & Record<string, unknown>;
 
@@ -116,6 +120,10 @@ export function mapIssue(r: JoinedRow): Issue {
     sprint:
       r.sprint_id != null
         ? { id: r.sprint_id, name: r.sprint_name as string, state: r.sprint_state as Sprint['state'] }
+        : null,
+    fixVersion:
+      r.fix_version_id != null
+        ? { id: r.fix_version_id, name: r.version_name as string, status: r.version_status as VersionStatus }
         : null,
     subtaskCount: Number(r.subtask_count ?? 0),
     subtaskDoneCount: Number(r.subtask_done_count ?? 0),
@@ -333,7 +341,7 @@ export function listHistory(db: DB, issueId: number): HistoryEntry[] {
 
 // ---- Etiquetas ---------------------------------------------------------------
 
-function normalizeLabels(labels: string[]): string[] {
+export function normalizeLabels(labels: string[]): string[] {
   const seen = new Map<string, string>();
   for (const l of labels) {
     const t = l.trim();
@@ -342,7 +350,7 @@ function normalizeLabels(labels: string[]): string[] {
   return [...seen.values()].sort((a, b) => a.localeCompare(b));
 }
 
-function setLabels(db: DB, issueId: number, labels: string[]) {
+export function setLabels(db: DB, issueId: number, labels: string[]) {
   db.prepare('DELETE FROM issue_labels WHERE issue_id = ?').run(issueId);
   const ins = db.prepare('INSERT INTO labels (name) VALUES (?) ON CONFLICT(name) DO NOTHING');
   const get = db.prepare('SELECT id FROM labels WHERE name = ?').pluck();
@@ -372,6 +380,7 @@ export function createIssue(ctx: Ctx, input: CreateIssueInput): Issue {
     if (project.archived_at) throw conflict('PROJECT_ARCHIVED', 'El proyecto está archivado');
     validateParent(db, project.id, data.type, data.parentId);
     assertUserExists(db, data.assigneeId);
+    assertVersionInProject(db, data.fixVersionId, project.id);
     const statusId = data.statusId ?? defaultStatusId(db, project.id);
     const status = assertStatusInProject(db, statusId, project.id);
 
@@ -383,8 +392,8 @@ export function createIssue(ctx: Ctx, input: CreateIssueInput): Issue {
     const info = db
       .prepare(
         `INSERT INTO issues (project_id, number, type, title, description_html, status_id, priority,
-           assignee_id, reporter_id, parent_id, story_points, start_date, due_date, rank, resolved_at, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+           assignee_id, reporter_id, parent_id, story_points, start_date, due_date, rank, resolved_at, created_at, updated_at, fix_version_id)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
       .run(
         project.id,
@@ -403,7 +412,8 @@ export function createIssue(ctx: Ctx, input: CreateIssueInput): Issue {
         rankAfterLast(db, project.id),
         status.category === 'done' ? now : null,
         now,
-        now
+        now,
+        data.fixVersionId
       );
     const id = Number(info.lastInsertRowid);
     setLabels(db, id, normalizeLabels(data.labels));
@@ -448,6 +458,17 @@ export function moveIssuesToStatus(ctx: Ctx, issueIds: number[], toStatusId: num
 }
 
 const userName = (db: DB, id: number | null) => findUser(db, id)?.name ?? null;
+const versionName = (db: DB, id: number | null) =>
+  id == null ? null : ((db.prepare('SELECT name FROM versions WHERE id = ?').pluck().get(id) as string | undefined) ?? null);
+
+function assertVersionInProject(db: DB, versionId: number | null | undefined, projectId: number) {
+  if (versionId == null) return;
+  const v = db.prepare('SELECT project_id, status FROM versions WHERE id = ?').get(versionId) as
+    | { project_id: number; status: string }
+    | undefined;
+  if (!v || v.project_id !== projectId) throw badRequest('La versión no pertenece al proyecto');
+  if (v.status === 'archived') throw badRequest('No se pueden asignar issues a una versión archivada');
+}
 const issueKeyOrNull = (db: DB, id: number | null) => (id == null ? null : issueKeyOf(db, id));
 const fmtNum = (n: number | null) => (n == null ? null : String(n));
 
@@ -464,6 +485,7 @@ export function updateIssue(ctx: Ctx, key: string, input: UpdateIssueInput): Iss
       if (data.type !== undefined && data.type !== row.type) validateTypeChangeAgainstChildren(db, row.id, data.type);
     }
     if (data.assigneeId !== undefined) assertUserExists(db, data.assigneeId);
+    if (data.fixVersionId !== undefined) assertVersionInProject(db, data.fixVersionId, row.project_id);
 
     // Estado primero (valida transición y registra en status_changes).
     if (data.statusId !== undefined) applyStatusChange(ctx, row, data.statusId);
@@ -481,6 +503,7 @@ export function updateIssue(ctx: Ctx, key: string, input: UpdateIssueInput): Iss
     track('assignee', 'assignee_id', row.assignee_id, data.assigneeId, (v) => userName(db, v));
     track('parent', 'parent_id', row.parent_id, data.parentId, (v) => issueKeyOrNull(db, v));
     track('storyPoints', 'story_points', row.story_points, data.storyPoints, fmtNum);
+    track('version', 'fix_version_id', row.fix_version_id, data.fixVersionId, (v) => versionName(db, v));
     track('startDate', 'start_date', row.start_date, data.startDate, (v) => v);
     track('dueDate', 'due_date', row.due_date, data.dueDate, (v) => v);
 

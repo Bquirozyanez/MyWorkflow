@@ -99,6 +99,13 @@ export function buildSearchSql(db: DB, rawQuery: SearchQuery, sctx: SearchContex
     add('i.due_date BETWEEN ? AND ?', w.from, w.to);
   }
   if (q.duePreset === 'none') add('i.due_date IS NULL');
+  if (q.versions?.length) {
+    const ids = q.versions.filter((v): v is number => typeof v === 'number');
+    const or: string[] = [];
+    if (ids.length) or.push(`i.fix_version_id IN (${placeholders(ids.length)})`);
+    if (q.versions.includes('none')) or.push('i.fix_version_id IS NULL');
+    add(`(${or.join(' OR ')})`, ...ids);
+  }
   if (q.estimated === true) add('i.story_points IS NOT NULL');
   if (q.estimated === false) add('i.story_points IS NULL');
 

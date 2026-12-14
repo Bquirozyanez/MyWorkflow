@@ -1,0 +1,99 @@
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--c-border);
+  margin-bottom: 16px;
+}
+.tab {
+  border: none;
+  background: none;
+  padding: 8px 12px;
+  font: inherit;
+  color: var(--c-text-subtle);
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  cursor: pointer;
+}
+.tab:hover {
+  color: var(--c-text);
+}
+.tabActive {
+  color: var(--c-primary);
+  border-bottom-color: var(--c-primary);
+  font-weight: 600;
+}
+.chartCard {
+  padding: 16px;
+  margin-bottom: 16px;
+}
+.kpis {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  margin-bottom: 12px;
+}
+.kpi strong {
+  display: block;
+  font-size: 22px;
+  line-height: 1.2;
+}
+.grid2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 16px;
+}
+.listCard {
+  padding: 12px 16px;
+}
+.listCard h3 {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+.issueLine {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  font-size: 13px;
+  cursor: pointer;
+}
+.issueLine:hover .issueTitle {
+  color: var(--c-primary);
+}
+.issueTitle {
+  min-width: 0;
+  flex: 1;
+}
+.segmented {
+  display: inline-flex;
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.segmented button {
+  border: none;
+  background: var(--c-surface);
+  padding: 5px 10px;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  color: var(--c-text-subtle);
+}
+.segmented button + button {
+  border-left: 1px solid var(--c-border);
+}
+.segmented button[aria-pressed='true'] {
+  background: var(--c-primary-soft);
+  color: var(--c-primary-text);
+  font-weight: 600;
+}
+.dataToggle {
+  margin-top: 8px;
+}

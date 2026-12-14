@@ -1,5 +1,5 @@
 import { PROJECT_KEY_REGEX, STATUS_CATEGORIES, STATUS_CATEGORY_LABELS, type Status, type StatusCategory } from '@myworkflow/shared';
-import { Archive, ArchiveRestore, ArrowLeft, ArrowRight, Plus, Trash2 } from 'lucide-react';
+import { Archive, ArchiveRestore, ArrowLeft, ArrowRight, Download, Plus, Trash2, Upload } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { useArchiveProject, useBoardConfig, useBoardConfigMutations, useProject, useProjectIssues, useUpdateProject } from '../../api/hooks';
@@ -9,6 +9,8 @@ import { Modal } from '../../components/Modal';
 import { useToast } from '../../components/Toasts';
 import styles from './ProjectSettings.module.css';
 import { TransitionsSection } from './TransitionsSection';
+import { CsvImportModal } from '../transfer/CsvImportModal';
+import { downloadFromApi } from '../transfer/download';
 
 export function ProjectSettingsPage() {
   const { projectKey = '' } = useParams();
@@ -22,7 +24,45 @@ export function ProjectSettingsPage() {
       <DetailsSection />
       <BoardSection />
       <TransitionsSection />
+      <TransferSection />
     </div>
+  );
+}
+
+function TransferSection() {
+  const { projectKey = '' } = useParams();
+  const toast = useToast();
+  const [importing, setImporting] = useState(false);
+  return (
+    <section className={`card ${styles.section}`}>
+      <h2>Importar y exportar</h2>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24 }}>
+        <div>
+          <h3 style={{ marginTop: 0 }}>Importar issues desde CSV</h3>
+          <p className="small muted">
+            Crea issues en este proyecto a partir de una hoja de cálculo. Podrás asignar cada columna a un campo y revisar los errores antes de
+            importar; si alguna fila falla, no se importa nada.
+          </p>
+          <button className="btn btn-subtle" onClick={() => setImporting(true)}>
+            <Upload size={16} /> Importar CSV…
+          </button>
+        </div>
+        <div>
+          <h3 style={{ marginTop: 0 }}>Exportar el proyecto a JSON</h3>
+          <p className="small muted">
+            Copia completa (issues, comentarios, historial, sprints y versiones) que puedes importar en otra instalación de MyWorkflow desde Projects.
+            Para exportar issues a CSV usa la lista de issues o Filters.
+          </p>
+          <button
+            className="btn btn-subtle"
+            onClick={() => void downloadFromApi(`/export/json?project=${projectKey}`, {}, `${projectKey}.json`).catch((e: Error) => toast.error(e.message))}
+          >
+            <Download size={16} /> Exportar JSON
+          </button>
+        </div>
+      </div>
+      {importing && <CsvImportModal projectKey={projectKey} onClose={() => setImporting(false)} />}
+    </section>
   );
 }
 

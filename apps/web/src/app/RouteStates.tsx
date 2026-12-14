@@ -1,16 +1,5 @@
-import { Hammer } from 'lucide-react';
 import { isRouteErrorResponse, useRouteError } from 'react-router';
 import { EmptyState } from '../components/Misc';
-
-export function ComingSoon({ title, phase }: { title: string; phase: number }) {
-  return (
-    <div className="page">
-      <EmptyState icon={<Hammer size={40} />} title={title}>
-        <p>Esta sección llega en la fase {phase} de MyWorkflow.</p>
-      </EmptyState>
-    </div>
-  );
-}
 
 export function NotFound() {
   return (

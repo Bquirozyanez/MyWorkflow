@@ -1,0 +1,51 @@
+.tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 12px;
+}
+.nameCell a {
+  font-weight: 600;
+  color: var(--c-text);
+}
+.nameCell a:hover {
+  color: var(--c-primary);
+}
+.progressCell {
+  min-width: 160px;
+}
+.overdue {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--c-danger);
+}
+.summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin: 16px 0;
+}
+.stat {
+  padding: 12px 14px;
+}
+.statValue {
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.warning {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  background: var(--c-warning-soft);
+  color: var(--c-warning);
+  margin-bottom: 12px;
+}
+.groupTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 20px 0 8px;
+}

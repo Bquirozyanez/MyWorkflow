@@ -35,7 +35,6 @@ export const t = {
     none: 'Ninguno',
     unassigned: 'Sin asignar',
     assignToMe: 'Asignarme',
-    comingSoon: 'Próximamente',
     clearFilters: 'Limpiar filtros',
   },
 };

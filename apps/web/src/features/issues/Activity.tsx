@@ -146,6 +146,7 @@ const FIELD_LABELS: Record<string, string> = {
   parent: 'Padre',
   storyPoints: 'Story points',
   sprint: 'Sprint',
+  version: 'Versión',
   startDate: 'Fecha de inicio',
   dueDate: 'Fecha límite',
   labels: 'Etiquetas',

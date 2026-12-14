@@ -1,7 +1,7 @@
 import { ISSUE_TYPE_LABELS, ISSUE_TYPES, PRIORITIES, PRIORITY_LABELS, type IssueType, type Priority } from '@myworkflow/shared';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
-import { useBoardConfig, useCreateIssue, useMe, useProjectIssues, useProjects, useSprints } from '../../api/hooks';
+import { useBoardConfig, useCreateIssue, useMe, useProjectIssues, useProjects, useSprints, useVersions } from '../../api/hooks';
 import type { CreateIssueDefaults } from '../../app/CreateIssueContext';
 import { IssueTypeIcon } from '../../components/icons';
 import { LabelsInput } from '../../components/LabelsInput';
@@ -26,6 +26,7 @@ export function CreateIssueModal({ defaults, onClose }: { defaults: CreateIssueD
   const [parentId, setParentId] = useState<number | null>(defaults.parentId ?? null);
   const [statusId, setStatusId] = useState<number | null>(defaults.statusId ?? null);
   const [sprintId, setSprintId] = useState<number | null>(defaults.sprintId ?? null);
+  const [fixVersionId, setFixVersionId] = useState<number | null>(null);
   const [storyPoints, setStoryPoints] = useState('');
   const [startDate, setStartDate] = useState('');
   const [dueDate, setDueDate] = useState('');
@@ -36,6 +37,7 @@ export function CreateIssueModal({ defaults, onClose }: { defaults: CreateIssueD
   const { data: projectIssues = [] } = useProjectIssues(effectiveProject);
   const { data: config } = useBoardConfig(effectiveProject);
   const { data: sprints = [] } = useSprints(effectiveProject);
+  const { data: versions = [] } = useVersions(effectiveProject);
   // Épicas no van a sprints; las subtareas heredan el de su padre.
   const sprintSelectable = type !== 'epic' && type !== 'subtask';
 
@@ -67,6 +69,7 @@ export function CreateIssueModal({ defaults, onClose }: { defaults: CreateIssueD
         parentId,
         statusId: statusId ?? undefined,
         sprintId: sprintSelectable ? sprintId : null,
+        fixVersionId,
         storyPoints: storyPoints === '' ? null : Number(storyPoints),
         startDate: startDate || null,
         dueDate: dueDate || null,
@@ -120,7 +123,7 @@ export function CreateIssueModal({ defaults, onClose }: { defaults: CreateIssueD
           <div className="row">
             <div className="field">
               <label className="required">Proyecto</label>
-              <select className="select" value={effectiveProject} onChange={(e) => { setProjectKey(e.target.value); setParentId(null); setStatusId(null); setSprintId(null); }}>
+              <select className="select" value={effectiveProject} onChange={(e) => { setProjectKey(e.target.value); setParentId(null); setStatusId(null); setSprintId(null); setFixVersionId(null); }}>
                 {projects.map((p) => (
                   <option key={p.key} value={p.key}>
                     {p.name} ({p.key})
@@ -230,9 +233,24 @@ export function CreateIssueModal({ defaults, onClose }: { defaults: CreateIssueD
               </select>
             </div>
             <div className="field">
-              <label>Etiquetas</label>
-              <LabelsInput value={labels} onChange={setLabels} />
+              <label>Versión</label>
+              <select className="select" value={fixVersionId ?? ''} onChange={(e) => setFixVersionId(e.target.value ? Number(e.target.value) : null)}>
+                <option value="">Ninguna</option>
+                {versions
+                  .filter((v) => v.status !== 'archived')
+                  .map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {v.name}
+                      {v.status === 'released' ? ' (publicada)' : ''}
+                    </option>
+                  ))}
+              </select>
             </div>
+          </div>
+
+          <div className="field">
+            <label>Etiquetas</label>
+            <LabelsInput value={labels} onChange={setLabels} />
           </div>
 
           <div className="row">

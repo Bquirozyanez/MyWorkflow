@@ -161,8 +161,10 @@ export function setIssueSprint(ctx: Ctx, issueId: number, sprintId: number | nul
   const now = nowIso();
 
   db.prepare('UPDATE issues SET sprint_id = ?, updated_at = ? WHERE id = ?').run(sprintId, now, issueId);
-  if (source?.state === 'active') logEvent(ctx, source.id, issueId, 'removed', issue.story_points, null, now);
-  if (target?.state === 'active') logEvent(ctx, target.id, issueId, 'added', null, issue.story_points, now);
+  // Las subtareas no cuentan en el alcance (siguen a su padre).
+  const tracked = issue.type !== 'subtask';
+  if (tracked && source?.state === 'active') logEvent(ctx, source.id, issueId, 'removed', issue.story_points, null, now);
+  if (tracked && target?.state === 'active') logEvent(ctx, target.id, issueId, 'added', null, issue.story_points, now);
   if (!opts.fromParent) addHistory(ctx, issueId, 'sprint', source?.name ?? null, target?.name ?? null);
 
   const subtasks = db.prepare(`SELECT id FROM issues WHERE parent_id = ? AND type = 'subtask'`).pluck().all(issueId) as number[];
@@ -172,7 +174,7 @@ export function setIssueSprint(ctx: Ctx, issueId: number, sprintId: number | nul
 /** Registra el cambio de estimación si la issue está en un sprint activo. */
 export function onStoryPointsChanged(ctx: Ctx, issueId: number, before: number | null, after: number | null) {
   const sprint = ctx.db
-    .prepare(`SELECT s.id FROM issues i JOIN sprints s ON s.id = i.sprint_id WHERE i.id = ? AND s.state = 'active'`)
+    .prepare(`SELECT s.id FROM issues i JOIN sprints s ON s.id = i.sprint_id WHERE i.id = ? AND s.state = 'active' AND i.type <> 'subtask'`)
     .pluck()
     .get(issueId) as number | undefined;
   if (sprint) logEvent(ctx, sprint, issueId, 'estimate_changed', before, after);
@@ -191,7 +193,9 @@ export function startSprint(ctx: Ctx, id: number, input: StartSprintInput): Spri
     db.prepare(
       `UPDATE sprints SET state = 'active', name = ?, goal = ?, start_date = ?, end_date = ?, started_at = ?, updated_at = ? WHERE id = ?`
     ).run(data.name ?? row.name, data.goal ?? row.goal, data.startDate, data.endDate, now, now, id);
-    const issues = db.prepare('SELECT id, story_points FROM issues WHERE sprint_id = ?').all(id) as { id: number; story_points: number | null }[];
+    const issues = db
+      .prepare(`SELECT id, story_points FROM issues WHERE sprint_id = ? AND type <> 'subtask'`)
+      .all(id) as { id: number; story_points: number | null }[];
     for (const i of issues) logEvent(ctx, id, i.id, 'committed', null, i.story_points, now);
     return getSprint(db, id);
   })();

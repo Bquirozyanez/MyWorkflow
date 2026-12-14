@@ -12,14 +12,14 @@ export function ProjectLayout() {
   const { data: project, isLoading, error } = useProject(projectKey);
 
   const planning = [
-    { to: 'roadmap', label: t.projectNav.roadmap, icon: GanttChart, soon: true },
+    { to: 'roadmap', label: t.projectNav.roadmap, icon: GanttChart },
     { to: 'backlog', label: t.projectNav.backlog, icon: ListTodo },
     { to: 'board', label: t.projectNav.board, icon: SquareKanban },
-    { to: 'reports', label: t.projectNav.reports, icon: ChartColumn, soon: true },
+    { to: 'reports', label: t.projectNav.reports, icon: ChartColumn },
   ];
   const projectItems = [
     { to: 'issues', label: t.projectNav.issues, icon: Rows3 },
-    { to: 'releases', label: t.projectNav.releases, icon: Package, soon: true },
+    { to: 'releases', label: t.projectNav.releases, icon: Package },
     { to: 'settings', label: t.projectNav.settings, icon: Settings },
   ];
 
@@ -62,12 +62,11 @@ export function ProjectLayout() {
   );
 }
 
-function SideLink({ to, label, icon: Icon, soon }: { to: string; label: string; icon: typeof Rows3; soon?: boolean }) {
+function SideLink({ to, label, icon: Icon }: { to: string; label: string; icon: typeof Rows3 }) {
   return (
     <NavLink to={to} className={({ isActive }) => `${styles.item} ${isActive ? styles.active : ''}`}>
       <Icon size={17} />
       <span className="spacer">{label}</span>
-      {soon && <span className={styles.soon}>{t.common.comingSoon}</span>}
     </NavLink>
   );
 }

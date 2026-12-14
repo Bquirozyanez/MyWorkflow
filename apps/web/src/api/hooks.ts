@@ -1,4 +1,22 @@
 import type {
+  BurndownReport,
+  CompletedPerWeekReport,
+  CreateDashboardInput,
+  CreateGadgetInput,
+  CreateVersionInput,
+  Dashboard,
+  DayCreatedResolved,
+  Gadget,
+  GadgetLayoutInput,
+  GroupByField,
+  ReleaseVersionInput,
+  ReportUnit,
+  StatBucket,
+  UpdateDashboardInput,
+  UpdateGadgetInput,
+  UpdateVersionInput,
+  Version,
+  VelocityReport,
   BacklogData,
   BoardColumn,
   CompleteSprintInput,
@@ -49,6 +67,10 @@ export const keys = {
   filters: ['filters'] as const,
   filter: (id: number) => ['filters', id] as const,
   recent: ['recent'] as const,
+  versions: (key: string) => ['versions', key] as const,
+  version: (id: number) => ['version', id] as const,
+  dashboards: ['dashboards'] as const,
+  dashboard: (id: number) => ['dashboards', id] as const,
 };
 
 // ---- Consultas ---------------------------------------------------------------
@@ -120,6 +142,10 @@ export const useStatusNames = () =>
 
 /** Tras cambiar una issue: refresca listas, detalle e historial. */
 function invalidateIssues(qc: QueryClient, key?: string) {
+  void qc.invalidateQueries({ queryKey: ['versions'] });
+  void qc.invalidateQueries({ queryKey: ['version'] });
+  void qc.invalidateQueries({ queryKey: ['reports'] });
+  void qc.invalidateQueries({ queryKey: ['stats'] });
   void qc.invalidateQueries({ queryKey: ['issues'] });
   void qc.invalidateQueries({ queryKey: ['backlog'] });
   void qc.invalidateQueries({ queryKey: ['sprints'] });
@@ -366,5 +392,116 @@ export function useRecordView() {
   return useMutation({
     mutationFn: (key: string) => api.post<void>(`/issues/${key}/view`),
     onSuccess: () => qc.invalidateQueries({ queryKey: keys.recent }),
+  });
+}
+
+// ---- Fase 3: releases, reports, dashboards ----------------------------------
+
+export const useVersions = (projectKey: string | undefined) =>
+  useQuery({
+    queryKey: keys.versions(projectKey ?? ''),
+    queryFn: () => api.get<Version[]>(`/projects/${projectKey}/versions`),
+    enabled: !!projectKey,
+  });
+
+export const useVersion = (id: number | undefined) =>
+  useQuery({ queryKey: keys.version(id ?? 0), queryFn: () => api.get<Version>(`/versions/${id}`), enabled: !!id });
+
+export function useVersionMutations(projectKey: string) {
+  const qc = useQueryClient();
+  const done = () => invalidateIssues(qc);
+  return {
+    create: useMutation({
+      mutationFn: (input: CreateVersionInput) => api.post<Version>(`/projects/${projectKey}/versions`, input),
+      onSuccess: done,
+    }),
+    update: useMutation({
+      mutationFn: ({ id, ...input }: UpdateVersionInput & { id: number }) => api.patch<Version>(`/versions/${id}`, input),
+      onSuccess: done,
+    }),
+    release: useMutation({
+      mutationFn: ({ id, ...input }: ReleaseVersionInput & { id: number }) => api.post<Version>(`/versions/${id}/release`, input),
+      onSuccess: done,
+    }),
+    remove: useMutation({ mutationFn: (id: number) => api.del(`/versions/${id}`), onSuccess: done }),
+  };
+}
+
+export const useBurndown = (sprintId: number | undefined, unit: ReportUnit) =>
+  useQuery({
+    queryKey: ['reports', 'burndown', sprintId, unit],
+    queryFn: () => api.get<BurndownReport>(`/sprints/${sprintId}/burndown${qs({ unit })}`),
+    enabled: !!sprintId,
+    placeholderData: (prev) => (prev?.sprint.id === sprintId ? prev : undefined),
+  });
+
+export const useVelocity = (projectKey: string, unit: ReportUnit) =>
+  useQuery({
+    queryKey: ['reports', 'velocity', projectKey, unit],
+    queryFn: () => api.get<VelocityReport>(`/projects/${projectKey}/reports/velocity${qs({ unit })}`),
+  });
+
+export const useCompletedPerWeek = (projectKey: string) =>
+  useQuery({
+    queryKey: ['reports', 'completedPerWeek', projectKey],
+    queryFn: () => api.get<CompletedPerWeekReport>(`/projects/${projectKey}/reports/completed-per-week`),
+  });
+
+export const useStats = (query: SearchQuery | undefined, groupBy: GroupByField) =>
+  useQuery({
+    queryKey: ['stats', query, groupBy],
+    queryFn: () => api.post<StatBucket[]>('/search/stats', { query, groupBy }),
+    enabled: !!query,
+  });
+
+export const useCreatedResolved = (query: SearchQuery | undefined, days: number) =>
+  useQuery({
+    queryKey: ['stats', 'createdResolved', query, days],
+    queryFn: () => api.post<DayCreatedResolved[]>('/search/created-resolved', { query, days }),
+    enabled: !!query,
+  });
+
+export const useDashboards = () => useQuery({ queryKey: keys.dashboards, queryFn: () => api.get<Dashboard[]>('/dashboards') });
+export const useDashboard = (id: number) =>
+  useQuery({ queryKey: keys.dashboard(id), queryFn: () => api.get<Dashboard>(`/dashboards/${id}`), retry: false });
+
+export function useDashboardMutations() {
+  const qc = useQueryClient();
+  const done = () => qc.invalidateQueries({ queryKey: keys.dashboards });
+  /** Pone el dashboard devuelto en caché (evita parpadeos al reordenar). */
+  const put = (d: Dashboard) => {
+    qc.setQueryData(keys.dashboard(d.id), d);
+    void done();
+  };
+  return {
+    create: useMutation({ mutationFn: (input: CreateDashboardInput) => api.post<Dashboard>('/dashboards', input), onSuccess: done }),
+    update: useMutation({
+      mutationFn: ({ id, ...input }: UpdateDashboardInput & { id: number }) => api.patch<Dashboard>(`/dashboards/${id}`, input),
+      onSuccess: put,
+    }),
+    remove: useMutation({ mutationFn: (id: number) => api.del(`/dashboards/${id}`), onSuccess: done }),
+    layout: useMutation({
+      mutationFn: ({ id, ...input }: GadgetLayoutInput & { id: number }) => api.put<Dashboard>(`/dashboards/${id}/layout`, input),
+      onSuccess: put,
+    }),
+    addGadget: useMutation({
+      mutationFn: ({ dashboardId, ...input }: CreateGadgetInput & { dashboardId: number }) =>
+        api.post<Gadget>(`/dashboards/${dashboardId}/gadgets`, input),
+      onSuccess: done,
+    }),
+    updateGadget: useMutation({
+      mutationFn: ({ id, ...input }: UpdateGadgetInput & { id: number }) => api.patch<Gadget>(`/gadgets/${id}`, input),
+      onSuccess: done,
+    }),
+    removeGadget: useMutation({ mutationFn: (id: number) => api.del(`/gadgets/${id}`), onSuccess: done }),
+  };
+}
+
+/** Actualiza cualquier issue por clave (Roadmap: mover y redimensionar barras). */
+export function useUpdateAnyIssue() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ key, patch }: { key: string; patch: UpdateIssueInput }) => api.patch<Issue>(`/issues/${key}`, patch),
+    onSuccess: (_d, v) => invalidateIssues(qc, v.key),
   });
 }

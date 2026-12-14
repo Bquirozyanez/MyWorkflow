@@ -15,7 +15,8 @@ export interface BuildAppOptions {
 }
 
 export async function buildApp({ db, webDist, logger = false }: BuildAppOptions): Promise<FastifyInstance> {
-  const app = Fastify({ logger: logger ? { level: 'info' } : false });
+  // 50 MB: las importaciones JSON de proyectos grandes superan el límite por defecto (1 MB).
+  const app = Fastify({ logger: logger ? { level: 'info' } : false, bodyLimit: 50 * 1024 * 1024 });
 
   app.setErrorHandler((err, req, reply) => {
     if (err instanceof ZodError) {

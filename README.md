@@ -2,7 +2,7 @@
 
 Gestor de proyectos **local y personal** con la experiencia de un tracker ágil: proyectos, issues con claves tipo `WEB-12`, board con arrastrar y soltar, subtareas, enlaces, comentarios e historial. Funciona en tu equipo, sin cuentas ni nube: todo se guarda en un archivo SQLite.
 
-> Estado: **Fase 1 (núcleo)** y **Fase 2 (planificación: backlog, sprints, workflows, Your work y Filters)** completadas. Reports, roadmap, dashboards, releases e importación/exportación llegan en la fase 3.
+> Estado: las tres fases están completadas: **núcleo** (proyectos, issues, board), **planificación** (backlog, sprints, workflows, Your work, Filters) y **extras** (Releases, Reports, Roadmap, Dashboards e importación/exportación CSV y JSON).
 
 ## Requisitos
 
@@ -62,8 +62,9 @@ Para parar el servidor pulsa `Ctrl + C` (si pregunta "¿Desea terminar el trabaj
 ## Datos
 
 - La base de datos está en `data/myworkflow.db` (fuera del control de versiones). Para hacer una copia de seguridad, para el servidor y copia ese archivo.
-- La primera vez que arranca con la base de datos vacía se crea el proyecto de ejemplo **DEMO** (con un sprint cerrado, uno activo y uno futuro, y tres filtros guardados) y un pequeño proyecto **CASA**.
-- Al actualizar a una versión nueva, la base de datos se migra sola al arrancar y **conserva tus datos**. Si quieres ver los datos de ejemplo nuevos (por ejemplo los sprints), usa `npm run db:reset`, que borra todo lo demás.
+- La primera vez que arranca con la base de datos vacía se crea el proyecto de ejemplo **DEMO** (tres sprints cerrados con historial, uno activo y uno futuro; versiones v1.0 publicada, v1.1 y v1.2; filtros guardados y el dashboard «Mi dashboard») y un pequeño proyecto **CASA**.
+- Al actualizar a una versión nueva, la base de datos se migra sola al arrancar y **conserva tus datos**. Si quieres ver los datos de ejemplo nuevos (por ejemplo el historial de sprints, las versiones o el dashboard), usa `npm run db:reset`, que **borra todo lo demás**.
+- Para una copia de seguridad completa en un solo archivo también puedes usar **Projects → Importar / exportar → Exportar todo a JSON**.
 - Comandos útiles (iguales en macOS y Windows):
 
   | Comando | Qué hace |
@@ -85,14 +86,26 @@ Copia `.env.example` como `.env` en la raíz y ajusta:
 
 ## Cómo se usa
 
-- **Barra superior**: *Your work* (pestañas *Asignado a mí*, *Visto recientemente* y *Vence esta semana*), *Projects*, *Filters* (búsquedas de issues y filtros guardados), *Dashboards* (fase 3), botón **Crear** (siempre visible) y buscador (escribe una clave como `DEMO-5` y pulsa Enter, o busca por texto).
+- **Barra superior**: *Your work* (pestañas *Asignado a mí*, *Visto recientemente* y *Vence esta semana*), *Projects*, *Filters* (búsquedas de issues y filtros guardados), *Dashboards*, botón **Crear** (siempre visible) y buscador (escribe una clave como `DEMO-5` y pulsa Enter, o busca por texto).
 - **Projects**: crea un proyecto con nombre y clave (la clave se sugiere a partir del nombre). Desde el menú `…` puedes archivarlo o restaurarlo.
-- **Dentro de un proyecto**, la barra lateral lleva a *Backlog*, *Board*, *Issues* y *Configuración* (Roadmap, Reports y Releases llegan en la fase 3).
+- **Dentro de un proyecto**, la barra lateral lleva a *Roadmap*, *Backlog*, *Board*, *Reports*, *Issues*, *Releases* y *Configuración*.
 - **Backlog**: los sprints abiertos arriba y el backlog debajo. Arrastra issues para priorizarlas o para moverlas entre sprints y backlog; crea issues en línea con «Crear issue». Cada sección muestra sus story points por categoría (por hacer / en curso / hecho). «Crear sprint» añade uno nuevo; «Iniciar sprint» (en el primero de la lista) pide fechas y objetivo; solo puede haber un sprint activo.
 - **Board**: si hay un sprint activo muestra solo sus issues, con los días que quedan y el botón «Completar sprint» (las pendientes pasan al backlog, al siguiente sprint o a uno nuevo). Sin sprint activo muestra todas las issues. Arrastra tarjetas entre columnas para cambiar su estado, o dentro de una columna para reordenarlas. Filtra por texto, tipo, etiqueta o "Solo mis issues". Haz clic en una tarjeta para abrir el panel de detalle.
-- **Detalle de issue**: edita el resumen haciendo clic, la descripción con el editor de texto enriquecido, y los campos de la derecha (estado, responsable, prioridad, tipo, etiquetas, épica/padre, story points, sprint, fechas). Crea subtareas, enlaza issues ("bloquea a", "se relaciona con"…), comenta y consulta el historial de cambios.
+- **Detalle de issue**: edita el resumen haciendo clic, la descripción con el editor de texto enriquecido, y los campos de la derecha (estado, responsable, prioridad, tipo, etiquetas, épica/padre, sprint, versión, story points, fechas). Crea subtareas, enlaza issues ("bloquea a", "se relaciona con"…), comenta y consulta el historial de cambios.
 - **Configuración**: renombra el proyecto o su clave (los enlaces antiguos siguen funcionando), y define columnas del board, límites WIP y estados (con su categoría *Por hacer / En curso / Hecho*). En **Workflow**, activa «Restringir transiciones» y marca en la matriz a qué estados se puede pasar desde cada uno.
-- **Filters**: «Buscar issues» combina proyecto, tipo, estado, prioridad, responsable, sprint, etiquetas, story points, fechas (creada, actualizada, vence; atajos *vencidas*, *esta semana*, *sin fecha*) y texto. Ordena haciendo clic en las cabeceras. «Guardar como…» la guarda como filtro; márcalo con estrella para tenerlo arriba.
+- **Filters**: «Buscar issues» combina proyecto, tipo, estado, prioridad, responsable, sprint, versión, etiquetas, story points, fechas (creada, actualizada, vence; atajos *vencidas*, *esta semana*, *sin fecha*) y texto. Ordena haciendo clic en las cabeceras. «Guardar como…» la guarda como filtro; márcalo con estrella para tenerlo arriba. «Exportar CSV» descarga los resultados.
+- **Releases**: crea versiones (nombre, fechas, descripción) y asígnalas a las issues con el campo «Versión». La lista muestra el progreso de cada una y avisa si la fecha de publicación ha pasado con trabajo pendiente. «Publicar» marca la versión como publicada y puede mover las issues sin terminar a otra versión; también puedes archivarla, deshacer la publicación o eliminarla (las issues se quedan sin versión).
+- **Reports**: *Burndown del sprint* (elige el sprint; pendiente frente a la línea ideal, en días naturales con los fines de semana sombreados, más la lista de cambios de alcance y de issues completadas y no completadas), *Velocidad* (comprometido frente a completado en los últimos 7 sprints cerrados, con la media) y *Completadas por semana* (últimas 12 semanas, de lunes a domingo). Todos se pueden ver en story points o en número de issues, y «Ver datos» muestra la tabla.
+- **Roadmap**: línea de tiempo de las épicas del proyecto (de la fecha de inicio a la fecha límite), con la franja de cada sprint y una línea roja en hoy. Arrastra una barra para moverla o sus extremos para cambiar las fechas; haz clic para abrir el detalle. La barra inferior de cada épica indica qué parte de sus hijas está hecha; despliégala para ver y planificar las hijas. «Planificar» da dos semanas a partir de hoy a lo que no tiene fechas. Cambia la escala entre semanas, meses y trimestres, y crea épicas en la última fila.
+- **Dashboards**: crea paneles de 1 a 3 columnas y añade widgets: resultados de un filtro, contador, distribución (por estado, tipo, prioridad, responsable, proyecto, etiqueta, versión o sprint), creadas frente a resueltas y burndown del sprint activo de un proyecto. Arrastra un widget por su asa (⋮⋮) para reordenarlo o cambiarlo de columna. Si borras un filtro que usa un widget, el widget te pide elegir otro.
+
+### Importar y exportar
+
+- **CSV de issues**: botón «Exportar CSV» en la lista de issues de un proyecto, en Filters y en el widget de resultados. Elige el separador: «;» para Excel en español (por defecto) o «,» para Excel en inglés, Google Sheets o Numbers. El archivo va en UTF-8 con BOM, así que los acentos se ven bien.
+  - **Excel en Windows o macOS**: abre el archivo con doble clic. Si ves todo en una sola columna, usa el otro separador o, en Excel, *Datos → Desde texto/CSV*, elige *65001: Unicode (UTF-8)* y el delimitador correcto.
+  - **Numbers (macOS)**: ábrelo directamente; si las columnas no se separan, exporta con «,».
+- **Importar CSV**: en *Configuración* del proyecto → «Importar CSV…». Se aceptan archivos con «;», «,» o tabulador, en UTF-8 o en la codificación de Excel para Windows. Asigna cada columna a un campo (las cabeceras conocidas se reconocen solas, también las de nuestra exportación), pulsa «Comprobar» para ver los errores por fila y, si no hay ninguno, «Importar». Se importa todo o nada. Si el archivo trae la columna *Clave*, los padres que apuntan a otras filas del mismo archivo se respetan; las versiones que no existan se crean.
+- **JSON**: *Projects → Importar / exportar* exporta todos los proyectos con sus filtros y dashboards; *Configuración* del proyecto exporta solo ese proyecto. Al importar un JSON los proyectos se crean como **nuevos** (conservan números de issue, fechas, historial, sprints y versiones); si una clave ya existe se te pide otra.
 
 ## Solución de problemas
 

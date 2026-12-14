@@ -29,7 +29,7 @@ describe('API', () => {
     });
     expect(created.statusCode).toBe(201);
     const key = created.json().key;
-    expect(key).toBe('DEMO-24');
+    expect(key).toBe('DEMO-31');
     const done = cfg.statuses.find((s: { category: string }) => s.category === 'done');
     const moved = await app.inject({ method: 'POST', url: `/api/issues/${key}/move`, payload: { statusId: done.id } });
     expect(moved.json().status.category).toBe('done');

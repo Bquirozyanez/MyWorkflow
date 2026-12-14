@@ -1,14 +1,21 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
+import { createdResolvedQuerySchema, reportQuerySchema, statsQuerySchema } from '@myworkflow/shared';
 import { z } from 'zod';
 import type { DB } from './db/connection';
 import { DEFAULT_USER_ID, type Ctx } from './lib/context';
+import { todayLocal } from './lib/dates';
 import { getBacklog } from './modules/backlog/service';
+import * as dashboards from './modules/dashboards/service';
 import * as filters from './modules/filters/service';
 import * as issues from './modules/issues/service';
 import * as projects from './modules/projects/service';
+import * as reports from './modules/reports/service';
 import { searchIssues } from './modules/search/service';
 import * as sprints from './modules/sprints/service';
+import { exportIssuesCsv, importIssuesCsv } from './modules/transfer/csv';
+import { exportJson, importJson, inspectJson } from './modules/transfer/json';
 import * as users from './modules/users/service';
+import * as versions from './modules/versions/service';
 import * as workflow from './modules/workflow/service';
 
 const idParam = z.object({ id: z.coerce.number().int().positive() });
@@ -185,4 +192,85 @@ export function registerRoutes(app: FastifyInstance, db: DB) {
   });
   const recentQuery = z.object({ limit: z.coerce.number().int().min(1).max(50).optional() });
   app.get('/api/me/recent', async (req) => filters.listRecent(ctx(req), recentQuery.parse(req.query).limit));
+
+  // ---- Releases (versiones)
+  app.get('/api/projects/:key/versions', async (req) => versions.listVersions(db, projectIdOf(keyParam.parse(req.params).key)));
+  app.post('/api/projects/:key/versions', async (req, reply) => {
+    reply.code(201);
+    return versions.createVersion(ctx(req), projectIdOf(keyParam.parse(req.params).key), req.body as never);
+  });
+  app.get('/api/versions/:id', async (req) => versions.getVersion(db, idParam.parse(req.params).id));
+  app.patch('/api/versions/:id', async (req) => versions.updateVersion(ctx(req), idParam.parse(req.params).id, req.body as never));
+  app.post('/api/versions/:id/release', async (req) =>
+    versions.releaseVersion(ctx(req), idParam.parse(req.params).id, (req.body ?? {}) as never)
+  );
+  app.delete('/api/versions/:id', async (req, reply) => {
+    versions.deleteVersion(ctx(req), idParam.parse(req.params).id);
+    reply.code(204);
+  });
+
+  // ---- Reports
+  app.get('/api/sprints/:id/burndown', async (req) =>
+    reports.getBurndownReport(db, idParam.parse(req.params).id, reportQuerySchema.parse(req.query).unit)
+  );
+  app.get('/api/projects/:key/reports/velocity', async (req) =>
+    reports.getVelocityReport(db, projectIdOf(keyParam.parse(req.params).key), reportQuerySchema.parse(req.query).unit)
+  );
+  app.get('/api/projects/:key/reports/completed-per-week', async (req) =>
+    reports.getCompletedPerWeekReport(db, projectIdOf(keyParam.parse(req.params).key))
+  );
+  app.post('/api/search/stats', async (req) => {
+    const { query, groupBy } = statsQuerySchema.parse(req.body);
+    return reports.groupIssues(searchIssues(db, { ...query, limit: 2000 }, { userId: ctx(req).userId }), groupBy);
+  });
+  app.post('/api/search/created-resolved', async (req) => {
+    const { query, days } = createdResolvedQuerySchema.parse(req.body);
+    const issues = searchIssues(db, { ...query, limit: 2000 }, { userId: ctx(req).userId });
+    return reports.createdResolvedSeries(issues, todayLocal(), days);
+  });
+
+  // ---- Dashboards
+  app.get('/api/dashboards', async (req) => dashboards.listDashboards(ctx(req)));
+  app.post('/api/dashboards', async (req, reply) => {
+    reply.code(201);
+    return dashboards.createDashboard(ctx(req), req.body as never);
+  });
+  app.get('/api/dashboards/:id', async (req) => dashboards.getDashboard(ctx(req), idParam.parse(req.params).id));
+  app.patch('/api/dashboards/:id', async (req) => dashboards.updateDashboard(ctx(req), idParam.parse(req.params).id, req.body as never));
+  app.delete('/api/dashboards/:id', async (req, reply) => {
+    dashboards.deleteDashboard(ctx(req), idParam.parse(req.params).id);
+    reply.code(204);
+  });
+  app.put('/api/dashboards/:id/layout', async (req) => dashboards.setGadgetLayout(ctx(req), idParam.parse(req.params).id, req.body as never));
+  app.post('/api/dashboards/:id/gadgets', async (req, reply) => {
+    reply.code(201);
+    return dashboards.addGadget(ctx(req), idParam.parse(req.params).id, req.body as never);
+  });
+  app.patch('/api/gadgets/:id', async (req) => dashboards.updateGadget(ctx(req), idParam.parse(req.params).id, req.body as never));
+  app.delete('/api/gadgets/:id', async (req, reply) => {
+    dashboards.removeGadget(ctx(req), idParam.parse(req.params).id);
+    reply.code(204);
+  });
+
+  // ---- Importar / exportar
+  const stamp = () => new Date().toISOString().slice(0, 10);
+  app.post('/api/export/csv', async (req, reply) => {
+    reply.header('content-type', 'text/csv; charset=utf-8');
+    reply.header('content-disposition', `attachment; filename="issues-${stamp()}.csv"`);
+    return exportIssuesCsv(db, req.body, ctx(req).userId);
+  });
+  const exportQuery = z.object({ project: z.string().optional() });
+  app.get('/api/export/json', async (req, reply) => {
+    const { project } = exportQuery.parse(req.query);
+    const data = exportJson(ctx(req), project);
+    const name = project ? project.toUpperCase() : 'todo';
+    reply.header('content-disposition', `attachment; filename="myworkflow-${name}-${stamp()}.json"`);
+    return data;
+  });
+  app.post('/api/import/json/inspect', async (req) => inspectJson(db, req.body));
+  app.post('/api/import/json', async (req, reply) => {
+    reply.code(201);
+    return importJson(ctx(req), req.body);
+  });
+  app.post('/api/projects/:key/import/csv', async (req) => importIssuesCsv(ctx(req), keyParam.parse(req.params).key, req.body as never));
 }

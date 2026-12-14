@@ -1,5 +1,5 @@
 import { PROJECT_KEY_REGEX, type Project } from '@myworkflow/shared';
-import { Archive, ArchiveRestore, Ellipsis, FolderPlus, Pencil } from 'lucide-react';
+import { Archive, ArchiveRestore, ArrowDownUp, Ellipsis, FolderPlus, Pencil } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useArchiveProject, useCreateProject, useProjects } from '../../api/hooks';
@@ -10,11 +10,14 @@ import { Modal } from '../../components/Modal';
 import { ProjectAvatar } from '../../components/ProjectAvatar';
 import { useToast } from '../../components/Toasts';
 import { suggestProjectKey } from '../../lib/format';
+import { downloadFromApi } from '../transfer/download';
+import { JsonImportModal } from '../transfer/JsonImportModal';
 
 export function ProjectsPage() {
   const [showArchived, setShowArchived] = useState(false);
   const { data: projects, isLoading, error } = useProjects(showArchived);
   const [creating, setCreating] = useState(false);
+  const [importing, setImporting] = useState(false);
   const archive = useArchiveProject();
   const toast = useToast();
   const navigate = useNavigate();
@@ -37,10 +40,27 @@ export function ProjectsPage() {
           <input type="checkbox" checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} />
           Mostrar archivados
         </label>
+        <Dropdown
+          align="right"
+          trigger={({ toggle }) => (
+            <button className="btn btn-subtle" onClick={toggle}>
+              <ArrowDownUp size={16} /> Importar / exportar
+            </button>
+          )}
+          items={[
+            { key: 'import', label: 'Importar proyectos desde JSON…', onSelect: () => setImporting(true) },
+            {
+              key: 'export',
+              label: 'Exportar todo a JSON (proyectos, filtros y dashboards)',
+              onSelect: () => void downloadFromApi('/export/json', {}, 'myworkflow.json').catch((e: Error) => toast.error(e.message)),
+            },
+          ]}
+        />
         <button className="btn btn-primary" onClick={() => setCreating(true)}>
           <FolderPlus size={16} /> Crear proyecto
         </button>
       </div>
+      {importing && <JsonImportModal onClose={() => setImporting(false)} />}
 
       {isLoading ? (
         <Spinner />

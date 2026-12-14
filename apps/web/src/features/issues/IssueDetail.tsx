@@ -28,6 +28,7 @@ import {
   useRecordView,
   useRemoveLink,
   useSprints,
+  useVersions,
   useUpdateIssue,
 } from '../../api/hooks';
 import { Avatar } from '../../components/Avatar';
@@ -490,6 +491,29 @@ function SprintField({ issue, onChange }: { issue: IssueDetailT; onChange: (id: 
   );
 }
 
+function VersionField({ issue, onChange }: { issue: IssueDetailT; onChange: (id: number | null) => void }) {
+  const { data: versions = [] } = useVersions(issue.projectKey);
+  const current = issue.fixVersion;
+  const options = versions.filter((v) => v.status !== 'archived' || v.id === current?.id);
+  return (
+    <Field label="Versión">
+      <select
+        className={`select select-sm ${styles.subtle}`}
+        value={current?.id ?? ''}
+        onChange={(e) => onChange(e.target.value ? Number(e.target.value) : null)}
+      >
+        <option value="">Ninguna</option>
+        {options.map((v) => (
+          <option key={v.id} value={v.id} disabled={v.status === 'archived'}>
+            {v.name}
+            {v.status === 'released' ? ' (publicada)' : v.status === 'archived' ? ' (archivada)' : ''}
+          </option>
+        ))}
+      </select>
+    </Field>
+  );
+}
+
 function DetailsPanel({ issue, save }: { issue: IssueDetailT; save: (p: UpdateIssueInput) => Promise<unknown> }) {
   const { data: me } = useMe();
   const { data: projectIssues = [] } = useProjectIssues(issue.projectKey);
@@ -598,6 +622,7 @@ function DetailsPanel({ issue, save }: { issue: IssueDetailT; save: (p: UpdateIs
       )}
 
       <SprintField issue={issue} onChange={(sprintId) => quiet({ sprintId })} />
+      <VersionField issue={issue} onChange={(fixVersionId) => quiet({ fixVersionId })} />
 
       <Field label="Story points">
         <input

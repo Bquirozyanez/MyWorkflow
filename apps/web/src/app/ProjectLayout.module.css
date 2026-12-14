@@ -47,15 +47,6 @@
   background: var(--c-primary-soft);
   color: var(--c-primary-text);
 }
-.soon {
-  font-size: 10px;
-  font-weight: 600;
-  color: var(--c-text-muted);
-  background: var(--c-surface);
-  border: 1px solid var(--c-border);
-  border-radius: 8px;
-  padding: 0 6px;
-}
 .content {
   flex: 1;
   min-width: 0;

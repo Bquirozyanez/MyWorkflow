@@ -4,7 +4,7 @@ Gestor de proyectos local y personal con la experiencia de uso de un tracker ág
 
 ## Stack
 - **Monorepo npm workspaces**: `packages/shared`, `apps/server`, `apps/web`.
-- **Web**: React 19 + TypeScript + Vite 8, React Router 8 (`createBrowserRouter`), TanStack Query 5, dnd-kit (board), TipTap 3 (texto enriquecido, se guarda HTML y se muestra saneado con DOMPurify), CSS Modules + `styles/global.css` (tokens y primitivas: `.btn`, `.input`, `.lozenge`, `.table`…).
+- **Web**: React 19 + TypeScript + Vite 8, React Router 8 (`createBrowserRouter`), TanStack Query 5, dnd-kit (board, backlog, dashboards), gráficos SVG propios (`components/charts`, sin librería), TipTap 3 (texto enriquecido, se guarda HTML y se muestra saneado con DOMPurify), CSS Modules + `styles/global.css` (tokens y primitivas: `.btn`, `.input`, `.lozenge`, `.table`…).
 - **Servidor**: Node + TypeScript ejecutado con `tsx` (también en producción; no hay paso de compilación del servidor), Fastify 5, validación con zod 4 (esquemas en `shared`).
 - **Base de datos**: SQLite con better-sqlite3 (síncrono, WAL, `foreign_keys = ON`). Migraciones SQL propias.
 - **Tests**: Vitest (servidor, BD en memoria).
@@ -25,13 +25,15 @@ Variables (opcional, `.env` en la raíz; ver `.env.example`): `MYWORKFLOW_DATA_D
 
 ## Estructura
 ```
-packages/shared/src   constants.ts (tipos, prioridades, categorías, etiquetas ES) · schemas.ts (zod) · types.ts (DTOs) · workflow.ts
+packages/shared/src   constants.ts (tipos, prioridades, categorías, etiquetas ES) · schemas.ts (zod) · types.ts (DTOs) · workflow.ts · csv.ts (parser/escritor CSV)
 apps/server/src       config.ts · app.ts (Fastify + errores) · routes.ts (toda la API REST) · index.ts
-                      db/ (connection, migrate, migrations/NNN_*.sql) · lib/ (context, errors, rank, time, history, dates)
-                      modules/{users,projects,workflow,issues,sprints,backlog,search,filters}/service.ts · seed/demo.ts · scripts/{seed,reset}.ts
+                      db/ (connection, migrate, migrations/NNN_*.sql) · lib/ (context, errors, rank, time, history, dates, html)
+                      modules/{users,projects,workflow,issues,sprints,backlog,search,filters,versions,reports,dashboards}/service.ts
+                      modules/transfer/{csv,json}.ts · seed/demo.ts · scripts/{seed,reset}.ts
 apps/server/test      *.test.ts (+ helpers.ts)
-apps/web/src          app/ (router, layouts, contexto "Crear") · api/ (client, hooks TanStack) · components/
-                      features/{board,backlog,sprints,issues,projects,filters,home} · i18n/es.ts · lib/format.ts · styles/global.css
+apps/web/src          app/ (router, layouts, contexto "Crear") · api/ (client, hooks TanStack) · components/ (+ charts/)
+                      features/{board,backlog,sprints,issues,projects,filters,home,releases,reports,roadmap,dashboards,transfer}
+                      i18n/es.ts · lib/format.ts · styles/global.css
 ```
 
 ## Convenciones
@@ -46,14 +48,20 @@ apps/web/src          app/ (router, layouts, contexto "Crear") · api/ (client, 
 - **Claves de issue** (`WEB-12`): no se guardan; se calculan como `project.key + '-' + number`. `projects.issue_counter` se incrementa en la misma transacción que el INSERT; los números nunca se reutilizan. Al renombrar la clave de un proyecto, la antigua se guarda en `project_key_aliases`.
 - **Orden manual** (`issues.rank`): índices fraccionarios (`fractional-indexing`), comparación binaria. En JS comparar con `<`/`compareRank`, nunca `localeCompare`. Mover = `POST /api/issues/:key/move { statusId?, sprintId?, prevIssueId, nextIssueId }` (el backlog y el board comparten el mismo rank).
 - **Cambios de estado**: siempre vía `applyStatusChange` (servicio de issues): valida transiciones, fija/limpia `resolved_at`, escribe `issue_history` y `status_changes` (esta última alimenta los reports de la fase 3).
-- **Historial**: `issue_history` guarda valores legibles (nombres, no ids). Campos: `created, status, type, title, description, priority, assignee, parent, sprint, storyPoints, startDate, dueDate, labels, link`.
+- **Historial**: `issue_history` guarda valores legibles (nombres, no ids). Campos: `created, status, type, title, description, priority, assignee, parent, sprint, version, storyPoints, startDate, dueDate, labels, link`.
 - **Jerarquía**: Épica sin padre; Historia/Tarea/Bug → padre opcional y solo Épica; Subtarea → padre obligatorio Historia/Tarea/Bug; mismo proyecto. Borrar una issue borra sus subtareas.
 - **Workflows**: sin filas en `transitions` = todo permitido. `from_status_id NULL` = desde cualquiera. `allowedStatusIds` (shared, web) debe coincidir con `isTransitionAllowed` (servidor); hay un test que lo garantiza.
 - **Sprints**: estados `future → active → closed`; como mucho **un sprint activo por proyecto** (índice único parcial). Iniciar exige fechas. Al completar, las issues hechas se quedan y las pendientes van al backlog, al siguiente sprint futuro o a uno nuevo. Solo se borran sprints futuros (sus issues vuelven al backlog).
   - Cambiar el sprint de una issue **siempre** vía `setIssueSprint` (servicio de sprints): las épicas no van a sprints; las subtareas siguen a su padre (se propagan y no se mueven por separado); escribe historial (`sprint`) y `sprint_events`.
   - `sprint_events` (`committed`, `added`, `removed`, `estimate_changed`, `completed`, `carried_over`) registra el alcance con story points para el burndown de la fase 3; solo se registran eventos de alcance mientras el sprint está activo.
   - El servicio de sprints no importa el de issues (evita ciclos); lo compartido va en `lib/` (`history.ts`).
+  - Las subtareas no generan `sprint_events` (no cuentan en burndown ni velocidad).
 - **Búsqueda** (`POST /api/search`, `search/service.ts`): `buildSearchSql` traduce una `SearchQuery` (shared) a SQL; OR dentro de un criterio, AND entre criterios. `assignee: 'me'` se resuelve con el usuario actual; `duePreset` usa la fecha local (`today` inyectable en tests); semana de lunes a domingo (`weekRange`). Los proyectos archivados se excluyen salvo que se nombren. Los filtros guardados almacenan la `SearchQuery` como JSON.
+- **Releases** (`versions/service.ts`): una versión por issue (`issues.fix_version_id`, `ON DELETE SET NULL`); nombre único por proyecto sin distinguir mayúsculas; estados `unreleased → released` (solo con `releaseVersion`, que puede mover las abiertas a otra versión) y `archived`. Las versiones archivadas no se asignan. Borrar una versión anota `version` en el historial de sus issues.
+- **Reports** (`reports/service.ts`): funciones puras (`computeBurndown`, `computeVelocity`, `completedPerWeek`, `createdResolvedSeries`, `groupIssues`) y cargadores que leen la BD. Burndown = `sprint_events` (alcance) + `status_changes` a/desde categoría hecho; lo anterior al inicio se aplica sin generar puntos. Velocidad = `committed` vs `completed`. Completadas/semana excluye épicas y subtareas y usa semanas locales lunes–domingo (la semana en curso no cuenta en la media).
+- **Dashboards** (`dashboards/service.ts`): widgets `filterResults, distribution, counter, createdResolved, sprintBurndown` con `config_json`; los de filtro exigen un filtro propio (`filter_id ON DELETE SET NULL` → la web pide otro). `PUT /dashboards/:id/layout` recibe todos los ids por columna. Reducir columnas pasa los widgets sobrantes a la última. La web dibuja la distribución como barras horizontales, no como tarta.
+- **Gráficos** (web): `components/charts/Charts.tsx` (`TimeChart`, `ColumnChart`, `BarList`, `CategoryProgress`). Colores de serie `--series-1` (azul) y `--series-2` (naranja), validados para daltonismo; el texto nunca usa el color de la serie; cada gráfico tiene tooltip y una tabla de datos o etiquetas.
+- **Importar/exportar** (`transfer/`): CSV con BOM, CRLF y `;` por defecto (decimales con coma si el separador es `;`). La importación CSV valida cada fila en un savepoint y hace todo o nada (centinela `Rollback`; `dryRun` siempre revierte); orden épicas → historias/tareas/bugs → subtareas; padres por la columna `key` del archivo o por clave existente. JSON (`format: 'myworkflow-export', version: 1`) con ids locales al archivo; importar crea proyectos nuevos y falla con `KEY_CONFLICT` (409) si la clave existe y no viene en `keyMap`; traduce claves, sprints y versiones de filtros y widgets. `bodyLimit` de Fastify = 50 MB.
 - **Vistos recientemente**: `recent_views` (upsert al abrir una issue, se conservan las 50 últimas por usuario).
 - **Usuario actual**: un único usuario (id 1, "Yo"). Solo `routes.ts` (`ctx(req)`) decide el usuario: ahí se conectará el login.
 - **Servicios** reciben `Ctx { db, userId }` para escrituras y validan con los esquemas zod de `shared`. Errores: `AppError` (`notFound`, `badRequest`, `conflict`) → JSON `{ error, message }`; ZodError → 400.
@@ -64,5 +72,5 @@ apps/web/src          app/ (router, layouts, contexto "Crear") · api/ (client, 
 ## Fases
 - [x] **Fase 1 · Núcleo**: proyectos (crear/editar/archivar, renombrar clave con alias), issues (5 tipos, texto enriquecido, prioridad, estado, etiquetas, fechas, story points, responsable, subtareas, enlaces), detalle en panel lateral y página completa con comentarios e historial, board con columnas configurables, drag & drop y filtros rápidos (texto, tipo, etiqueta, "solo mis issues"), lista de issues, "Your work" básico, búsqueda global por clave/texto, seed demo, tests.
 - [x] **Fase 2 · Planificación**: backlog priorizable con DnD (filtros rápidos + épica, creación en línea), sprints (crear/editar/iniciar/completar/eliminar) con eventos de alcance, board en modo Scrum con el sprint activo, campo Sprint en detalle y creación, editor de transiciones (matriz) por proyecto, Your work con pestañas (asignado, visto recientemente, vence esta semana), Filters (buscador con criterios combinables, filtros guardados con favoritos), lista de issues vía búsqueda, tests.
-- [ ] **Fase 3 · Extras**: Reports (burndown, velocidad, completadas/semana), Roadmap, Dashboards con widgets, Releases, importar/exportar CSV y JSON.
+- [x] **Fase 3 · Extras**: Releases (versiones, publicar, campo Versión y criterio de búsqueda), Reports (burndown, velocidad, completadas/semana), Roadmap (épicas con arrastrar/redimensionar, escalas, sprints), Dashboards con widgets y DnD entre columnas, importar/exportar CSV (asistente con mapeo y validación) y JSON (proyectos completos + filtros y dashboards), seed con historial, tests.
 - Fuera de alcance: Teams, Plans, marketplace de Apps, Security.

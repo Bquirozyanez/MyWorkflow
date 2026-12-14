@@ -4,6 +4,7 @@ import { Link, useParams, useSearchParams } from 'react-router';
 import { useProject, useSearch } from '../../api/hooks';
 import { IssueTable, type IssueSort } from '../../components/IssueTable';
 import { EmptyState, ErrorMessage, Spinner } from '../../components/Misc';
+import { ExportCsvButton } from '../transfer/ExportCsvButton';
 import { useSelectIssue } from './IssueDrawer';
 
 export function IssuesListPage() {
@@ -26,6 +27,7 @@ export function IssuesListPage() {
       <div className="page-header">
         <h1>Issues</h1>
         <div className="spacer" />
+        <ExportCsvButton query={{ projectKeys: [projectKey], text: text || undefined, sort }} />
         <Link to={searchLink} className="btn btn-subtle btn-sm">
           Búsqueda avanzada
         </Link>
@@ -47,7 +49,7 @@ export function IssuesListPage() {
       ) : !issues?.length ? (
         <EmptyState title="No hay issues" />
       ) : (
-        <IssueTable issues={issues} sort={sort} onSort={setSort} onOpen={(i) => selectIssue(i.key)} selectedKey={selected} showSprint />
+        <IssueTable issues={issues} sort={sort} onSort={setSort} onOpen={(i) => selectIssue(i.key)} selectedKey={selected} showSprint showVersion={issues.some((i) => i.fixVersion)} />
       )}
       <p className="small muted" style={{ marginTop: 8 }}>
         {issues?.length ?? 0} issues

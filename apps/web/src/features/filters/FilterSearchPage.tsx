@@ -12,13 +12,14 @@ import {
 import { CalendarRange, ChevronDown, Search, Star, X } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
-import { useFilter, useFilterMutations, useLabels, useMe, useProjects, useSearch, useSprints, useStatusNames, useUsers } from '../../api/hooks';
+import { useFilter, useFilterMutations, useLabels, useMe, useProjects, useSearch, useSprints, useStatusNames, useUsers, useVersions } from '../../api/hooks';
 import { Dropdown } from '../../components/Dropdown';
 import { IssueTypeIcon, PriorityIcon } from '../../components/icons';
 import { IssueTable } from '../../components/IssueTable';
 import { EmptyState, ErrorMessage, Spinner } from '../../components/Misc';
 import { Modal } from '../../components/Modal';
 import { useToast } from '../../components/Toasts';
+import { ExportCsvButton } from '../transfer/ExportCsvButton';
 import { DEFAULT_SORT, decodeQuery, describeQuery, encodeQuery, normalizeQuery, sameQuery } from './query';
 import styles from './Filters.module.css';
 
@@ -89,6 +90,7 @@ function SearchView({ saved }: { saved?: SavedFilter }) {
           {dirty && <span className="lozenge lozenge-todo">Editado</span>}
         </h1>
         <div className="spacer" />
+        <ExportCsvButton query={query} small={false} />
         {saved && dirty && (
           <>
             <button className="btn btn-subtle" onClick={() => setParams({}, { replace: true })}>
@@ -123,6 +125,7 @@ function SearchView({ saved }: { saved?: SavedFilter }) {
             onSort={(s) => patch({ sort: s })}
             onOpen={(i) => navigate(`/browse/${i.key}`)}
             showSprint
+            showVersion={issues.some((i) => i.fixVersion)}
           />
         </div>
       )}
@@ -281,6 +284,7 @@ function Criteria({ query, patch, onClear }: { query: SearchQuery; patch: (p: Pa
   const { data: me } = useMe();
   const singleProject = query.projectKeys?.length === 1 ? query.projectKeys[0] : undefined;
   const { data: sprints = [] } = useSprints(singleProject, true);
+  const { data: versions = [] } = useVersions(singleProject);
   const [text, setText] = useState(query.text ?? '');
 
   // Texto con un pequeño retardo para no buscar en cada pulsación.
@@ -323,7 +327,9 @@ function Criteria({ query, patch, onClear }: { query: SearchQuery; patch: (p: Pa
         label="Proyecto"
         options={projects.map((p) => ({ value: p.key, text: p.key, label: `${p.name} (${p.key})${p.archivedAt ? ' · archivado' : ''}` }))}
         value={query.projectKeys}
-        onChange={(v) => patch({ projectKeys: v, sprint: query.sprint?.filter((s) => typeof s !== 'number') })}
+        onChange={(v) =>
+          patch({ projectKeys: v, sprint: query.sprint?.filter((s) => typeof s !== 'number'), versions: query.versions?.filter((s) => s === 'none') })
+        }
       />
       <MultiSelect
         label="Tipo"
@@ -363,6 +369,16 @@ function Criteria({ query, patch, onClear }: { query: SearchQuery; patch: (p: Pa
         options={sprintOptions}
         value={query.sprint}
         onChange={(v) => patch({ sprint: v as SearchQuery['sprint'] })}
+      />
+      <MultiSelect<string | number>
+        label="Versión"
+        options={[
+          { value: 'none', label: 'Sin versión', text: 'sin versión' },
+          ...versions.map((v) => ({ value: v.id, label: `${v.name}${v.status === 'released' ? ' (publicada)' : v.status === 'archived' ? ' (archivada)' : ''}`, text: v.name })),
+        ]}
+        value={query.versions}
+        onChange={(v) => patch({ versions: v as SearchQuery['versions'] })}
+        emptyText="Elige un proyecto"
       />
       <MultiSelect
         label="Etiqueta"
