@@ -17,11 +17,14 @@
     "build": "npm run build -w @myworkflow/web",
     "prestart": "node scripts/check-node.mjs && npm run build",
     "start": "npm run start -w @myworkflow/server",
+    "desktop": "node scripts/check-node.mjs && npm run start -w @myworkflow/desktop",
+    "dist:mac": "node scripts/check-node.mjs && npm run dist:mac -w @myworkflow/desktop",
+    "dist:win": "node scripts/check-node.mjs && npm run dist:win -w @myworkflow/desktop",
     "test": "npm run test --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "seed": "npm run seed -w @myworkflow/server",
     "db:reset": "npm run db:reset -w @myworkflow/server",
-    "clean": "rimraf apps/web/dist"
+    "clean": "rimraf apps/web/dist apps/desktop/.stage release"
   },
   "devDependencies": {
     "concurrently": "^10.1.0",

@@ -2,7 +2,7 @@
 
 Gestor de proyectos **local y personal** con la experiencia de un tracker ágil: proyectos, issues con claves tipo `WEB-12`, board con arrastrar y soltar, subtareas, enlaces, comentarios e historial. Funciona en tu equipo, sin cuentas ni nube: todo se guarda en un archivo SQLite.
 
-> Estado: las tres fases están completadas: **núcleo** (proyectos, issues, board), **planificación** (backlog, sprints, workflows, Your work, Filters) y **extras** (Releases, Reports, Roadmap, Dashboards e importación/exportación CSV y JSON).
+> Estado: las tres fases están completadas: **núcleo** (proyectos, issues, board), **planificación** (backlog, sprints, workflows, Your work, Filters) y **extras** (Releases, Reports, Roadmap, Dashboards e importación/exportación CSV y JSON). También hay [app de escritorio](#app-de-escritorio-macos-y-windows) para macOS (Windows, próximamente).
 
 ## Requisitos
 
@@ -59,6 +59,39 @@ Para parar el servidor pulsa `Ctrl + C` (si pregunta "¿Desea terminar el trabaj
 
 > Si Windows Defender pregunta por el acceso a la red de Node.js, basta con permitir **redes privadas**: el servidor solo escucha en tu propio equipo (`127.0.0.1`).
 
+## App de escritorio (macOS y Windows)
+
+MyWorkflow también se puede usar como aplicación normal (`MyWorkflow.app` / `MyWorkflow.exe`): ventana propia, icono en el Dock o en el menú Inicio, sin terminal ni navegador y sin necesidad de tener Node instalado en el equipo donde se usa. Por dentro es la misma web y el mismo servidor, empaquetados con Electron.
+
+### Generar el instalador
+
+| Sistema | Comando (en la raíz del proyecto) | Resultado |
+|---|---|---|
+| macOS (Apple Silicon) | `npm run dist:mac` | `release/MyWorkflow-<versión>-arm64.dmg` (~87 MB) |
+| Windows | `npm run dist:win` (en un PC con Windows) | `release/MyWorkflow-Setup-<versión>.exe` |
+
+- La primera vez descarga Electron (~100 MB) a la carpeta `.cache/` del proyecto; las siguientes tarda unos 20 segundos.
+- Para probar la app sin empaquetar: `npm run desktop` (usa la misma carpeta de datos que la app instalada).
+- La versión que se muestra es la de `package.json` (raíz). Súbela antes de generar una versión nueva para distribuir.
+
+### Instalar y abrir
+
+- **macOS**: abre el `.dmg` y arrastra **MyWorkflow** a **Aplicaciones**. La app no está firmada con un certificado de Apple: si la descargaste de internet (por ejemplo, si te la envió otra persona), la primera vez macOS la bloqueará; ve a **Ajustes del Sistema → Privacidad y seguridad** y pulsa **Abrir igualmente**. Después se abre con normalidad.
+- **Windows**: ejecuta el instalador. Si SmartScreen avisa, pulsa **Más información → Ejecutar de todas formas**.
+- Para actualizar, instala la versión nueva encima: los datos se conservan y la base de datos se migra sola.
+
+### Datos de la app de escritorio
+
+- La primera vez pregunta cómo empezar: **con un proyecto de ejemplo**, **vacío** o **importando una base de datos** existente (por ejemplo `data/myworkflow.db` de este proyecto).
+- La base de datos se guarda en:
+  - macOS: `~/Library/Application Support/MyWorkflow/data/myworkflow.db`
+  - Windows: `%APPDATA%\MyWorkflow\data\myworkflow.db`
+- Es **independiente** de la de `npm run dev` / `npm start` (`data/`): los cambios en una no aparecen en la otra.
+- Menú **Archivo**:
+  - **Exportar copia de seguridad…**: guarda una copia completa (`.db`) donde elijas.
+  - **Importar base de datos…**: reemplaza los datos de la app por los de un archivo `.db`; antes guarda una copia de los actuales en la subcarpeta `copias`.
+  - **Mostrar carpeta de datos**: abre la carpeta en Finder o en el Explorador.
+
 ## Datos
 
 - La base de datos está en `data/myworkflow.db` (fuera del control de versiones). Para hacer una copia de seguridad, para el servidor y copia ese archivo.
@@ -109,7 +142,7 @@ Copia `.env.example` como `.env` en la raíz y ajusta:
 
 ## Solución de problemas
 
-- **`could not be found … esbuild` / `rolldown` / `lightningcss`** al arrancar: npm no instaló el binario de tu sistema. Borra `node_modules` y `package-lock.json` y ejecuta `npm install` de nuevo.
+- **`could not be found … esbuild` / `rolldown` / `lightningcss`** al arrancar: npm no instaló el binario de tu sistema. Comprueba que existe el archivo `.npmrc` del proyecto (evita un fallo de npm 11 con esbuild), borra `node_modules` y ejecuta `npm install` de nuevo; si sigue fallando, borra también `package-lock.json`.
 - **"Node X no es compatible"**: instala Node 24 LTS (o 22.12+) y repite `npm install`.
 - **Puerto ocupado**: cambia `MYWORKFLOW_PORT` en `.env`.
 

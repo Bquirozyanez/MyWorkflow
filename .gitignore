@@ -11,3 +11,7 @@ coverage/
 *.log
 .vite/
 .claude/settings.local.json
+# App de escritorio: carpeta intermedia, instaladores generados y descargas de Electron
+apps/desktop/.stage/
+release/
+.cache/

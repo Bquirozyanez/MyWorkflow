@@ -3,10 +3,11 @@
 Gestor de proyectos local y personal con la experiencia de uso de un tracker ágil (board, backlog, issues, sprints…), con **diseño propio**: no se usan código, logos, iconos, nombres de marca ni assets de Atlassian/Jira. Paleta azul sobria, iconos de `lucide-react`.
 
 ## Stack
-- **Monorepo npm workspaces**: `packages/shared`, `apps/server`, `apps/web`.
+- **Monorepo npm workspaces**: `packages/shared`, `apps/server`, `apps/web`, `apps/desktop`.
 - **Web**: React 19 + TypeScript + Vite 8, React Router 8 (`createBrowserRouter`), TanStack Query 5, dnd-kit (board, backlog, dashboards), gráficos SVG propios (`components/charts`, sin librería), TipTap 3 (texto enriquecido, se guarda HTML y se muestra saneado con DOMPurify), CSS Modules + `styles/global.css` (tokens y primitivas: `.btn`, `.input`, `.lozenge`, `.table`…).
 - **Servidor**: Node + TypeScript ejecutado con `tsx` (también en producción; no hay paso de compilación del servidor), Fastify 5, validación con zod 4 (esquemas en `shared`).
 - **Base de datos**: SQLite con better-sqlite3 (síncrono, WAL, `foreign_keys = ON`). Migraciones SQL propias.
+- **Escritorio**: Electron 45 + electron-builder 26 (`apps/desktop`), proceso principal empaquetado con esbuild.
 - **Tests**: Vitest (servidor, BD en memoria).
 - Node **22.12+ o 24** (`.nvmrc` = 24). `scripts/check-node.mjs` lo comprueba antes de `dev`/`start`.
 
@@ -20,20 +21,23 @@ Gestor de proyectos local y personal con la experiencia de uso de un tracker ág
 | `npm run typecheck` | `tsc` en todos los paquetes |
 | `npm run seed` | Añade el proyecto DEMO si no existe |
 | `npm run db:reset` | **Borra** la BD y la recrea con datos demo |
+| `npm run desktop` | Prepara y abre la app de escritorio sin empaquetar |
+| `npm run dist:mac` / `dist:win` | Genera `release/*.dmg` (en macOS) / `release/*.exe` (en Windows) |
 
 Variables (opcional, `.env` en la raíz; ver `.env.example`): `MYWORKFLOW_DATA_DIR` (def. `data/`), `MYWORKFLOW_PORT` (4000), `MYWORKFLOW_HOST` (127.0.0.1), `MYWORKFLOW_DB_FILE`, `SEED_DEMO` (true). **No usar `PORT`/`HOST` genéricos**: otras herramientas los inyectan (p. ej. la vista previa los fija al puerto de Vite).
 
 ## Estructura
 ```
 packages/shared/src   constants.ts (tipos, prioridades, categorías, etiquetas ES) · schemas.ts (zod) · types.ts (DTOs) · workflow.ts · csv.ts (parser/escritor CSV)
-apps/server/src       config.ts · app.ts (Fastify + errores) · routes.ts (toda la API REST) · index.ts
-                      db/ (connection, migrate, migrations/NNN_*.sql) · lib/ (context, errors, rank, time, history, dates, html)
+apps/server/src       config.ts · app.ts (Fastify + errores) · routes.ts (toda la API REST) · server.ts (startServer) · index.ts
+                      db/ (connection, migrate, backup, migrations/NNN_*.sql) · lib/ (context, errors, rank, time, history, dates, html)
                       modules/{users,projects,workflow,issues,sprints,backlog,search,filters,versions,reports,dashboards}/service.ts
                       modules/transfer/{csv,json}.ts · seed/demo.ts · scripts/{seed,reset}.ts
 apps/server/test      *.test.ts (+ helpers.ts)
 apps/web/src          app/ (router, layouts, contexto "Crear") · api/ (client, hooks TanStack) · components/ (+ charts/)
                       features/{board,backlog,sprints,issues,projects,filters,home,releases,reports,roadmap,dashboards,transfer}
                       i18n/es.ts · lib/format.ts · styles/global.css
+apps/desktop          src/ (main.ts, menu.ts, windowState.ts) · scripts/build.mjs (stage + electron-builder) · scripts/make-icons.mjs · build/icon-*.png
 ```
 
 ## Convenciones
@@ -68,6 +72,12 @@ apps/web/src          app/ (router, layouts, contexto "Crear") · api/ (client, 
 - **Usuario actual**: un único usuario (id 1, "Yo"). Solo `routes.ts` (`ctx(req)`) decide el usuario: ahí se conectará el login.
 - **Servicios** reciben `Ctx { db, userId }` para escrituras y validan con los esquemas zod de `shared`. Errores: `AppError` (`notFound`, `badRequest`, `conflict`) → JSON `{ error, message }`; ZodError → 400.
 - **Migraciones**: añadir `apps/server/src/db/migrations/NNN_nombre.sql` (nunca editar una ya aplicada).
+- **App de escritorio** (`apps/desktop`):
+  - `main.ts` llama a `startServer` (el mismo arranque que `index.ts`) en `127.0.0.1` y puerto libre, y abre una `BrowserWindow` (contextIsolation + sandbox; enlaces externos → navegador del sistema). Una sola instancia. Datos en `userData/data/myworkflow.db` (o `MYWORKFLOW_DATA_DIR`); `SEED_DEMO=true|false` y `MYWORKFLOW_PORT` sirven para pruebas sin el diálogo del primer arranque. Menú Archivo: exportar copia / importar BD (`db/backup.ts`: API de backup de SQLite, `inspectDatabaseFile` rechaza BD ajenas o de versiones más nuevas) / mostrar carpeta.
+  - `scripts/build.mjs`: compila la web, empaqueta `main.ts` + servidor en un solo `main.cjs` (esbuild, CJS; `import.meta.url` se sustituye) y copia a `resources/` la web, las migraciones y el binario N-API de better-sqlite3 (`prebuilds/<plataforma>-<arch>.node`; un plugin sustituye `lib/binding.js` para cargarlo desde ahí). La app no lleva `node_modules`. No hace falta recompilar nada para Electron.
+  - electron-builder: solo idiomas es/en, ad-hoc signing en macOS (sin certificado), `.dmg` recomprimido a ULMO con `hdiutil`, NSIS en Windows. Trabaja en una carpeta temporal del sistema porque iCloud (Documentos) añade atributos que impiden firmar. Cachés de descarga en `.cache/` (con `package.json` `type: commonjs`).
+  - Iconos: `npm run icons -w @myworkflow/desktop` los genera desde `apps/web/public/favicon.svg` (se versionan los PNG).
+- **`.npmrc` (`legacy-peer-deps=true`)**: sin él, npm 11 quita del lockfile los binarios `@esbuild/*` (Vite declara esbuild como peer opcional) y `tsx`/Vite fallan con "could not be found". No quitarlo.
 - **UI**: textos en español; navegación y acciones comunes en `i18n/es.ts`, etiquetas de dominio en `shared/constants.ts`. Los términos tomados del tracker (Your work, Board, Backlog, Sprint…) se mantienen en inglés. Panel de issue abierto con `?selectedIssue=KEY` (hook `useSelectIssue`); página completa en `/browse/KEY`.
 - Hacer commit al final de cada fase.
 
@@ -75,4 +85,6 @@ apps/web/src          app/ (router, layouts, contexto "Crear") · api/ (client, 
 - [x] **Fase 1 · Núcleo**: proyectos (crear/editar/archivar, renombrar clave con alias), issues (5 tipos, texto enriquecido, prioridad, estado, etiquetas, fechas, story points, responsable, subtareas, enlaces), detalle en panel lateral y página completa con comentarios e historial, board con columnas configurables, drag & drop y filtros rápidos (texto, tipo, etiqueta, "solo mis issues"), lista de issues, "Your work" básico, búsqueda global por clave/texto, seed demo, tests.
 - [x] **Fase 2 · Planificación**: backlog priorizable con DnD (filtros rápidos + épica, creación en línea), sprints (crear/editar/iniciar/completar/eliminar) con eventos de alcance, board en modo Scrum con el sprint activo, campo Sprint en detalle y creación, editor de transiciones (matriz) por proyecto, Your work con pestañas (asignado, visto recientemente, vence esta semana), Filters (buscador con criterios combinables, filtros guardados con favoritos), lista de issues vía búsqueda, tests.
 - [x] **Fase 3 · Extras**: Releases (versiones, publicar, campo Versión y criterio de búsqueda), Reports (burndown, velocidad, completadas/semana), Roadmap (épicas con arrastrar/redimensionar, escalas, sprints), Dashboards con widgets y DnD entre columnas, importar/exportar CSV (asistente con mapeo y validación) y JSON (proyectos completos + filtros y dashboards), seed con historial, tests.
+- [x] **Escritorio · macOS**: Electron, `.dmg` arm64, primer arranque (ejemplo / vacío / importar), copias de seguridad desde el menú.
+- [ ] **Escritorio · Windows**: `npm run dist:win` en un PC con Windows (o GitHub Actions), probar el instalador.
 - Fuera de alcance: Teams, Plans, marketplace de Apps, Security.

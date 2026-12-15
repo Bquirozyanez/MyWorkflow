@@ -1,0 +1,21 @@
+{
+  "name": "@myworkflow/desktop",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "App de escritorio (Electron) de MyWorkflow para macOS y Windows.",
+  "scripts": {
+    "start": "node scripts/build.mjs run",
+    "dist": "node scripts/build.mjs dist",
+    "dist:mac": "node scripts/build.mjs dist --mac",
+    "dist:win": "node scripts/build.mjs dist --win",
+    "icons": "node scripts/make-icons.mjs",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@resvg/resvg-js": "^2.6.2",
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2"
+  }
+}
