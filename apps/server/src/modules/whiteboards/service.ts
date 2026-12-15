@@ -90,14 +90,14 @@ function mapSummary(r: Row, content: WhiteboardContent): WhiteboardSummary {
 
 function getRow(ctx: Ctx, id: number): Row {
   const row = ctx.db.prepare(`${SELECT} WHERE w.id = ? AND w.owner_id = ?`).get(id, ctx.userId) as Row | undefined;
-  if (!row) throw notFound('Pizarra');
+  if (!row) throw notFound('Whiteboard');
   return row;
 }
 
 function serialize(content: WhiteboardContent): string {
   const json = JSON.stringify(content);
   if (Buffer.byteLength(json, 'utf8') > WHITEBOARD_MAX_BYTES) {
-    throw new AppError(413, 'TOO_LARGE', 'La pizarra es demasiado grande (máximo 5 MB)');
+    throw new AppError(413, 'TOO_LARGE', 'El whiteboard es demasiado grande (máximo 5 MB)');
   }
   return json;
 }
@@ -146,7 +146,7 @@ export function saveWhiteboardContent(ctx: Ctx, id: number, input: SaveWhiteboar
   return ctx.db.transaction(() => {
     const cur = getRow(ctx, id);
     if (!d.force && cur.revision !== d.revision) {
-      throw conflict('REVISION_CONFLICT', 'La pizarra se modificó en otra ventana');
+      throw conflict('REVISION_CONFLICT', 'El whiteboard se modificó en otra ventana');
     }
     const revision = cur.revision + 1;
     const updatedAt = nowIso();

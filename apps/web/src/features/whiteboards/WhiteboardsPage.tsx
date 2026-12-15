@@ -33,10 +33,10 @@ export function WhiteboardsPage() {
   return (
     <div className="page">
       <div className="page-header">
-        <h1>Pizarras</h1>
+        <h1>Whiteboards</h1>
         <div className="spacer" />
         <button className="btn btn-primary" onClick={() => setCreating(true)}>
-          <Plus size={16} /> Crear pizarra
+          <Plus size={16} /> Crear whiteboard
         </button>
       </div>
       <p className="muted" style={{ marginTop: 0 }}>
@@ -47,9 +47,9 @@ export function WhiteboardsPage() {
       ) : error ? (
         <ErrorMessage error={error} />
       ) : !boards?.length ? (
-        <EmptyState icon={<Presentation size={36} />} title="Aún no tienes pizarras">
+        <EmptyState icon={<Presentation size={36} />} title="Aún no tienes whiteboards">
           <button className="btn btn-primary" style={{ marginTop: 8 }} onClick={() => setCreating(true)}>
-            <Plus size={16} /> Crear pizarra
+            <Plus size={16} /> Crear whiteboard
           </button>
         </EmptyState>
       ) : (
@@ -63,7 +63,7 @@ export function WhiteboardsPage() {
                 <button
                   className={`btn btn-subtle btn-icon btn-sm ${b.isFavorite ? styles.starOn : styles.star}`}
                   onClick={() => m.update.mutate({ id: b.id, isFavorite: !b.isFavorite })}
-                  aria-label={b.isFavorite ? 'Quitar de favoritos' : 'Marcar como favorita'}
+                  aria-label={b.isFavorite ? 'Quitar de favoritos' : 'Marcar como favorito'}
                   aria-pressed={b.isFavorite}
                 >
                   <Star size={16} fill={b.isFavorite ? 'currentColor' : 'none'} />
@@ -103,12 +103,12 @@ export function WhiteboardsPage() {
           danger
           confirmLabel="Eliminar"
           busy={m.remove.isPending}
-          message={<p>Se borra la pizarra con todo su contenido. Las issues de sus tarjetas no se tocan. Esta acción no se puede deshacer.</p>}
+          message={<p>Se borra el whiteboard con todo su contenido. Las issues de sus tarjetas no se tocan. Esta acción no se puede deshacer.</p>}
           onCancel={() => setDeleting(null)}
           onConfirm={async () => {
             try {
               await m.remove.mutateAsync(deleting.id);
-              toast.success('Pizarra eliminada');
+              toast.success('Whiteboard eliminado');
             } catch (e) {
               toast.error((e as Error).message);
             }
@@ -164,7 +164,7 @@ function CreateWhiteboardModal({ onClose, onCreated }: { onClose: () => void; on
   const submit = async (tplId = template) => {
     setError(null);
     const tpl = TEMPLATES.find((t) => t.id === tplId)!;
-    const finalName = name.trim() || (tpl.id === 'blank' ? 'Pizarra sin título' : tpl.name);
+    const finalName = name.trim() || (tpl.id === 'blank' ? 'Whiteboard sin título' : tpl.name);
     try {
       const wb = await m.create.mutateAsync({ name: finalName, content: tpl.build() });
       onClose();
@@ -175,7 +175,7 @@ function CreateWhiteboardModal({ onClose, onCreated }: { onClose: () => void; on
   };
   return (
     <Modal
-      title="Crear pizarra"
+      title="Crear whiteboard"
       onClose={onClose}
       width={620}
       footer={
@@ -194,7 +194,7 @@ function CreateWhiteboardModal({ onClose, onCreated }: { onClose: () => void; on
         <input
           className="input"
           value={name}
-          placeholder="Pizarra sin título"
+          placeholder="Whiteboard sin título"
           onChange={(e) => setName(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && void submit()}
           maxLength={120}
@@ -260,7 +260,7 @@ export function RenameWhiteboardModal({ board, onClose }: { board: Pick<Whiteboa
   };
   return (
     <Modal
-      title="Renombrar pizarra"
+      title="Renombrar whiteboard"
       onClose={onClose}
       width={460}
       footer={

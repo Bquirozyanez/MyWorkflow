@@ -61,13 +61,13 @@ export function IssuesPanel({ onClose, onAdd, onBoard }: { onClose: () => void; 
                   e.dataTransfer.effectAllowed = 'copy';
                 }}
                 onClick={() => onAdd(i)}
-                title={already ? 'Ya está en la pizarra (se añadirá otra tarjeta)' : 'Añadir a la pizarra'}
+                title={already ? 'Ya está en el whiteboard (se añadirá otra tarjeta)' : 'Añadir al whiteboard'}
               >
                 <IssueTypeIcon type={i.type} size={16} />
                 <span className="wb-panel-item-text">
                   <span className="wb-panel-key">{i.key}</span> {i.title}
                 </span>
-                {already ? <Check size={14} className="wb-panel-check" aria-label="En la pizarra" /> : <StatusLozenge name={i.status.name} category={i.status.category} />}
+                {already ? <Check size={14} className="wb-panel-check" aria-label="En el whiteboard" /> : <StatusLozenge name={i.status.name} category={i.status.category} />}
               </button>
             </li>
           );

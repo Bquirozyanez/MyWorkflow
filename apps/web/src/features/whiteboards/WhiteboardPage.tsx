@@ -77,7 +77,7 @@ export function WhiteboardPage() {
   }, [refetch]);
 
   if (isLoading) return <Spinner />;
-  if (error || !data) return <ErrorMessage error={error ?? new Error('Pizarra no encontrada')} />;
+  if (error || !data) return <ErrorMessage error={error ?? new Error('Whiteboard no encontrado')} />;
   return (
     <ReactFlowProvider key={`${id}-${loadToken}`}>
       <Board board={data} onReload={reload} ganttId={params.nodeId} />
@@ -467,7 +467,7 @@ function Board({ board, onReload, ganttId }: { board: Whiteboard; onReload: () =
   // ---- Exportar PNG
   const exportPng = useCallback(async () => {
     const ns = latest.current.nodes;
-    if (!ns.length) return toast.error('La pizarra está vacía');
+    if (!ns.length) return toast.error('El whiteboard está vacío');
     const bounds = getNodesBounds(ns.filter((n) => !n.parentId));
     // Margen generoso: los títulos de los marcos quedan por encima de su caja.
     const pad = 56;
@@ -489,7 +489,7 @@ function Board({ board, onReload, ganttId }: { board: Whiteboard; onReload: () =
       });
       const a = document.createElement('a');
       a.href = url;
-      a.download = `${board.name.replace(/[\\/:*?"<>|]+/g, '-').trim() || 'pizarra'}.png`;
+      a.download = `${board.name.replace(/[\\/:*?"<>|]+/g, '-').trim() || 'whiteboard'}.png`;
       a.click();
     } catch (e) {
       toast.error(`No se pudo exportar: ${(e as Error).message}`);
@@ -508,7 +508,7 @@ function Board({ board, onReload, ganttId }: { board: Whiteboard; onReload: () =
     <BoardContext.Provider value={api}>
       <div className="wb-page">
         <header className="wb-header">
-          <Link to="/whiteboards" className="btn btn-subtle btn-icon btn-sm" aria-label="Volver a Pizarras" title="Pizarras">
+          <Link to="/whiteboards" className="btn btn-subtle btn-icon btn-sm" aria-label="Volver a Whiteboards" title="Whiteboards">
             <ArrowLeft size={16} />
           </Link>
           <button className="wb-title" onClick={() => setRenaming(true)} title="Renombrar">
@@ -517,7 +517,7 @@ function Board({ board, onReload, ganttId }: { board: Whiteboard; onReload: () =
           <button
             className={`btn btn-subtle btn-icon btn-sm ${board.isFavorite ? 'wb-star-on' : 'wb-star'}`}
             onClick={() => m.update.mutate({ id: board.id, isFavorite: !board.isFavorite })}
-            aria-label={board.isFavorite ? 'Quitar de favoritos' : 'Marcar como favorita'}
+            aria-label={board.isFavorite ? 'Quitar de favoritos' : 'Marcar como favorito'}
             aria-pressed={board.isFavorite}
           >
             <Star size={16} fill={board.isFavorite ? 'currentColor' : 'none'} />
@@ -538,7 +538,7 @@ function Board({ board, onReload, ganttId }: { board: Whiteboard; onReload: () =
               { key: 'rename', label: 'Renombrar', onSelect: () => setRenaming(true) },
               {
                 key: 'dup',
-                label: 'Duplicar pizarra',
+                label: 'Duplicar whiteboard',
                 onSelect: async () => {
                   await autosave.save();
                   const copy = await m.duplicate.mutateAsync(board.id);
@@ -551,7 +551,7 @@ function Board({ board, onReload, ganttId }: { board: Whiteboard; onReload: () =
         {autosave.status === 'conflict' && (
           <div className="wb-banner wb-banner-warn" role="alert">
             <AlertTriangle size={16} />
-            <span>Esta pizarra se guardó desde otra ventana. Tus últimos cambios no se han guardado.</span>
+            <span>Este whiteboard se guardó desde otra ventana. Tus últimos cambios no se han guardado.</span>
             <div className="spacer" />
             <button className="btn btn-sm" onClick={() => void reload()}>
               Cargar la versión guardada
@@ -622,7 +622,7 @@ function Board({ board, onReload, ganttId }: { board: Whiteboard; onReload: () =
                 nodesDraggable={tool.kind === 'select'}
                 elementsSelectable={tool.kind === 'select'}
                 proOptions={{ hideAttribution: true }}
-                aria-label="Lienzo de la pizarra"
+                aria-label="Lienzo del whiteboard"
               >
                 <Background variant={BackgroundVariant.Dots} gap={24} size={1.4} color="#cdd4df" />
                 <HelperLinesLayer lines={lines} />
@@ -765,7 +765,7 @@ function GanttFullscreen({
     return (
       <div className="wb-gantt-full">
         <div className="wb-gantt-missing">
-          <p>Esta carta Gantt ya no está en la pizarra.</p>
+          <p>Esta carta Gantt ya no está en el whiteboard.</p>
           <button className="btn btn-primary" onClick={onClose}>
             Volver al lienzo
           </button>

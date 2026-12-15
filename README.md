@@ -2,7 +2,7 @@
 
 Gestor de proyectos **local y personal** con la experiencia de un tracker ágil: proyectos, issues con claves tipo `WEB-12`, board con arrastrar y soltar, subtareas, enlaces, comentarios e historial. Funciona en tu equipo, sin cuentas ni nube: todo se guarda en un archivo SQLite.
 
-> Estado: las cuatro fases están completadas: **núcleo** (proyectos, issues, board), **planificación** (backlog, sprints, workflows, Your work, Filters), **extras** (Releases, Reports, Roadmap, Dashboards e importación/exportación CSV y JSON) y **pizarras** (diagramas de flujo, notas, mapas mentales, tarjetas de issues y cartas Gantt). También hay [app de escritorio](#app-de-escritorio-macos-y-windows) para macOS (Windows, próximamente).
+> Estado: las cuatro fases están completadas: **núcleo** (proyectos, issues, board), **planificación** (backlog, sprints, workflows, Your work, Filters), **extras** (Releases, Reports, Roadmap, Dashboards e importación/exportación CSV y JSON) y **Whiteboards** (diagramas de flujo, notas, mapas mentales, tarjetas de issues y cartas Gantt). También hay [app de escritorio](#app-de-escritorio-macos-y-windows) para macOS (Windows, próximamente).
 
 ## Requisitos
 
@@ -119,7 +119,7 @@ Copia `.env.example` como `.env` en la raíz y ajusta:
 
 ## Cómo se usa
 
-- **Barra superior**: *Your work* (pestañas *Asignado a mí*, *Visto recientemente* y *Vence esta semana*), *Projects*, *Filters* (búsquedas de issues y filtros guardados), *Dashboards*, *Pizarras*, botón **Crear** (siempre visible) y buscador (escribe una clave como `DEMO-5` y pulsa Enter, o busca por texto).
+- **Barra superior**: *Your work* (pestañas *Asignado a mí*, *Visto recientemente* y *Vence esta semana*), *Projects*, *Filters* (búsquedas de issues y filtros guardados), *Dashboards*, *Whiteboards*, botón **Crear** (siempre visible) y buscador (escribe una clave como `DEMO-5` y pulsa Enter, o busca por texto).
 - **Projects**: crea un proyecto con nombre y clave (la clave se sugiere a partir del nombre). Desde el menú `…` (o en su *Configuración*) puedes archivarlo, restaurarlo o **eliminarlo**. Eliminar borra el proyecto con todas sus issues, sprints y versiones y no se puede deshacer: hay que escribir su clave para confirmar (exporta antes a JSON si quieres una copia).
 - **Dentro de un proyecto**, la barra lateral lleva a *Roadmap*, *Backlog*, *Board*, *Reports*, *Issues*, *Releases* y *Configuración*.
 - **Backlog**: los sprints abiertos arriba y el backlog debajo. Arrastra issues para priorizarlas o para moverlas entre sprints y backlog; crea issues en línea con «Crear issue». Cada sección muestra sus story points por categoría (por hacer / en curso / hecho). «Crear sprint» añade uno nuevo; «Iniciar sprint» (en el primero de la lista) pide fechas y objetivo; solo puede haber un sprint activo.
@@ -132,18 +132,18 @@ Copia `.env.example` como `.env` en la raíz y ajusta:
 - **Roadmap**: línea de tiempo de las épicas del proyecto (de la fecha de inicio a la fecha límite), con la franja de cada sprint y una línea roja en hoy. Arrastra una barra para moverla o sus extremos para cambiar las fechas; haz clic para abrir el detalle. La barra inferior de cada épica indica qué parte de sus hijas está hecha; despliégala para ver y planificar las hijas. «Planificar» da dos semanas a partir de hoy a lo que no tiene fechas. Cambia la escala entre semanas, meses y trimestres, y crea épicas en la última fila.
 - **Dashboards**: crea paneles de 1 a 3 columnas y añade widgets: resultados de un filtro, contador, distribución (por estado, tipo, prioridad, responsable, proyecto, etiqueta, versión o sprint), creadas frente a resueltas y burndown del sprint activo de un proyecto. Arrastra un widget por su asa (⋮⋮) para reordenarlo o cambiarlo de columna. Si borras un filtro que usa un widget, el widget te pide elegir otro.
 
-### Pizarras
+### Whiteboards
 
-*Pizarras* (barra superior) son lienzos libres para diagramar y planificar, con issues de cualquier proyecto. Se guardan solas (el indicador «Guardado» lo confirma) y avisan si la misma pizarra se cambió en otra pestaña.
+*Whiteboards* (barra superior) son lienzos libres para diagramar y planificar, con issues de cualquier proyecto. Se guardan solas (el indicador «Guardado» lo confirma) y avisan si el mismo whiteboard se cambió en otra pestaña.
 
-- **Crear**: «Crear pizarra» y elige una plantilla: en blanco, diagrama de flujo, lluvia de ideas, mapa mental, carta Gantt o plan de proyecto (flujo + Gantt). Desde la lista puedes marcarlas con estrella, renombrarlas, duplicarlas o eliminarlas.
+- **Crear**: «Crear whiteboard» y elige una plantilla: en blanco, diagrama de flujo, lluvia de ideas, mapa mental, carta Gantt o plan de proyecto (flujo + Gantt). Desde la lista puedes marcarlas con estrella, renombrarlas, duplicarlas o eliminarlas.
 - **Herramientas** (barra izquierda, con atajo): seleccionar `V`, mano `H`, formas `R` (proceso, decisión, inicio/fin, base de datos…), nota adhesiva `N`, texto `T`, marco `F`, mapa mental `M`, carta Gantt `G` e issues `I`. Elige una y haz clic en el lienzo.
 - **Diagramas**: arrastra desde un punto azul de una forma hasta otra para conectarlas; si sueltas en vacío se crea la siguiente forma ya conectada. Selecciona un conector para cambiar su trazado (en ángulo, recto o curvo), sus flechas, hacerlo discontinuo o ponerle texto. Doble clic (o Enter) edita el texto de un elemento. Un **marco** arrastra consigo lo que contiene.
 - **Selección**: la barra flotante cambia forma, color, tamaño de letra, alineación, orden y duplica o borra. Funcionan `Cmd/Ctrl+Z` (deshacer), `Mayús+Cmd/Ctrl+Z` (rehacer), copiar/pegar, `Cmd/Ctrl+D` (duplicar) y Supr/Retroceso (borrar). La rueda desplaza; con `Cmd/Ctrl` o pellizcando hace zoom.
 - **Mapas mentales**: con una idea seleccionada, `Tab` añade una idea hija y `Enter` una hermana (ya en edición; una idea que dejas vacía desaparece). El botón junto a cada rama la pliega. Arrastra el tema central para mover todo el mapa.
 - **Tarjetas de issues**: abre el panel *Issues* y arrastra una issue al lienzo (o haz clic para ponerla en el centro). La tarjeta muestra tipo, clave, título, estado, prioridad, puntos, fecha límite y responsable, y se actualiza sola cuando cambia la issue. Doble clic abre su detalle al lado. «Convertir en issue» (en la barra de una forma, nota o texto) crea la issue en el proyecto que elijas y deja su tarjeta en el mismo sitio.
 - **Carta Gantt**: se edita en el propio lienzo o a pantalla completa (botón ⤢). Añade *tareas* (nombre, inicio, fin, duración, % de progreso, responsable y color), *hitos*, *grupos* (resumen con sus fechas y su progreso; pliégalos) e *issues* (una a una, todas las de un proyecto o las de un filtro guardado; «Mantener sincronizada» añade sola las nuevas). Arrastra una barra para moverla o sus extremos para cambiar las fechas: en una issue se cambian sus fechas reales. Para crear una **dependencia**, arrastra el círculo del final de una barra hasta otra fila; entre dos issues se guarda como enlace «bloquea a». Si una tarea empieza antes de que termine la que la bloquea, la flecha se vuelve roja y la fila muestra un aviso. Haz clic en una flecha para quitarla. Cambia la escala (días, semanas, meses, trimestres) y, con el botón del calendario, muestra los sprints y las versiones de un proyecto. El menú `…` de cada fila la sube o baja, la mueve a un grupo, cambia su color o la elimina.
-- **Exportar PNG** descarga la pizarra completa como imagen.
+- **Exportar PNG** descarga el whiteboard completo como imagen.
 
 ### Importar y exportar
 
@@ -151,7 +151,7 @@ Copia `.env.example` como `.env` en la raíz y ajusta:
   - **Excel en Windows o macOS**: abre el archivo con doble clic. Si ves todo en una sola columna, usa el otro separador o, en Excel, *Datos → Desde texto/CSV*, elige *65001: Unicode (UTF-8)* y el delimitador correcto.
   - **Numbers (macOS)**: ábrelo directamente; si las columnas no se separan, exporta con «,».
 - **Importar CSV**: en *Configuración* del proyecto → «Importar CSV…». Se aceptan archivos con «;», «,» o tabulador, en UTF-8 o en la codificación de Excel para Windows. Asigna cada columna a un campo (las cabeceras conocidas se reconocen solas, también las de nuestra exportación), pulsa «Comprobar» para ver los errores por fila y, si no hay ninguno, «Importar». Se importa todo o nada. Si el archivo trae la columna *Clave*, los padres que apuntan a otras filas del mismo archivo se respetan; las versiones que no existan se crean.
-- **JSON**: *Projects → Importar / exportar* exporta todos los proyectos con sus filtros, dashboards y pizarras; *Configuración* del proyecto exporta solo ese proyecto. Al importar un JSON los proyectos se crean como **nuevos** (conservan números de issue, fechas, historial, sprints y versiones); si una clave ya existe se te pide otra. Las pizarras importadas apuntan a las issues importadas.
+- **JSON**: *Projects → Importar / exportar* exporta todos los proyectos con sus filtros, dashboards y whiteboards; *Configuración* del proyecto exporta solo ese proyecto. Al importar un JSON los proyectos se crean como **nuevos** (conservan números de issue, fechas, historial, sprints y versiones); si una clave ya existe se te pide otra. Los whiteboards importados apuntan a las issues importadas.
 
 ## Solución de problemas
 

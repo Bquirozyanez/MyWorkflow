@@ -50,7 +50,7 @@ export function JsonImportModal({ onClose }: { onClose: () => void }) {
     try {
       const res = await api.post<JsonImportResult>('/import/json', { data, keyMap, includeFilters });
       void qc.invalidateQueries();
-      const extra = [res.filters ? `${res.filters} filtros` : '', res.dashboards ? `${res.dashboards} dashboards` : '', res.whiteboards ? `${res.whiteboards} pizarras` : '']
+      const extra = [res.filters ? `${res.filters} filtros` : '', res.dashboards ? `${res.dashboards} dashboards` : '', res.whiteboards ? `${res.whiteboards} whiteboards` : '']
         .filter(Boolean)
         .join(', ');
       toast.success(`Importado: ${res.projects.map((p) => `${p.key} (${p.issues} issues)`).join(', ')}${extra ? `, ${extra}` : ''}`);
@@ -125,7 +125,7 @@ export function JsonImportModal({ onClose }: { onClose: () => void }) {
           {(info.filters > 0 || info.dashboards > 0 || info.whiteboards > 0) && (
             <label className="small" style={{ display: 'flex', gap: 6, alignItems: 'center', marginTop: 12 }}>
               <input type="checkbox" checked={includeFilters} onChange={(e) => setIncludeFilters(e.target.checked)} />
-              Importar también {info.filters} filtros, {info.dashboards} dashboards y {info.whiteboards} pizarras
+              Importar también {info.filters} filtros, {info.dashboards} dashboards y {info.whiteboards} whiteboards
             </label>
           )}
           {invalidKeys.length > 0 && (
