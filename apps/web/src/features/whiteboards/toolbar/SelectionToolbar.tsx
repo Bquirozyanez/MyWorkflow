@@ -1,4 +1,4 @@
-import { NodeToolbar, Position } from '@xyflow/react';
+import { NodeToolbar, Position, useReactFlow, useViewportStore } from '@xyflow/react';
 import {
   AlignCenterHorizontal,
   AlignCenterVertical,
@@ -39,6 +39,10 @@ const FONT_LABELS: Record<FontSize, string> = { s: 'S', m: 'M', l: 'L', xl: 'XL'
 export function SelectionToolbar({ selected, visible, onData, onAlign, onDistribute, onOrder, onDuplicate, onDelete, onConvert }: Props) {
   const [popover, setPopover] = useState<'color' | 'shape' | null>(null);
   const ref = useRef<HTMLDivElement>(null);
+  const rf = useReactFlow();
+  const tx = useViewportStore((s) => s.transform[0]);
+  const ty = useViewportStore((s) => s.transform[1]);
+  const zoom = useViewportStore((s) => s.transform[2]);
   useEffect(() => {
     if (!popover) return;
     const close = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setPopover(null);
@@ -48,6 +52,14 @@ export function SelectionToolbar({ selected, visible, onData, onAlign, onDistrib
   useEffect(() => setPopover(null), [selected.length]);
 
   if (!selected.length) return null;
+  // Si la selección está pegada al borde superior del lienzo, la barra va debajo (arriba quedaría
+  // cortada); cerca de un lateral se alinea con ese borde para no quedar bajo la barra de herramientas.
+  const bounds = rf.getNodesBounds(selected.map((n) => n.id));
+  const below = bounds.y * zoom + ty < 64;
+  const center = (bounds.x + bounds.width / 2) * zoom + tx;
+  const half = (ref.current?.offsetWidth ?? 420) / 2;
+  const canvasW = ref.current?.closest('.react-flow')?.clientWidth ?? window.innerWidth;
+  const align = center - half < 72 ? 'start' : center + half > canvasW - 8 ? 'end' : 'center';
   const types = new Set(selected.map((n) => n.type));
   const only = (t: string) => types.size === 1 && types.has(t as BoardNode['type']);
   const first = selected[0]!.data as Record<string, unknown>;
@@ -96,7 +108,17 @@ export function SelectionToolbar({ selected, visible, onData, onAlign, onDistrib
   }
 
   return (
-    <NodeToolbar nodeId={selected.map((n) => n.id)} isVisible={visible} position={Position.Top} offset={14}>
+    // zIndex fijo: por defecto React Flow usa el del nodo + 1, y con un elemento al fondo (o un marco,
+    // que vive en -1) la barra quedaba debajo del lienzo y no recibía clics.
+    <NodeToolbar
+      nodeId={selected.map((n) => n.id)}
+      isVisible={visible}
+      position={below ? Position.Bottom : Position.Top}
+      align={align}
+      // El título de un marco va encima del marco: la barra se separa más para no taparlo.
+      offset={!below && only('frame') ? 36 : 14}
+      style={{ zIndex: 1000 }}
+    >
       <div className="wb-toolbar" ref={ref} role="toolbar" aria-label="Opciones de la selección">
         {only('shape') && (
           <Popover

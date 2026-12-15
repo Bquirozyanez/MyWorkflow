@@ -273,6 +273,14 @@ function Board({ board, onReload, ganttId }: { board: Whiteboard; onReload: () =
     [tool, place, rf]
   );
 
+  const onNodeClick = useCallback(
+    (e: ReactMouseEvent) => {
+      if (tool.kind === 'select' || tool.kind === 'hand') return;
+      place(rf.screenToFlowPosition({ x: e.clientX, y: e.clientY }));
+    },
+    [tool, place, rf]
+  );
+
   const chooseTool = useCallback((t: Tool) => {
     setTool(t);
     if (t.kind === 'shape') setLastShape(t.shape);
@@ -586,6 +594,7 @@ function Board({ board, onReload, ganttId }: { board: Whiteboard; onReload: () =
                 onConnect={onConnect}
                 onConnectEnd={onConnectEnd}
                 onNodeDragStop={onNodeDragStop}
+                onNodeClick={onNodeClick}
                 onNodeDoubleClick={onNodeDoubleClick}
                 onBeforeDelete={onBeforeDelete}
                 onPaneClick={onPaneClick}
@@ -619,7 +628,7 @@ function Board({ board, onReload, ganttId }: { board: Whiteboard; onReload: () =
                 <HelperLinesLayer lines={lines} />
                 <SelectionToolbar
                   selected={selectedNodes}
-                  visible={!busy && !editingId && selectedNodes.length > 0}
+                  visible={!busy && selectedNodes.length > 0}
                   onData={applyToSelection}
                   onAlign={(k) => setNodes((nds) => align(nds, selectedIds, k))}
                   onDistribute={(axis) => setNodes((nds) => distribute(nds, selectedIds, axis))}

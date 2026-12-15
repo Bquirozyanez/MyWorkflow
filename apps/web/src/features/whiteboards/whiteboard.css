@@ -217,10 +217,15 @@ textarea.wb-text-editing {
 /* ---- Notas */
 .wb-sticky {
   position: relative;
-  padding: 14px 14px;
   box-shadow:
     0 1px 1px rgba(16, 30, 60, 0.08),
     0 4px 10px -4px rgba(16, 30, 60, 0.18);
+}
+/* El texto se recorta aquí y no en la nota: así no se cortan los tiradores ni los anclajes. */
+.wb-sticky-body {
+  height: 100%;
+  padding: 14px;
+  box-sizing: border-box;
   overflow: hidden;
 }
 
@@ -230,10 +235,7 @@ textarea.wb-text-editing {
   padding: 4px 2px;
 }
 
-/* ---- Marcos: el interior deja pasar el ratón; se agarran por el título */
-.wb-canvas .react-flow__node-frame {
-  pointer-events: none !important;
-}
+/* ---- Marcos: se agarran por el título o por el interior */
 .wb-frame {
   position: relative;
   background: rgba(255, 255, 255, 0.85);

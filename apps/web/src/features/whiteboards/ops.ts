@@ -144,13 +144,15 @@ export function distribute(nodes: BoardNode[], ids: Set<string>, axis: 'h' | 'v'
 
 /** Traer al frente / enviar atrás (los marcos siempre detrás del resto). */
 export function reorder(nodes: BoardNode[], ids: Set<string>, toFront: boolean): BoardNode[] {
-  const zs = nodes.filter((n) => n.type !== 'frame').map((n) => n.zIndex ?? 0);
-  const max = Math.max(0, ...zs);
-  const min = Math.min(0, ...zs);
+  const zs = nodes.filter((n) => n.type !== 'frame' && !ids.has(n.id)).map((n) => n.zIndex ?? 0);
+  const target = toFront ? Math.max(0, ...zs) + 1 : Math.min(0, ...zs) - 1;
+  // Los elementos nunca bajan de 0: así quedan siempre por encima de los marcos (FRAME_Z < 0).
+  // Enviar al fondo sube a los demás en vez de hundir el elegido.
+  const shift = Math.max(0, -target);
   return nodes.map((n) => {
-    if (!ids.has(n.id)) return n;
-    if (n.type === 'frame') return { ...n, zIndex: toFront ? FRAME_Z : FRAME_Z - 1 };
-    return { ...n, zIndex: toFront ? max + 1 : min - 1 };
+    if (n.type === 'frame') return ids.has(n.id) ? { ...n, zIndex: toFront ? FRAME_Z : FRAME_Z - 1 } : n;
+    const z = (ids.has(n.id) ? target : (n.zIndex ?? 0)) + shift;
+    return z === (n.zIndex ?? 0) ? n : { ...n, zIndex: z };
   });
 }
 

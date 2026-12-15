@@ -91,13 +91,15 @@ export const StickyNode = memo(function StickyNode({ id, data, selected, width, 
   return (
     <div className="wb-sticky" style={{ width: width ?? 200, height: height ?? 200, background: c.fill }}>
       <Resizer selected={selected} minWidth={MIN_SIZE.sticky!.width} minHeight={MIN_SIZE.sticky!.height} />
-      <EditableText
-        nodeId={id}
-        value={d.text}
-        placeholder="Escribe una idea…"
-        style={{ fontSize: FONT_SIZES[d.fontSize] ?? 14 }}
-        onCommit={(text) => updateNodeData(id, { text })}
-      />
+      <div className="wb-sticky-body">
+        <EditableText
+          nodeId={id}
+          value={d.text}
+          placeholder="Escribe una idea…"
+          style={{ fontSize: FONT_SIZES[d.fontSize] ?? 14 }}
+          onCommit={(text) => updateNodeData(id, { text })}
+        />
+      </div>
       <Handles />
     </div>
   );
@@ -123,8 +125,8 @@ export const TextNode = memo(function TextNode({ id, data, selected, width, heig
 
 /**
  * Marco: agrupa lo que tiene dentro (los elementos que caen dentro pasan a ser hijos y se mueven
- * con él). El interior deja pasar el ratón para poder seleccionar con recuadro dentro del marco;
- * se selecciona y arrastra por el título o el borde.
+ * con él). Se selecciona y arrastra por el título o por cualquier zona libre de su interior (lo que
+ * contiene va por encima y se sigue pudiendo seleccionar).
  */
 export const FrameNode = memo(function FrameNode({ id, data, selected, width, height }: NodeProps<BoardNode>) {
   const d = data as FrameData;
