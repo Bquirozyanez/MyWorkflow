@@ -7,6 +7,8 @@ export interface BoardApi {
   setEditingId: (id: string | null) => void;
   /** Mezcla `patch` en `data` del nodo. */
   updateNodeData: (id: string, patch: Record<string, unknown>) => void;
+  /** Sustituye `data` del nodo a partir del valor más reciente (cambios encadenados). */
+  mapNodeData: (id: string, fn: (data: Record<string, unknown>) => Record<string, unknown>) => void;
   updateEdgeData: (id: string, patch: Record<string, unknown>) => void;
   deleteEdge: (id: string) => void;
   deleteNode: (id: string) => void;
@@ -14,6 +16,8 @@ export interface BoardApi {
   addMindmap: (fromId: string, relation: 'child' | 'sibling') => void;
   /** Tarjetas de issue: abre el detalle en el panel lateral. */
   openIssue: (key: string) => void;
+  /** Carta Gantt: la abre a pantalla completa. */
+  openGantt: (id: string) => void;
 }
 
 export const BoardContext = createContext<BoardApi | null>(null);

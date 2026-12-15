@@ -50,6 +50,9 @@ import {
 import { FrameNode, ShapeNode, StickyNode, TextNode } from './nodes/BasicNodes';
 import { BoardIssuesContext, IssueCardNode, type IssueCardData } from './nodes/IssueCardNode';
 import { MindMapNode, MindmapEdge } from './nodes/MindMapNode';
+import { GanttNode } from './nodes/GanttNode';
+import { GanttChart } from './gantt/GanttChart';
+import { emptyGantt, ganttIssueIds, isGanttData, type GanttData } from './gantt/ganttModel';
 import { align, copySelection, distribute, pasteInto, readClipboard, reorder, reparent, snapToNeighbours, type HelperLines } from './ops';
 import { CONNECTOR_COLOR, CONNECTOR_SELECTED, previewColors, type StickyColor } from './palette';
 import { SelectionToolbar } from './toolbar/SelectionToolbar';
@@ -59,11 +62,12 @@ import { useHistory } from './useHistory';
 import { RenameWhiteboardModal } from './WhiteboardsPage';
 import './whiteboard.css';
 
-const nodeTypes = { shape: ShapeNode, sticky: StickyNode, text: TextNode, frame: FrameNode, mindmap: MindMapNode, issueCard: IssueCardNode };
+const nodeTypes = { shape: ShapeNode, sticky: StickyNode, text: TextNode, frame: FrameNode, mindmap: MindMapNode, issueCard: IssueCardNode, gantt: GanttNode };
 const edgeTypes = { connector: ConnectorEdge, mindmap: MindmapEdge };
 
 export function WhiteboardPage() {
-  const id = Number(useParams().whiteboardId);
+  const params = useParams();
+  const id = Number(params.whiteboardId);
   const { data, error, isLoading, refetch } = useWhiteboard(id);
   // Sube al recargar desde el servidor (conflicto): vuelve a montar el lienzo con lo guardado.
   const [loadToken, setLoadToken] = useState(0);
@@ -76,7 +80,7 @@ export function WhiteboardPage() {
   if (error || !data) return <ErrorMessage error={error ?? new Error('Pizarra no encontrada')} />;
   return (
     <ReactFlowProvider key={`${id}-${loadToken}`}>
-      <Board board={data} onReload={reload} />
+      <Board board={data} onReload={reload} ganttId={params.nodeId} />
     </ReactFlowProvider>
   );
 }
@@ -102,7 +106,7 @@ const EDITABLE = new Set(['shape', 'sticky', 'text', 'frame', 'mindmap']);
 /** Después de cualquier cambio estructural: tamaños automáticos y disposición de los mapas mentales. */
 const settle = (nodes: BoardNode[]) => layoutMindmaps(nodes.some((n) => autoSized(n) !== n) ? nodes.map(autoSized) : nodes);
 
-function Board({ board, onReload }: { board: Whiteboard; onReload: () => Promise<void> }) {
+function Board({ board, onReload, ganttId }: { board: Whiteboard; onReload: () => Promise<void>; ganttId?: string }) {
   const initial = useMemo(() => fromContent(board.content), []); // eslint-disable-line react-hooks/exhaustive-deps
   const [nodes, setNodes] = useState<BoardNode[]>(() => settle(initial.nodes));
   const [edges, setEdges] = useState<BoardEdge[]>(initial.edges);
@@ -143,6 +147,7 @@ function Board({ board, onReload }: { board: Whiteboard; onReload: () => Promise
       editingId,
       setEditingId,
       updateNodeData: (id, patch) => setNodes((nds) => settle(nds.map((n) => (n.id === id ? { ...n, data: { ...n.data, ...patch } } : n)))),
+      mapNodeData: (id, fn) => setNodes((nds) => nds.map((n) => (n.id === id ? { ...n, data: fn(n.data) } : n))),
       updateEdgeData: (id, patch) => setEdges((eds) => eds.map((e) => (e.id === id ? { ...e, data: { ...e.data, ...patch } } : e))),
       deleteEdge: (id) => setEdges((eds) => eds.filter((e) => e.id !== id)),
       deleteNode: (id) => {
@@ -155,8 +160,9 @@ function Board({ board, onReload }: { board: Whiteboard; onReload: () => Promise
         setEditingId(id);
       },
       openIssue: selectIssue,
+      openGantt: (nodeId) => navigate(`/whiteboards/${board.id}/gantt/${nodeId}`),
     }),
-    [editingId, selectIssue]
+    [editingId, selectIssue, navigate, board.id]
   );
 
   // ---- Cambios de React Flow
@@ -244,6 +250,7 @@ function Board({ board, onReload }: { board: Whiteboard; onReload: () => Promise
       }
       if (tool.kind === 'frame') node = makeNode('frame', at);
       if (tool.kind === 'mindmap') node = makeMindmapRoot(at);
+      if (tool.kind === 'gantt') node = makeNode('gantt', at, emptyGantt());
       if (!node) return;
       const created = { ...node, selected: true };
       setNodes((nds) => {
@@ -361,6 +368,7 @@ function Board({ board, onReload }: { board: Whiteboard; onReload: () => Promise
       else if (k === 't') setTool({ kind: 'text' });
       else if (k === 'f') setTool({ kind: 'frame' });
       else if (k === 'm') setTool({ kind: 'mindmap' });
+      else if (k === 'g') setTool({ kind: 'gantt' });
       else if (k === 'i') {
         e.preventDefault(); // si no, la «i» acaba escrita en el buscador del panel
         setIssuesOpen((o) => !o);
@@ -373,16 +381,28 @@ function Board({ board, onReload }: { board: Whiteboard; onReload: () => Promise
   // ---- Tarjetas de issues: se cargan todas de una vez y se refrescan al cambiar cualquier issue.
   const issueIdsKey = useMemo(
     () =>
-      [...new Set(nodes.filter((n) => n.type === 'issueCard').map((n) => (n.data as IssueCardData).issueId))]
+      [
+        ...new Set(
+          nodes.flatMap((n) =>
+            n.type === 'issueCard'
+              ? [(n.data as IssueCardData).issueId].filter((i) => i > 0) // 0 = no vino en una importación
+              : n.type === 'gantt' && isGanttData(n.data)
+                ? ganttIssueIds(n.data)
+                : []
+          )
+        ),
+      ]
         .sort((a, b) => a - b)
         .join(','),
     [nodes]
   );
   const issueIds = useMemo(() => (issueIdsKey ? issueIdsKey.split(',').map(Number) : []), [issueIdsKey]);
   const issuesQuery = useSearch({ issueIds, limit: 2000 }, issueIds.length > 0);
+  // El mapa solo cambia con datos nuevos (no al empezar a recargar): la Gantt lo usa para soltar sus fechas provisionales.
+  const issuesMap = useMemo(() => new Map((issuesQuery.data ?? []).map((i) => [i.id, i])), [issuesQuery.data]);
   const issuesValue = useMemo(
-    () => ({ issues: new Map((issuesQuery.data ?? []).map((i) => [i.id, i])), loading: issuesQuery.isFetching }),
-    [issuesQuery.data, issuesQuery.isFetching]
+    () => ({ issues: issuesMap, loading: issuesQuery.isFetching }),
+    [issuesMap, issuesQuery.isFetching]
   );
   const onBoardIssues = useMemo(() => new Set(issueIds), [issueIds]);
 
@@ -642,6 +662,14 @@ function Board({ board, onReload }: { board: Whiteboard; onReload: () => Promise
                   <kbd>F</kbd> marco · <kbd>M</kbd> mapa mental · <kbd>I</kbd> issues
                 </div>
               )}
+              {ganttId && (
+                <GanttFullscreen
+                  node={nodes.find((n) => n.id === ganttId)}
+                  issues={issuesMap}
+                  onChange={(fn) => api.mapNodeData(ganttId, (d) => fn(isGanttData(d) ? d : emptyGantt()))}
+                  onClose={() => navigate(`/whiteboards/${board.id}`)}
+                />
+              )}
               {issuesOpen && <IssuesPanel onClose={() => setIssuesOpen(false)} onAdd={(i) => addIssueCard(i)} onBoard={onBoardIssues} />}
             </div>
           </BoardIssuesContext.Provider>
@@ -708,6 +736,36 @@ function ZoomControls() {
       <button className="wb-tb-btn" onClick={() => void fitView({ padding: 0.2, duration: 200, maxZoom: 1.5 })} title="Ver todo" aria-label="Ver todo">
         <Maximize size={15} />
       </button>
+    </div>
+  );
+}
+
+/** Carta Gantt a pantalla completa, sobre el lienzo (que sigue montado: deshacer y autoguardado). */
+function GanttFullscreen({
+  node,
+  issues,
+  onChange,
+  onClose,
+}: {
+  node: BoardNode | undefined;
+  issues: Map<number, Issue>;
+  onChange: (fn: (d: GanttData) => GanttData) => void;
+  onClose: () => void;
+}) {
+  if (!node || node.type !== 'gantt' || !isGanttData(node.data))
+    return (
+      <div className="wb-gantt-full">
+        <div className="wb-gantt-missing">
+          <p>Esta carta Gantt ya no está en la pizarra.</p>
+          <button className="btn btn-primary" onClick={onClose}>
+            Volver al lienzo
+          </button>
+        </div>
+      </div>
+    );
+  return (
+    <div className="wb-gantt-full">
+      <GanttChart data={node.data} onChange={onChange} issues={issues} mode="full" onClose={onClose} />
     </div>
   );
 }

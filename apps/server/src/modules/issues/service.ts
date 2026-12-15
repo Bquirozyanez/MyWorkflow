@@ -1,4 +1,5 @@
 import {
+  blockLinksQuerySchema,
   createIssueSchema,
   createLinkSchema,
   commentSchema,
@@ -9,6 +10,7 @@ import {
   moveIssueSchema,
   PRIORITY_LABELS,
   updateIssueSchema,
+  type BlockLink,
   type Comment,
   type VersionStatus,
   type CreateIssueInput,
@@ -637,6 +639,19 @@ export function addLink(ctx: Ctx, key: string, input: unknown): IssueLink[] {
     addHistory(ctx, target.id, 'link', null, `${LINK_LABELS[data.type].inward} ${sourceKey}`);
     return listLinks(db, source.id);
   })();
+}
+
+/** Enlaces «bloquea a» cuyas dos issues están en el conjunto dado. */
+export function listBlockLinks(db: DB, input: unknown): BlockLink[] {
+  const { issueIds } = blockLinksQuerySchema.parse(input);
+  if (!issueIds.length) return [];
+  const ph = issueIds.map(() => '?').join(',');
+  return db
+    .prepare(
+      `SELECT id, source_id AS sourceId, target_id AS targetId FROM issue_links
+       WHERE link_type = 'blocks' AND source_id IN (${ph}) AND target_id IN (${ph}) ORDER BY id`
+    )
+    .all(...issueIds, ...issueIds) as BlockLink[];
 }
 
 export function removeLink(ctx: Ctx, linkId: number) {

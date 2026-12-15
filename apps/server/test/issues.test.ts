@@ -3,6 +3,7 @@ import {
   addComment,
   addLink,
   createIssue,
+  listBlockLinks,
   deleteIssue,
   getIssueDetail,
   listHistory,
@@ -178,6 +179,22 @@ describe('búsqueda, etiquetas, enlaces y comentarios', () => {
     expect(() => addLink(ctx, a.key, { targetKey: a.key, type: 'relates' })).toThrow();
     removeLink(ctx, links[0]!.id);
     expect(getIssueDetail(ctx.db, a.key).links).toHaveLength(1);
+  });
+
+  it('lista los enlaces «bloquea a» dentro de un conjunto de issues (Gantt)', () => {
+    const ctx = makeCtx();
+    makeProject(ctx);
+    const [a, b, c] = ['a', 'b', 'c'].map((title) => createIssue(ctx, { projectKey: 'WEB', type: 'task', title }));
+    addLink(ctx, a!.key, { targetKey: b!.key, type: 'blocks' });
+    addLink(ctx, b!.key, { targetKey: c!.key, type: 'blocks' });
+    addLink(ctx, a!.key, { targetKey: c!.key, type: 'relates' });
+    expect(listBlockLinks(ctx.db, { issueIds: [a!.id, b!.id, c!.id] })).toMatchObject([
+      { sourceId: a!.id, targetId: b!.id },
+      { sourceId: b!.id, targetId: c!.id },
+    ]);
+    // Solo cuentan los enlaces con los dos extremos dentro del conjunto.
+    expect(listBlockLinks(ctx.db, { issueIds: [a!.id, c!.id] })).toEqual([]);
+    expect(listBlockLinks(ctx.db, { issueIds: [] })).toEqual([]);
   });
 
   it('añade comentarios con autor', () => {

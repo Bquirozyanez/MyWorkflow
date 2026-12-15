@@ -6,7 +6,8 @@ import { useCreateIssue, useProject, useSearch, useSprints, useUpdateAnyIssue } 
 import { IssueTypeIcon } from '../../components/icons';
 import { EmptyState, ErrorMessage, Spinner } from '../../components/Misc';
 import { useToast } from '../../components/Toasts';
-import { formatDateOnly, parseDateOnly, toDateOnly, todayDateOnly } from '../../lib/format';
+import { formatDateOnly, parseDateOnly, toDateOnly } from '../../lib/format';
+import { addDays, diffDays, monthFmt, monthShort, quarterLabel, ticks, timelineRange } from '../../lib/timeline';
 import { useSelectIssue } from '../issues/IssueDrawer';
 import styles from './Roadmap.module.css';
 
@@ -17,11 +18,6 @@ const SCALES: { id: Scale; label: string; dayW: number }[] = [
   { id: 'quarters', label: 'Trimestres', dayW: 3 },
 ];
 const DEFAULT_SPAN = 13; // una barra nueva o incompleta ocupa 2 semanas (14 días)
-const monthFmt = new Intl.DateTimeFormat('es', { month: 'short', year: 'numeric' });
-const monthShort = new Intl.DateTimeFormat('es', { month: 'short' });
-
-const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
-const diffDays = (a: Date, b: Date) => Math.round((b.getTime() - a.getTime()) / 86_400_000);
 
 /** Intervalo [inicio, fin] en índices de día (fin incluido); `partial` si falta una de las fechas. */
 interface Span {
@@ -77,19 +73,10 @@ export function RoadmapPage() {
 
   // Rango visible: desde un mes antes de lo más temprano hasta unos meses después de lo más tardío.
   const range = useMemo(() => {
-    const today = parseDateOnly(todayDateOnly());
-    const dates = [today];
+    const dates: Date[] = [];
     for (const i of issues ?? []) for (const d of [i.startDate, i.dueDate]) if (d) dates.push(parseDateOnly(d));
     for (const s of sprints) for (const d of [s.startDate, s.endDate]) if (d) dates.push(parseDateOnly(d));
-    const min = new Date(Math.min(...dates.map((d) => d.getTime())));
-    const max = new Date(Math.max(...dates.map((d) => d.getTime()), addDays(today, 150).getTime()));
-    let start = new Date(min.getFullYear(), min.getMonth() - 1, 1);
-    let end = new Date(max.getFullYear(), max.getMonth() + 3, 0);
-    if (scale === 'quarters') {
-      start = new Date(start.getFullYear(), Math.floor(start.getMonth() / 3) * 3, 1);
-      end = new Date(end.getFullYear(), Math.floor(end.getMonth() / 3) * 3 + 3, 0);
-    }
-    return { start, days: diffDays(start, end) + 1, today: diffDays(start, today) };
+    return timelineRange(dates, { before: 1, after: 2, quarters: scale === 'quarters', minEnd: addDays(new Date(), 150) });
   }, [issues, sprints, scale]);
 
   const idx = (d: string) => diffDays(range.start, parseDateOnly(d));
@@ -284,7 +271,7 @@ export function RoadmapPage() {
                 {ticks(range.start, range.days, scale === 'quarters' ? 'quarter' : 'month').map((t) => (
                   <div key={t.i} className={`${styles.tick} ${styles.tickMajor}`} style={{ left: t.i * dayW, width: t.len * dayW }}>
                     <span className={styles.stickyText}>
-                      {scale === 'quarters' ? `T${Math.floor(t.date.getMonth() / 3) + 1} ${t.date.getFullYear()}` : monthFmt.format(t.date)}
+                      {scale === 'quarters' ? quarterLabel(t.date) : monthFmt.format(t.date)}
                     </span>
                   </div>
                 ))}
@@ -404,15 +391,3 @@ export function RoadmapPage() {
   );
 }
 
-/** Marcas del eje: lunes de cada semana, primer día de cada mes o de cada trimestre. */
-function ticks(start: Date, days: number, unit: 'week' | 'month' | 'quarter') {
-  const out: { i: number; len: number; date: Date }[] = [];
-  for (let i = 0; i < days; i++) {
-    const d = addDays(start, i);
-    const isStart =
-      unit === 'week' ? d.getDay() === 1 : unit === 'month' ? d.getDate() === 1 : d.getDate() === 1 && d.getMonth() % 3 === 0;
-    if (isStart || i === 0) out.push({ i, len: 0, date: d });
-  }
-  out.forEach((t, k) => (t.len = (out[k + 1]?.i ?? days) - t.i));
-  return out;
-}

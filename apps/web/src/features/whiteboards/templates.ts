@@ -1,5 +1,8 @@
 import type { WhiteboardContentInput } from '@myworkflow/shared';
 import { layoutMindmaps } from './mindmap';
+import { todayDateOnly } from '../../lib/format';
+import { shiftDate } from '../../lib/timeline';
+import type { GanttData, GanttRow } from './gantt/ganttModel';
 import type { BoardNode } from './model';
 
 export interface WhiteboardTemplate {
@@ -7,6 +10,8 @@ export interface WhiteboardTemplate {
   name: string;
   description: string;
   build: () => WhiteboardContentInput | undefined;
+  /** Nodo Gantt que se abre a pantalla completa al crear la pizarra. */
+  openGantt?: string;
 }
 
 const shape = (id: string, x: number, y: number, shape: string, label: string, color = 'white', w = 160, h = 72) => ({
@@ -120,9 +125,76 @@ function mindmap(): WhiteboardContentInput {
   };
 }
 
+/** Lunes de la semana en curso (las plantillas Gantt empiezan ahí). */
+function thisMonday(): string {
+  const today = todayDateOnly();
+  const dow = new Date(`${today}T00:00:00`).getDay();
+  return shiftDate(today, dow === 0 ? -6 : 1 - dow);
+}
+
+/** Plan de ejemplo: dos fases con tareas encadenadas, un hito y una entrega. */
+function samplePlan(title: string): GanttData {
+  const m = thisMonday();
+  const d = (n: number) => shiftDate(m, n);
+  const rows: GanttRow[] = [
+    { id: 'g1', kind: 'group', name: 'Descubrimiento' },
+    { id: 't1', kind: 'task', group: 'g1', name: 'Entrevistas', start: d(0), end: d(4), progress: 100, color: 'blue', assignee: 'Ana' },
+    { id: 't2', kind: 'task', group: 'g1', name: 'Requisitos', start: d(5), end: d(11), progress: 60, color: 'blue', assignee: 'Luis' },
+    { id: 'h1', kind: 'milestone', group: 'g1', name: 'Alcance aprobado', date: d(11), color: 'purple' },
+    { id: 'g2', kind: 'group', name: 'Construcción' },
+    { id: 't3', kind: 'task', group: 'g2', name: 'Diseño', start: d(12), end: d(20), progress: 20, color: 'teal' },
+    { id: 't4', kind: 'task', group: 'g2', name: 'Desarrollo', start: d(19), end: d(39), progress: 0, color: 'green' },
+    { id: 't5', kind: 'task', group: 'g2', name: 'Pruebas', start: d(40), end: d(46), progress: 0, color: 'orange' },
+    { id: 'h2', kind: 'milestone', name: 'Lanzamiento', date: d(47), color: 'red' },
+  ];
+  return {
+    title,
+    scale: 'weeks',
+    rows,
+    deps: [
+      { id: 'd1', from: 't1', to: 't2' },
+      { id: 'd2', from: 'h1', to: 't3' },
+      { id: 'd3', from: 't4', to: 't5' },
+      { id: 'd4', from: 't5', to: 'h2' },
+    ],
+  };
+}
+
+function gantt(): WhiteboardContentInput {
+  return {
+    version: 1,
+    nodes: [{ id: 'gantt', type: 'gantt', position: { x: 0, y: 0 }, width: 1040, height: 460, data: samplePlan('Plan del proyecto') }],
+    edges: [],
+  };
+}
+
+/** Plan de proyecto: el flujo de trabajo, las notas y la carta Gantt en el mismo lienzo. */
+function projectPlan(): WhiteboardContentInput {
+  const flow = flowchart();
+  return {
+    version: 1,
+    nodes: [
+      ...flow.nodes,
+      {
+        id: 'frame-plan',
+        type: 'frame',
+        position: { x: -40, y: 440 },
+        width: 1200,
+        height: 560,
+        zIndex: -1,
+        data: { title: 'Planificación' },
+      },
+      { id: 'gantt', type: 'gantt', parentId: 'frame-plan', position: { x: 40, y: 48 }, width: 1120, height: 472, data: samplePlan('Calendario') },
+    ],
+    edges: flow.edges,
+  };
+}
+
 export const TEMPLATES: WhiteboardTemplate[] = [
   { id: 'blank', name: 'En blanco', description: 'Un lienzo vacío.', build: () => undefined },
   { id: 'flowchart', name: 'Diagrama de flujo', description: 'Formas conectadas con una decisión.', build: flowchart },
   { id: 'brainstorm', name: 'Lluvia de ideas', description: 'Marcos con notas adhesivas.', build: brainstorm },
   { id: 'mindmap', name: 'Mapa mental', description: 'Tema central con ramas (Tab y Enter).', build: mindmap },
+  { id: 'gantt', name: 'Carta Gantt', description: 'Fases, tareas, hitos y dependencias.', build: gantt, openGantt: 'gantt' },
+  { id: 'plan', name: 'Plan de proyecto', description: 'Diagrama de flujo y carta Gantt juntos.', build: projectPlan },
 ];

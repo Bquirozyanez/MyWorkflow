@@ -53,7 +53,7 @@ export function ProjectsPage() {
             { key: 'import', label: 'Importar proyectos desde JSON…', onSelect: () => setImporting(true) },
             {
               key: 'export',
-              label: 'Exportar todo a JSON (proyectos, filtros y dashboards)',
+              label: 'Exportar todo a JSON (proyectos, filtros, dashboards y pizarras)',
               onSelect: () => void downloadFromApi('/export/json', {}, 'myworkflow.json').catch((e: Error) => toast.error(e.message)),
             },
           ]}

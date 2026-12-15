@@ -819,3 +819,14 @@ textarea.wb-text-editing {
   color: var(--c-text-muted);
   font-size: 13px;
 }
+
+/* ---- Carta Gantt en el lienzo */
+.wb-gantt-node {
+  width: 100%;
+  height: 100%;
+}
+.wb-gantt-missing {
+  margin: auto;
+  text-align: center;
+  color: var(--c-text-subtle);
+}

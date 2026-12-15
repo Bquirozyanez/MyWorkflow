@@ -38,6 +38,7 @@ import type {
   HistoryEntry,
   Issue,
   IssueDetail,
+  BlockLink,
   IssueLink,
   LinkType,
   MoveIssueInput,
@@ -371,6 +372,14 @@ export const useSearch = (query: SearchQuery, enabled = true) =>
     queryFn: () => api.post<Issue[]>('/search', { query }),
     enabled,
     placeholderData: (prev) => prev,
+  });
+
+/** Enlaces «bloquea a» entre las issues dadas (dependencias de la Gantt); se refrescan con 'search'. */
+export const useBlockLinks = (issueIds: number[]) =>
+  useQuery({
+    queryKey: ['search', 'blockLinks', issueIds],
+    queryFn: () => api.post<BlockLink[]>('/links/blocks', { issueIds }),
+    enabled: issueIds.length > 1,
   });
 
 export const useFilters = () => useQuery({ queryKey: keys.filters, queryFn: () => api.get<SavedFilter[]>('/filters') });

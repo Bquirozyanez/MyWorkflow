@@ -55,7 +55,12 @@ export const router = createBrowserRouter([
       { path: 'dashboards', element: <DashboardsPage /> },
       { path: 'dashboards/:dashboardId', element: <DashboardPage /> },
       { path: 'whiteboards', element: lazyPage(<WhiteboardsPage />) },
-      { path: 'whiteboards/:whiteboardId', element: lazyPage(<WhiteboardPage />) },
+      {
+        path: 'whiteboards/:whiteboardId',
+        element: lazyPage(<WhiteboardPage />),
+        // La carta Gantt a pantalla completa se pinta sobre el mismo lienzo (no se vuelve a montar).
+        children: [{ path: 'gantt/:nodeId', element: null }],
+      },
       { path: '*', element: <NotFound /> },
     ],
   },

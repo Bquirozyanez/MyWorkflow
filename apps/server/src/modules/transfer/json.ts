@@ -8,8 +8,10 @@ import {
   PROJECT_KEY_REGEX,
   searchQuerySchema,
   STATUS_CATEGORIES,
+  whiteboardContentSchema,
   type JsonImportResult,
   type SearchQuery,
+  type WhiteboardContent,
 } from '@myworkflow/shared';
 import { z } from 'zod';
 import type { DB } from '../../db/connection';
@@ -138,6 +140,8 @@ const exportSchema = z.object({
       })
     )
     .default([]),
+  /** Pizarras: el contenido referencia issues por su id en el archivo (y por clave, de respaldo). */
+  whiteboards: z.array(z.object({ name: str, description: str.default(''), isFavorite: z.boolean(), content: z.unknown() })).default([]),
 });
 export type ExportData = z.infer<typeof exportSchema>;
 
@@ -272,7 +276,15 @@ export function exportJson(ctx: Ctx, projectKey?: string): ExportData {
   const ids = projectKey
     ? [getProjectRowByKey(db, projectKey).id]
     : (db.prepare('SELECT id FROM projects ORDER BY id').pluck().all() as number[]);
-  const data: ExportData = { format: EXPORT_FORMAT, version: EXPORT_VERSION, exportedAt: nowIso(), projects: ids.map((i) => exportProject(db, i)), filters: [], dashboards: [] };
+  const data: ExportData = {
+    format: EXPORT_FORMAT,
+    version: EXPORT_VERSION,
+    exportedAt: nowIso(),
+    projects: ids.map((i) => exportProject(db, i)),
+    filters: [],
+    dashboards: [],
+    whiteboards: [],
+  };
   if (!projectKey) {
     data.filters = (db.prepare('SELECT * FROM saved_filters WHERE owner_id = ? ORDER BY id').all(ctx.userId) as Row[]).map((f) => ({
       id: f.id as number,
@@ -295,8 +307,53 @@ export function exportJson(ctx: Ctx, projectKey?: string): ExportData {
         position: g.position as number,
       })),
     }));
+    data.whiteboards = (db.prepare('SELECT * FROM whiteboards WHERE owner_id = ? ORDER BY id').all(ctx.userId) as Row[]).map((w) => ({
+      name: w.name as string,
+      description: w.description as string,
+      isFavorite: !!w.is_favorite,
+      content: JSON.parse(w.content_json as string),
+    }));
   }
   return data;
+}
+
+/**
+ * Traduce las referencias de una pizarra importada: ids de issue (tarjetas y filas de Gantt),
+ * claves, proyecto y filtro sincronizados y proyecto del calendario. Una issue que no venga en el
+ * archivo queda con id 0 («no encontrada»).
+ */
+export function remapWhiteboardContent(
+  content: WhiteboardContent,
+  maps: { issues: Map<number, number>; keys: Map<string, string>; filters: Map<number, number> }
+): WhiteboardContent {
+  const key = (k: unknown) => (typeof k === 'string' ? (maps.keys.get(k) ?? k) : k);
+  const issueKey = (k: unknown) => {
+    if (typeof k !== 'string') return k;
+    const i = k.lastIndexOf('-');
+    return i > 0 ? `${key(k.slice(0, i))}${k.slice(i)}` : k;
+  };
+  const issue = (id: unknown) => (typeof id === 'number' ? (maps.issues.get(id) ?? 0) : 0);
+  const nodes = content.nodes.map((n) => {
+    const d = n.data as Record<string, unknown>;
+    if (n.type === 'issueCard') return { ...n, data: { ...d, issueId: issue(d.issueId), issueKey: issueKey(d.issueKey) } };
+    if (n.type === 'gantt' && Array.isArray(d.rows)) {
+      const rows = (d.rows as Record<string, unknown>[]).map((r) =>
+        r.kind === 'issue' ? { ...r, issueId: issue(r.issueId), issueKey: issueKey(r.issueKey) } : r
+      );
+      const sync = d.sync as { projectKey?: string; filterId?: number; excluded?: number[] } | undefined;
+      let nextSync: typeof sync;
+      if (sync?.projectKey) nextSync = { ...sync, projectKey: key(sync.projectKey) as string, excluded: (sync.excluded ?? []).map(issue).filter(Boolean) };
+      else if (sync?.filterId && maps.filters.has(sync.filterId))
+        nextSync = { ...sync, filterId: maps.filters.get(sync.filterId), excluded: (sync.excluded ?? []).map(issue).filter(Boolean) };
+      const { sync: _s, ...rest } = d;
+      return {
+        ...n,
+        data: { ...rest, rows, ...(nextSync ? { sync: nextSync } : {}), ...(d.calendarProject ? { calendarProject: key(d.calendarProject) } : {}) },
+      };
+    }
+    return n;
+  });
+  return { ...content, nodes };
 }
 
 // ---- Importar -----------------------------------------------------------------
@@ -308,6 +365,7 @@ export function inspectJson(db: DB, raw: unknown) {
     projects: data.projects.map((p) => ({ key: p.key, name: p.name, issues: p.issues.length, exists: !!findProjectRowByKey(db, p.key) })),
     filters: data.filters.length,
     dashboards: data.dashboards.length,
+    whiteboards: data.whiteboards.length,
   };
 }
 
@@ -342,8 +400,9 @@ export function importJson(ctx: Ctx, input: unknown): JsonImportResult {
     });
   }
 
-  const result: JsonImportResult = { projects: [], filters: 0, dashboards: 0 };
+  const result: JsonImportResult = { projects: [], filters: 0, dashboards: 0, whiteboards: 0 };
   const sprintMap = new Map<number, number>();
+  const issueMap = new Map<number, number>();
   const versionMap = new Map<number, number>();
   const keyRename = new Map<string, string>();
 
@@ -440,6 +499,7 @@ export function importJson(ctx: Ctx, input: unknown): JsonImportResult {
             ).lastInsertRowid
         )
       );
+      for (const [from, to] of iss) issueMap.set(from, to);
       for (const i of p.issues) {
         if (i.parentId != null) db.prepare('UPDATE issues SET parent_id = ? WHERE id = ?').run(opt(iss, i.parentId), iss.get(i.id));
         if (i.labels.length) setLabels(db, iss.get(i.id)!, i.labels);
@@ -528,6 +588,19 @@ export function importJson(ctx: Ctx, input: unknown): JsonImportResult {
           );
         }
         result.dashboards++;
+      }
+      for (const w of data.whiteboards) {
+        const parsed = whiteboardContentSchema.safeParse(w.content);
+        if (!parsed.success) continue;
+        const content = remapWhiteboardContent(parsed.data, { issues: issueMap, keys: keyRename, filters: filterMap });
+        db.prepare('INSERT INTO whiteboards (owner_id, name, description, content_json, is_favorite) VALUES (?, ?, ?, ?, ?)').run(
+          ctx.userId,
+          w.name,
+          w.description,
+          JSON.stringify(content),
+          w.isFavorite ? 1 : 0
+        );
+        result.whiteboards++;
       }
     }
   })();

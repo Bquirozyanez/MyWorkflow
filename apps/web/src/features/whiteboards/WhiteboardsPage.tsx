@@ -95,7 +95,7 @@ export function WhiteboardsPage() {
           ))}
         </div>
       )}
-      {creating && <CreateWhiteboardModal onClose={() => setCreating(false)} onCreated={(id) => navigate(`/whiteboards/${id}`)} />}
+      {creating && <CreateWhiteboardModal onClose={() => setCreating(false)} onCreated={(path) => navigate(path)} />}
       {renaming && <RenameWhiteboardModal board={renaming} onClose={() => setRenaming(null)} />}
       {deleting && (
         <ConfirmDialog
@@ -156,7 +156,7 @@ export function Thumbnail({ items }: { items: WhiteboardPreviewItem[] }) {
   );
 }
 
-function CreateWhiteboardModal({ onClose, onCreated }: { onClose: () => void; onCreated: (id: number) => void }) {
+function CreateWhiteboardModal({ onClose, onCreated }: { onClose: () => void; onCreated: (path: string) => void }) {
   const m = useWhiteboardMutations();
   const [name, setName] = useState('');
   const [template, setTemplate] = useState(TEMPLATES[0]!.id);
@@ -168,7 +168,7 @@ function CreateWhiteboardModal({ onClose, onCreated }: { onClose: () => void; on
     try {
       const wb = await m.create.mutateAsync({ name: finalName, content: tpl.build() });
       onClose();
-      onCreated(wb.id);
+      onCreated(tpl.openGantt ? `/whiteboards/${wb.id}/gantt/${tpl.openGantt}` : `/whiteboards/${wb.id}`);
     } catch (e) {
       setError((e as Error).message);
     }

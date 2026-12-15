@@ -1,4 +1,4 @@
-import { Frame, Hand, MousePointer2, Network, Redo2, Shapes, StickyNote, Ticket, Type, Undo2 } from 'lucide-react';
+import { Frame, GanttChart, Hand, MousePointer2, Network, Redo2, Shapes, StickyNote, Ticket, Type, Undo2 } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { shapePath } from '../nodes/BasicNodes';
 import { SHAPE_KINDS, SHAPE_LABELS, type ShapeKind } from '../model';
@@ -11,7 +11,8 @@ export type Tool =
   | { kind: 'sticky'; color: StickyColor }
   | { kind: 'text' }
   | { kind: 'frame' }
-  | { kind: 'mindmap' };
+  | { kind: 'mindmap' }
+  | { kind: 'gantt' };
 
 interface Props {
   tool: Tool;
@@ -120,6 +121,9 @@ export function ToolRail({ tool, onTool, lastShape, lastSticky, canUndo, canRedo
       </RailButton>
       <RailButton active={tool.kind === 'mindmap'} label="Mapa mental" shortcut="M" onClick={() => onTool({ kind: 'mindmap' })}>
         <Network size={18} />
+      </RailButton>
+      <RailButton active={tool.kind === 'gantt'} label="Carta Gantt" shortcut="G" onClick={() => onTool({ kind: 'gantt' })}>
+        <GanttChart size={18} />
       </RailButton>
       <RailButton active={issuesOpen} label="Issues" shortcut="I" onClick={onToggleIssues}>
         <Ticket size={18} />

@@ -132,6 +132,7 @@ export function registerRoutes(app: FastifyInstance, db: DB) {
     reply.code(201);
     return issues.addLink(ctx(req), keyParam.parse(req.params).key, req.body);
   });
+  app.post('/api/links/blocks', async (req) => issues.listBlockLinks(db, req.body));
   app.delete('/api/links/:id', async (req, reply) => {
     issues.removeLink(ctx(req), idParam.parse(req.params).id);
     reply.code(204);

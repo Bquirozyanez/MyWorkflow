@@ -98,6 +98,11 @@ export const createLinkSchema = z.object({
   type: z.enum(LINK_TYPES),
 });
 
+/** Enlaces «bloquea a» entre un conjunto de issues (dependencias de la carta Gantt). */
+export const blockLinksQuerySchema = z.object({
+  issueIds: z.array(z.number().int().positive()).max(2000),
+});
+
 export const issueQuerySchema = z.object({
   q: z.string().optional(),
   type: z.union([z.enum(ISSUE_TYPES), z.array(z.enum(ISSUE_TYPES))]).optional(),

@@ -9,6 +9,7 @@ import { completeSprint, createSprint, listSprints, startSprint } from '../src/m
 import { exportIssuesCsv, importIssuesCsv, parseDateField, parsePoints } from '../src/modules/transfer/csv';
 import { exportJson, importJson, inspectJson } from '../src/modules/transfer/json';
 import { createVersion, listVersions } from '../src/modules/versions/service';
+import { createWhiteboard, getWhiteboard, listWhiteboards } from '../src/modules/whiteboards/service';
 import { makeCtx, makeProject } from './helpers';
 
 describe('CSV: parser', () => {
@@ -167,6 +168,62 @@ describe('JSON: exportar e importar proyectos', () => {
     expect(gadgets.find((g) => g.type === 'counter')!.filter!.id).toBe(copyFilter.id);
   });
 
+  it('exporta e importa pizarras traduciendo issues, claves y filtros', () => {
+    const { ctx } = populated();
+    const filter = listFilters(ctx)[0]!;
+    createWhiteboard(ctx, {
+      name: 'Plan',
+      content: {
+        version: 1,
+        nodes: [
+          { id: 'c', type: 'issueCard', position: { x: 0, y: 0 }, data: { issueId: 2, issueKey: 'WEB-2' } },
+          { id: 'x', type: 'issueCard', position: { x: 0, y: 0 }, data: { issueId: 999, issueKey: 'OTRO-1' } },
+          {
+            id: 'g',
+            type: 'gantt',
+            position: { x: 0, y: 300 },
+            width: 900,
+            height: 400,
+            data: {
+              title: 'Gantt',
+              scale: 'weeks',
+              rows: [
+                { id: 'r1', kind: 'issue', issueId: 3, issueKey: 'WEB-3' },
+                { id: 'r2', kind: 'task', name: 'Libre', start: '2027-01-04', end: '2027-01-08', progress: 0 },
+              ],
+              deps: [{ id: 'd', from: 'r1', to: 'r2' }],
+              sync: { filterId: filter.id, excluded: [2] },
+              calendarProject: 'WEB',
+            },
+          },
+        ],
+        edges: [],
+      },
+    });
+    const data = JSON.parse(JSON.stringify(exportJson(ctx)));
+    expect(data.whiteboards).toHaveLength(1);
+    expect(inspectJson(ctx.db, data).whiteboards).toBe(1);
+
+    const r = importJson(ctx, { data, keyMap: { WEB: 'COPIA' } });
+    expect(r.whiteboards).toBe(1);
+    const copy = listWhiteboards(ctx).find((w) => w.name === 'Plan' && w.id !== 1)!;
+    const nodes = getWhiteboard(ctx, copy.id).content.nodes;
+    const card = nodes.find((n) => n.id === 'c')!.data as { issueId: number; issueKey: string };
+    expect(card.issueKey).toBe('COPIA-2');
+    expect(getIssueDetail(ctx.db, 'COPIA-2').id).toBe(card.issueId);
+    expect((nodes.find((n) => n.id === 'x')!.data as { issueId: number }).issueId).toBe(0); // no venía en el archivo
+    const g = nodes.find((n) => n.id === 'g')!.data as {
+      rows: { issueId?: number; issueKey?: string }[];
+      sync: { filterId: number; excluded: number[] };
+      calendarProject: string;
+    };
+    expect(g.rows[0]).toMatchObject({ issueId: getIssueDetail(ctx.db, 'COPIA-3').id, issueKey: 'COPIA-3' });
+    expect(g.calendarProject).toBe('COPIA');
+    expect(g.sync.filterId).not.toBe(filter.id);
+    expect(listFilters(ctx).find((f) => f.id === g.sync.filterId)!.query.projectKeys).toEqual(['COPIA']);
+    expect(g.sync.excluded).toEqual([getIssueDetail(ctx.db, 'COPIA-2').id]);
+  });
+
   it('rechaza archivos que no son exportaciones de MyWorkflow', () => {
     const ctx = makeCtx();
     expect(() => importJson(ctx, { data: { hola: 1 } })).toThrow(/no es una exportación/);
@@ -179,5 +236,6 @@ describe('JSON: exportar e importar proyectos', () => {
     expect(data.projects).toHaveLength(1);
     expect(data.filters).toEqual([]);
     expect(data.dashboards).toEqual([]);
+    expect(data.whiteboards).toEqual([]);
   });
 });

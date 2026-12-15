@@ -99,6 +99,13 @@ export interface Issue {
   resolvedAt: string | null;
 }
 
+/** Enlace «bloquea a»: la issue `sourceId` bloquea a `targetId`. */
+export interface BlockLink {
+  id: number;
+  sourceId: number;
+  targetId: number;
+}
+
 export interface IssueLink {
   id: number;
   type: LinkType;
@@ -313,6 +320,7 @@ export interface JsonImportResult {
   projects: { key: string; name: string; issues: number }[];
   filters: number;
   dashboards: number;
+  whiteboards: number;
 }
 
 // ---- Pizarras (Fase 4)

@@ -10,6 +10,7 @@ interface Inspection {
   projects: { key: string; name: string; issues: number; exists: boolean }[];
   filters: number;
   dashboards: number;
+  whiteboards: number;
 }
 
 /** Importa una exportación JSON de MyWorkflow como proyectos nuevos (pide otra clave si ya existe). */
@@ -49,7 +50,9 @@ export function JsonImportModal({ onClose }: { onClose: () => void }) {
     try {
       const res = await api.post<JsonImportResult>('/import/json', { data, keyMap, includeFilters });
       void qc.invalidateQueries();
-      const extra = [res.filters ? `${res.filters} filtros` : '', res.dashboards ? `${res.dashboards} dashboards` : ''].filter(Boolean).join(' y ');
+      const extra = [res.filters ? `${res.filters} filtros` : '', res.dashboards ? `${res.dashboards} dashboards` : '', res.whiteboards ? `${res.whiteboards} pizarras` : '']
+        .filter(Boolean)
+        .join(', ');
       toast.success(`Importado: ${res.projects.map((p) => `${p.key} (${p.issues} issues)`).join(', ')}${extra ? `, ${extra}` : ''}`);
       onClose();
     } catch (e) {
@@ -119,10 +122,10 @@ export function JsonImportModal({ onClose }: { onClose: () => void }) {
               ))}
             </tbody>
           </table>
-          {(info.filters > 0 || info.dashboards > 0) && (
+          {(info.filters > 0 || info.dashboards > 0 || info.whiteboards > 0) && (
             <label className="small" style={{ display: 'flex', gap: 6, alignItems: 'center', marginTop: 12 }}>
               <input type="checkbox" checked={includeFilters} onChange={(e) => setIncludeFilters(e.target.checked)} />
-              Importar también {info.filters} filtros y {info.dashboards} dashboards
+              Importar también {info.filters} filtros, {info.dashboards} dashboards y {info.whiteboards} pizarras
             </label>
           )}
           {invalidKeys.length > 0 && (
