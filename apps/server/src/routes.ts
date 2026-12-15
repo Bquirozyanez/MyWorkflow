@@ -16,6 +16,7 @@ import { exportIssuesCsv, importIssuesCsv } from './modules/transfer/csv';
 import { exportJson, importJson, inspectJson } from './modules/transfer/json';
 import * as users from './modules/users/service';
 import * as versions from './modules/versions/service';
+import * as whiteboards from './modules/whiteboards/service';
 import * as workflow from './modules/workflow/service';
 
 const idParam = z.object({ id: z.coerce.number().int().positive() });
@@ -246,6 +247,26 @@ export function registerRoutes(app: FastifyInstance, db: DB) {
     dashboards.deleteDashboard(ctx(req), idParam.parse(req.params).id);
     reply.code(204);
   });
+  // ---- Pizarras
+  app.get('/api/whiteboards', async (req) => whiteboards.listWhiteboards(ctx(req)));
+  app.post('/api/whiteboards', async (req, reply) => {
+    reply.code(201);
+    return whiteboards.createWhiteboard(ctx(req), req.body as never);
+  });
+  app.get('/api/whiteboards/:id', async (req) => whiteboards.getWhiteboard(ctx(req), idParam.parse(req.params).id));
+  app.patch('/api/whiteboards/:id', async (req) => whiteboards.updateWhiteboard(ctx(req), idParam.parse(req.params).id, req.body as never));
+  app.put('/api/whiteboards/:id/content', async (req) =>
+    whiteboards.saveWhiteboardContent(ctx(req), idParam.parse(req.params).id, req.body as never)
+  );
+  app.post('/api/whiteboards/:id/duplicate', async (req, reply) => {
+    reply.code(201);
+    return whiteboards.duplicateWhiteboard(ctx(req), idParam.parse(req.params).id);
+  });
+  app.delete('/api/whiteboards/:id', async (req, reply) => {
+    whiteboards.deleteWhiteboard(ctx(req), idParam.parse(req.params).id);
+    reply.code(204);
+  });
+
   app.put('/api/dashboards/:id/layout', async (req) => dashboards.setGadgetLayout(ctx(req), idParam.parse(req.params).id, req.body as never));
   app.post('/api/dashboards/:id/gadgets', async (req, reply) => {
     reply.code(201);

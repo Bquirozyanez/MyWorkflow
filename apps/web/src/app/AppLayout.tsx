@@ -36,6 +36,7 @@ function TopNav() {
     { to: '/projects', label: t.nav.projects },
     { to: '/filters', label: t.nav.filters },
     { to: '/dashboards', label: t.nav.dashboards },
+    { to: '/whiteboards', label: t.nav.whiteboards },
   ];
   return (
     <header className={styles.topnav}>

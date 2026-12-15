@@ -1,0 +1,559 @@
+/* Pizarras: lienzo, elementos y barras. Mismos tokens que global.css. */
+
+.wb-page {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.wb-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--c-border);
+  background: var(--c-surface);
+  min-height: 48px;
+}
+.wb-title {
+  font: inherit;
+  font-size: 16px;
+  font-weight: 650;
+  color: var(--c-text);
+  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  padding: 3px 6px;
+  cursor: text;
+  max-width: 40vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wb-title:hover {
+  border-color: var(--c-border);
+}
+.wb-star {
+  color: var(--c-text-muted);
+}
+.wb-star-on {
+  color: #d99a00;
+}
+.wb-save {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--c-text-muted);
+  margin-left: 6px;
+}
+.wb-save-bad {
+  color: var(--c-danger);
+}
+.wb-spin {
+  animation: wb-spin 1s linear infinite;
+}
+@keyframes wb-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.wb-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  font-size: 13px;
+  border-bottom: 1px solid var(--c-border);
+}
+.wb-banner-warn {
+  background: var(--c-warning-soft);
+  color: #6b4300;
+}
+.wb-banner-error {
+  background: var(--c-danger-soft);
+  color: #8a231d;
+}
+
+.wb-canvas {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  background: #fbfcfe;
+}
+.wb-canvas .react-flow {
+  /* La app solo tiene tema claro (React Flow usa light-dark() según el sistema). */
+  color-scheme: light;
+  --xy-node-border-radius: 0;
+  --xy-selection-background-color: rgba(36, 87, 197, 0.06);
+  --xy-selection-border: 1px solid rgba(36, 87, 197, 0.6);
+  --xy-handle-background-color: var(--c-surface);
+  --xy-handle-border-color: var(--c-primary);
+  --xy-connectionline-stroke: var(--c-primary);
+  --xy-connectionline-stroke-width: 1.5;
+  font-family: var(--font);
+}
+.wb-placing .react-flow__pane {
+  cursor: crosshair;
+}
+.wb-hand .react-flow__pane {
+  cursor: grab;
+}
+.wb-hand .react-flow__pane.dragging {
+  cursor: grabbing;
+}
+
+/* Los nodos no llevan caja propia de React Flow: cada elemento se dibuja a sí mismo. */
+.wb-canvas .react-flow__node {
+  border-radius: 0;
+}
+.wb-canvas .react-flow__node.selected > .wb-shape .wb-shape-svg,
+.wb-canvas .react-flow__node.selected > .wb-sticky,
+.wb-canvas .react-flow__node.selected > .wb-textnode {
+  outline: none;
+}
+.wb-canvas .react-flow__node:focus-visible {
+  outline: 2px solid var(--c-focus);
+  outline-offset: 2px;
+}
+
+/* ---- Puntos de anclaje: visibles al pasar por encima */
+.wb-handle.react-flow__handle {
+  width: 10px;
+  height: 10px;
+  border-width: 1.5px;
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.react-flow__node:hover .wb-handle,
+.react-flow__node.selected .wb-handle,
+.react-flow__handle.connectingto,
+.react-flow__handle.connectingfrom {
+  opacity: 1;
+}
+.wb-handle.react-flow__handle:hover {
+  background: var(--c-primary);
+}
+.react-flow__handle-top.wb-handle {
+  top: -5px;
+}
+.react-flow__handle-bottom.wb-handle {
+  bottom: -5px;
+}
+.react-flow__handle-left.wb-handle {
+  left: -5px;
+}
+.react-flow__handle-right.wb-handle {
+  right: -5px;
+}
+
+/* ---- Tiradores de tamaño */
+.wb-canvas .react-flow__resize-control.wb-resize-line {
+  border-color: var(--c-primary);
+}
+.wb-canvas .react-flow__resize-control.wb-resize-handle {
+  width: 9px;
+  height: 9px;
+  background: var(--c-surface);
+  border: 1.5px solid var(--c-primary);
+  border-radius: 2px;
+}
+
+/* ---- Texto */
+.wb-text {
+  width: 100%;
+  color: var(--c-text);
+  line-height: 1.35;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: var(--font);
+}
+.wb-text-center {
+  text-align: center;
+}
+.wb-text-empty {
+  color: var(--c-text-muted);
+}
+textarea.wb-text-editing {
+  display: block;
+  border: none;
+  outline: none;
+  background: transparent;
+  resize: none;
+  padding: 0;
+  margin: 0;
+  overflow: hidden;
+  font: inherit;
+  cursor: text;
+}
+
+/* ---- Formas */
+.wb-shape {
+  position: relative;
+}
+.wb-shape-svg {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+.react-flow__node.selected .wb-shape-svg {
+  filter: drop-shadow(0 0 0.5px var(--c-primary));
+}
+.wb-shape-label {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+/* ---- Notas */
+.wb-sticky {
+  position: relative;
+  padding: 14px 14px;
+  box-shadow:
+    0 1px 1px rgba(16, 30, 60, 0.08),
+    0 4px 10px -4px rgba(16, 30, 60, 0.18);
+  overflow: hidden;
+}
+
+/* ---- Texto suelto */
+.wb-textnode {
+  position: relative;
+  padding: 4px 2px;
+}
+
+/* ---- Marcos: el interior deja pasar el ratón; se agarran por el título */
+.wb-canvas .react-flow__node-frame {
+  pointer-events: none !important;
+}
+.wb-frame {
+  position: relative;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+.wb-frame-selected {
+  border-color: var(--c-primary);
+}
+.wb-frame-title {
+  position: absolute;
+  left: 0;
+  bottom: 100%;
+  padding: 0 2px 4px;
+  max-width: 100%;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--c-text-subtle);
+  pointer-events: all;
+  cursor: grab;
+  white-space: nowrap;
+}
+.wb-frame-title .wb-text {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wb-frame-title textarea.wb-text-editing {
+  min-width: 160px;
+  white-space: nowrap;
+}
+.wb-frame .react-flow__resize-control {
+  pointer-events: all;
+}
+
+/* ---- Conectores */
+.wb-edge-label {
+  position: absolute;
+  pointer-events: all;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-sm);
+  padding: 1px 6px;
+  font-size: 12px;
+  color: var(--c-text);
+  white-space: pre;
+  cursor: default;
+}
+.wb-edge-label-selected {
+  border-color: var(--c-primary);
+}
+.wb-edge-input {
+  border: none;
+  outline: none;
+  font: inherit;
+  font-size: 12px;
+  padding: 0;
+  background: transparent;
+  min-width: 3em;
+}
+.wb-canvas .react-flow__edge.selected .react-flow__edge-path,
+.wb-canvas .react-flow__edge:focus .react-flow__edge-path {
+  stroke: var(--c-primary);
+}
+
+/* ---- Guías de alineación */
+.wb-guides {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  z-index: 10;
+}
+.wb-guide {
+  position: absolute;
+  background: #e2468a;
+}
+
+/* ---- Barras flotantes */
+.wb-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+}
+.wb-toolbar-sep {
+  width: 1px;
+  align-self: stretch;
+  margin: 2px 3px;
+  background: var(--c-border);
+}
+.wb-tb-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 4px;
+  border: none;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--c-text-subtle);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.wb-tb-btn:hover {
+  background: var(--c-surface-hover);
+  color: var(--c-text);
+}
+.wb-tb-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+  background: transparent;
+}
+.wb-tb-on,
+.wb-tb-on:hover {
+  background: var(--c-primary-soft);
+  color: var(--c-primary-text);
+}
+.wb-tb-text {
+  font-weight: 600;
+  min-width: 26px;
+}
+.wb-popover-anchor {
+  position: relative;
+}
+.wb-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  padding: 8px;
+  z-index: 5;
+}
+.wb-swatches {
+  display: grid;
+  grid-template-columns: repeat(5, 24px);
+  gap: 6px;
+}
+.wb-shape-grid {
+  grid-template-columns: repeat(4, 32px);
+  gap: 4px;
+}
+.wb-shape-grid .wb-tb-btn {
+  width: 32px;
+  height: 32px;
+}
+.wb-swatch {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(16, 30, 60, 0.12);
+  cursor: pointer;
+  padding: 0;
+}
+.wb-swatch-lg {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius);
+}
+.wb-swatch-on {
+  box-shadow:
+    0 0 0 2px var(--c-surface),
+    0 0 0 3.5px var(--c-primary);
+}
+.wb-swatch-dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1.5px solid;
+  display: inline-block;
+}
+
+/* ---- Riel de herramientas */
+.wb-rail {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+  z-index: 5;
+}
+.wb-rail-group {
+  position: relative;
+}
+.wb-rail-btn {
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--c-text-subtle);
+  cursor: pointer;
+}
+.wb-rail-btn:hover {
+  background: var(--c-surface-hover);
+  color: var(--c-text);
+}
+.wb-rail-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+  background: transparent;
+}
+.wb-rail-on,
+.wb-rail-on:hover {
+  background: var(--c-primary-soft);
+  color: var(--c-primary-text);
+}
+.wb-rail-sep {
+  width: 24px;
+  height: 1px;
+  background: var(--c-border);
+  margin: 4px 0;
+}
+.wb-flyout {
+  position: absolute;
+  left: calc(100% + 10px);
+  top: -4px;
+  display: grid;
+  grid-template-columns: repeat(4, 40px);
+  gap: 2px;
+  padding: 6px;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+}
+.wb-flyout-colors {
+  grid-template-columns: repeat(3, 28px);
+  gap: 8px;
+  padding: 10px;
+}
+.wb-flyout-item {
+  width: 40px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--c-text-subtle);
+  cursor: pointer;
+}
+.wb-flyout-item:hover {
+  background: var(--c-surface-hover);
+  color: var(--c-text);
+}
+
+/* ---- Zoom y minimapa */
+.wb-zoom {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+}
+.wb-zoom-value {
+  min-width: 52px;
+  height: 28px;
+  border: none;
+  background: transparent;
+  border-radius: var(--radius);
+  font: inherit;
+  font-size: 12px;
+  color: var(--c-text-subtle);
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+}
+.wb-zoom-value:hover {
+  background: var(--c-surface-hover);
+}
+.wb-canvas .react-flow__minimap.wb-minimap {
+  bottom: 52px;
+  right: 0;
+  margin: 12px;
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.wb-empty-hint {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  transform: translate(-50%, -50%);
+  color: var(--c-text-muted);
+  font-size: 14px;
+  pointer-events: none;
+  text-align: center;
+}
+.wb-empty-hint kbd {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  padding: 1px 5px;
+  border: 1px solid var(--c-border);
+  border-bottom-width: 2px;
+  border-radius: var(--radius-sm);
+  background: var(--c-surface);
+  color: var(--c-text-subtle);
+}

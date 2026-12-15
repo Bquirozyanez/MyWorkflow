@@ -104,3 +104,10 @@ export const GROUP_BY_LABELS: Record<GroupByField, string> = {
 /** Unidad de los reports de sprint. */
 export const REPORT_UNITS = ['points', 'count'] as const;
 export type ReportUnit = (typeof REPORT_UNITS)[number];
+
+// ---- Pizarras (Fase 4)
+/** Tipos de elemento de una pizarra. */
+export const WHITEBOARD_NODE_TYPES = ['shape', 'sticky', 'text', 'frame', 'mindmap', 'issueCard', 'gantt'] as const;
+export type WhiteboardNodeType = (typeof WHITEBOARD_NODE_TYPES)[number];
+/** Tamaño máximo del contenido serializado de una pizarra. */
+export const WHITEBOARD_MAX_BYTES = 5 * 1024 * 1024;

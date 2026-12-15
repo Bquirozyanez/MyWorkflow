@@ -1,0 +1,206 @@
+import { NodeToolbar, Position } from '@xyflow/react';
+import {
+  AlignCenterHorizontal,
+  AlignCenterVertical,
+  AlignEndHorizontal,
+  AlignEndVertical,
+  AlignHorizontalSpaceAround,
+  AlignStartHorizontal,
+  AlignStartVertical,
+  AlignVerticalSpaceAround,
+  ArrowDownToLine,
+  ArrowUpToLine,
+  Bold,
+  Copy,
+  Trash2,
+} from 'lucide-react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { SHAPE_KINDS, SHAPE_LABELS, type BoardNode, type ShapeKind } from '../model';
+import type { AlignKind } from '../ops';
+import { FONT_SIZES, SHAPE_COLOR_KEYS, SHAPE_COLORS, STICKY_COLOR_KEYS, STICKY_COLORS, type FontSize } from '../palette';
+import { ShapeIcon } from './ToolRail';
+
+interface Props {
+  selected: BoardNode[];
+  visible: boolean;
+  onData: (patch: Record<string, unknown>, onlyTypes?: string[]) => void;
+  onAlign: (k: AlignKind) => void;
+  onDistribute: (axis: 'h' | 'v') => void;
+  onOrder: (front: boolean) => void;
+  onDuplicate: () => void;
+  onDelete: () => void;
+}
+
+const FONT_LABELS: Record<FontSize, string> = { s: 'S', m: 'M', l: 'L', xl: 'XL' };
+
+/** Barra flotante sobre la selección: color, forma, tamaño de texto, alinear, orden, duplicar y borrar. */
+export function SelectionToolbar({ selected, visible, onData, onAlign, onDistribute, onOrder, onDuplicate, onDelete }: Props) {
+  const [popover, setPopover] = useState<'color' | 'shape' | null>(null);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!popover) return;
+    const close = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setPopover(null);
+    window.addEventListener('mousedown', close);
+    return () => window.removeEventListener('mousedown', close);
+  }, [popover]);
+  useEffect(() => setPopover(null), [selected.length]);
+
+  if (!selected.length) return null;
+  const types = new Set(selected.map((n) => n.type));
+  const only = (t: string) => types.size === 1 && types.has(t as BoardNode['type']);
+  const first = selected[0]!.data as Record<string, unknown>;
+  const hasText = [...types].every((t) => t === 'shape' || t === 'sticky' || t === 'text');
+  const fontSize = (first.fontSize as FontSize) ?? 'm';
+
+  let colorButton: ReactNode = null;
+  if (only('shape')) {
+    const c = SHAPE_COLORS[(first.color as keyof typeof SHAPE_COLORS) ?? 'white'] ?? SHAPE_COLORS.white;
+    colorButton = (
+      <Popover open={popover === 'color'} onToggle={() => setPopover(popover === 'color' ? null : 'color')} label="Color" swatch={c.fill} swatchBorder={c.stroke}>
+        <div className="wb-swatches">
+          {SHAPE_COLOR_KEYS.map((k) => (
+            <button
+              key={k}
+              className={`wb-swatch ${first.color === k ? 'wb-swatch-on' : ''}`}
+              style={{ background: SHAPE_COLORS[k].fill, borderColor: SHAPE_COLORS[k].stroke }}
+              title={SHAPE_COLORS[k].label}
+              aria-label={SHAPE_COLORS[k].label}
+              onClick={() => onData({ color: k }, ['shape'])}
+            />
+          ))}
+        </div>
+      </Popover>
+    );
+  } else if (only('sticky')) {
+    const c = STICKY_COLORS[(first.color as keyof typeof STICKY_COLORS) ?? 'yellow'] ?? STICKY_COLORS.yellow;
+    colorButton = (
+      <Popover open={popover === 'color'} onToggle={() => setPopover(popover === 'color' ? null : 'color')} label="Color" swatch={c.fill}>
+        <div className="wb-swatches">
+          {STICKY_COLOR_KEYS.map((k) => (
+            <button
+              key={k}
+              className={`wb-swatch ${first.color === k ? 'wb-swatch-on' : ''}`}
+              style={{ background: STICKY_COLORS[k].fill }}
+              title={STICKY_COLORS[k].label}
+              aria-label={STICKY_COLORS[k].label}
+              onClick={() => onData({ color: k }, ['sticky'])}
+            />
+          ))}
+        </div>
+      </Popover>
+    );
+  }
+
+  return (
+    <NodeToolbar nodeId={selected.map((n) => n.id)} isVisible={visible} position={Position.Top} offset={14}>
+      <div className="wb-toolbar" ref={ref} role="toolbar" aria-label="Opciones de la selección">
+        {only('shape') && (
+          <Popover
+            open={popover === 'shape'}
+            onToggle={() => setPopover(popover === 'shape' ? null : 'shape')}
+            label="Tipo de forma"
+            icon={<ShapeIcon kind={(first.shape as ShapeKind) ?? 'process'} size={18} />}
+          >
+            <div className="wb-swatches wb-shape-grid">
+              {SHAPE_KINDS.map((k) => (
+                <button
+                  key={k}
+                  className={`wb-tb-btn ${first.shape === k ? 'wb-tb-on' : ''}`}
+                  title={SHAPE_LABELS[k]}
+                  aria-label={SHAPE_LABELS[k]}
+                  onClick={() => onData({ shape: k }, ['shape'])}
+                >
+                  <ShapeIcon kind={k} size={20} />
+                </button>
+              ))}
+            </div>
+          </Popover>
+        )}
+        {colorButton}
+        {hasText && (
+          <>
+            {(colorButton || only('shape')) && <span className="wb-toolbar-sep" />}
+            {(Object.keys(FONT_SIZES) as FontSize[]).map((f) => (
+              <button
+                key={f}
+                className={`wb-tb-btn wb-tb-text ${fontSize === f ? 'wb-tb-on' : ''}`}
+                onClick={() => onData({ fontSize: f })}
+                title={`Tamaño de texto ${FONT_LABELS[f]}`}
+                aria-pressed={fontSize === f}
+              >
+                {FONT_LABELS[f]}
+              </button>
+            ))}
+            {only('text') && (
+              <button
+                className={`wb-tb-btn ${first.bold ? 'wb-tb-on' : ''}`}
+                onClick={() => onData({ bold: !first.bold }, ['text'])}
+                title="Negrita"
+                aria-pressed={!!first.bold}
+              >
+                <Bold size={15} />
+              </button>
+            )}
+          </>
+        )}
+        {selected.length >= 2 && (
+          <>
+            <span className="wb-toolbar-sep" />
+            <TbBtn label="Alinear a la izquierda" onClick={() => onAlign('left')} icon={<AlignStartVertical size={15} />} />
+            <TbBtn label="Centrar en horizontal" onClick={() => onAlign('hcenter')} icon={<AlignCenterVertical size={15} />} />
+            <TbBtn label="Alinear a la derecha" onClick={() => onAlign('right')} icon={<AlignEndVertical size={15} />} />
+            <TbBtn label="Alinear arriba" onClick={() => onAlign('top')} icon={<AlignStartHorizontal size={15} />} />
+            <TbBtn label="Centrar en vertical" onClick={() => onAlign('vcenter')} icon={<AlignCenterHorizontal size={15} />} />
+            <TbBtn label="Alinear abajo" onClick={() => onAlign('bottom')} icon={<AlignEndHorizontal size={15} />} />
+            {selected.length >= 3 && (
+              <>
+                <TbBtn label="Distribuir en horizontal" onClick={() => onDistribute('h')} icon={<AlignHorizontalSpaceAround size={15} />} />
+                <TbBtn label="Distribuir en vertical" onClick={() => onDistribute('v')} icon={<AlignVerticalSpaceAround size={15} />} />
+              </>
+            )}
+          </>
+        )}
+        <span className="wb-toolbar-sep" />
+        <TbBtn label="Traer al frente" onClick={() => onOrder(true)} icon={<ArrowUpToLine size={15} />} />
+        <TbBtn label="Enviar atrás" onClick={() => onOrder(false)} icon={<ArrowDownToLine size={15} />} />
+        <TbBtn label="Duplicar" onClick={onDuplicate} icon={<Copy size={15} />} />
+        <TbBtn label="Eliminar" onClick={onDelete} icon={<Trash2 size={15} />} />
+      </div>
+    </NodeToolbar>
+  );
+}
+
+function TbBtn({ label, onClick, icon }: { label: string; onClick: () => void; icon: ReactNode }) {
+  return (
+    <button className="wb-tb-btn" onClick={onClick} title={label} aria-label={label}>
+      {icon}
+    </button>
+  );
+}
+
+function Popover({
+  open,
+  onToggle,
+  label,
+  swatch,
+  swatchBorder,
+  icon,
+  children,
+}: {
+  open: boolean;
+  onToggle: () => void;
+  label: string;
+  swatch?: string;
+  swatchBorder?: string;
+  icon?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <div className="wb-popover-anchor">
+      <button className={`wb-tb-btn ${open ? 'wb-tb-on' : ''}`} onClick={onToggle} title={label} aria-label={label} aria-expanded={open}>
+        {icon ?? <span className="wb-swatch-dot" style={{ background: swatch, borderColor: swatchBorder ?? 'rgba(0,0,0,0.15)' }} />}
+      </button>
+      {open && <div className="wb-popover">{children}</div>}
+    </div>
+  );
+}

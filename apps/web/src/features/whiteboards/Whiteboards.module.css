@@ -1,0 +1,101 @@
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 16px;
+}
+.card {
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transition: box-shadow 0.15s, border-color 0.15s;
+}
+.card:hover {
+  box-shadow: var(--shadow);
+  border-color: var(--c-border-strong);
+}
+.thumb {
+  display: block;
+  height: 148px;
+  background-color: var(--c-surface-2);
+  background-image: radial-gradient(circle, #d5dbe5 1px, transparent 1px);
+  background-size: 14px 14px;
+  border-bottom: 1px solid var(--c-border);
+  padding: 12px;
+}
+.thumbSvg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.thumbEmpty {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--c-text-muted);
+  font-size: 13px;
+}
+.cardBody {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 8px 10px 6px;
+}
+.cardText {
+  flex: 1;
+  min-width: 0;
+}
+.cardTitle {
+  display: block;
+  font-weight: 600;
+  color: var(--c-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.star {
+  color: var(--c-text-muted);
+}
+.starOn {
+  color: #d99a00;
+}
+
+.templates {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+.template {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  text-align: left;
+  padding: 8px;
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-lg);
+  background: var(--c-surface);
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+}
+.template:hover {
+  border-color: var(--c-border-strong);
+}
+.templateOn,
+.templateOn:hover {
+  border-color: var(--c-primary);
+  box-shadow: 0 0 0 1px var(--c-primary);
+}
+.templateThumb {
+  width: 100%;
+  height: 84px;
+  margin-bottom: 6px;
+  border-radius: var(--radius);
+  background: var(--c-surface-2);
+  padding: 8px;
+}

@@ -46,6 +46,10 @@ import type {
   UpdateIssueInput,
   UpdateProjectInput,
   User,
+  CreateWhiteboardInput,
+  UpdateWhiteboardInput,
+  Whiteboard,
+  WhiteboardSummary,
 } from '@myworkflow/shared';
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { api, qs } from './client';
@@ -71,6 +75,8 @@ export const keys = {
   version: (id: number) => ['version', id] as const,
   dashboards: ['dashboards'] as const,
   dashboard: (id: number) => ['dashboards', id] as const,
+  whiteboards: ['whiteboards'] as const,
+  whiteboard: (id: number) => ['whiteboards', id] as const,
 };
 
 // ---- Consultas ---------------------------------------------------------------
@@ -518,4 +524,42 @@ export function useDeleteProject() {
       void qc.invalidateQueries();
     },
   });
+}
+
+// ---- Pizarras ------------------------------------------------------------------
+
+export const useWhiteboards = () =>
+  useQuery({ queryKey: keys.whiteboards, queryFn: () => api.get<WhiteboardSummary[]>('/whiteboards') });
+
+/** Pizarra con su lienzo. No se refresca sola: el lienzo es la fuente de verdad mientras está abierto. */
+export const useWhiteboard = (id: number) =>
+  useQuery({
+    queryKey: keys.whiteboard(id),
+    queryFn: () => api.get<Whiteboard>(`/whiteboards/${id}`),
+    retry: false,
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
+  });
+
+export function useWhiteboardMutations() {
+  const qc = useQueryClient();
+  const done = () => qc.invalidateQueries({ queryKey: keys.whiteboards, exact: true });
+  return {
+    create: useMutation({ mutationFn: (input: CreateWhiteboardInput) => api.post<Whiteboard>('/whiteboards', input), onSuccess: done }),
+    update: useMutation({
+      mutationFn: ({ id, ...input }: UpdateWhiteboardInput & { id: number }) => api.patch<WhiteboardSummary>(`/whiteboards/${id}`, input),
+      onSuccess: (wb) => {
+        qc.setQueryData<Whiteboard>(keys.whiteboard(wb.id), (old) => (old ? { ...old, ...wb, content: old.content } : old));
+        void done();
+      },
+    }),
+    duplicate: useMutation({ mutationFn: (id: number) => api.post<Whiteboard>(`/whiteboards/${id}/duplicate`), onSuccess: done }),
+    remove: useMutation({
+      mutationFn: (id: number) => api.del(`/whiteboards/${id}`),
+      onSuccess: (_d, id) => {
+        qc.removeQueries({ queryKey: keys.whiteboard(id) });
+        void done();
+      },
+    }),
+  };
 }

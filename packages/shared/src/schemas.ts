@@ -9,6 +9,7 @@ import {
   PRIORITIES,
   PROJECT_KEY_REGEX,
   STATUS_CATEGORIES,
+  WHITEBOARD_NODE_TYPES,
 } from './constants';
 
 const projectKey = z
@@ -334,3 +335,80 @@ export const importJsonSchema = z.object({
   keyMap: z.record(z.string(), projectKey).optional().default({}),
   includeFilters: z.boolean().optional().default(true),
 });
+
+// ---- Pizarras (Fase 4)
+const finite = z.number().finite();
+const elementId = z.string().min(1).max(64);
+
+/** Elemento del lienzo. `data` depende del tipo y lo interpreta la web. */
+export const whiteboardNodeSchema = z.object({
+  id: elementId,
+  type: z.enum(WHITEBOARD_NODE_TYPES),
+  position: z.object({ x: finite, y: finite }),
+  width: z.number().positive().max(50_000).optional(),
+  height: z.number().positive().max(50_000).optional(),
+  /** Marco que contiene al elemento (su posición es relativa al marco). */
+  parentId: elementId.optional(),
+  zIndex: z.number().int().optional(),
+  data: z.record(z.string(), z.unknown()).optional().default({}),
+});
+export type WhiteboardNode = z.infer<typeof whiteboardNodeSchema>;
+
+/** Conector entre dos elementos. */
+export const whiteboardEdgeSchema = z.object({
+  id: elementId,
+  source: elementId,
+  target: elementId,
+  sourceHandle: z.string().max(32).nullable().optional(),
+  targetHandle: z.string().max(32).nullable().optional(),
+  data: z.record(z.string(), z.unknown()).optional().default({}),
+});
+export type WhiteboardEdge = z.infer<typeof whiteboardEdgeSchema>;
+
+export const whiteboardContentSchema = z
+  .object({
+    version: z.literal(1),
+    nodes: z.array(whiteboardNodeSchema).max(5000),
+    edges: z.array(whiteboardEdgeSchema).max(10_000),
+    viewport: z.object({ x: finite, y: finite, zoom: z.number().min(0.01).max(20) }).optional(),
+  })
+  .superRefine((c, ctx) => {
+    const ids = new Set<string>();
+    for (const n of c.nodes) {
+      if (ids.has(n.id)) ctx.addIssue({ code: 'custom', message: `Elemento repetido: ${n.id}`, path: ['nodes'] });
+      ids.add(n.id);
+    }
+    for (const n of c.nodes) {
+      if (n.parentId && !ids.has(n.parentId)) ctx.addIssue({ code: 'custom', message: `Marco inexistente: ${n.parentId}`, path: ['nodes'] });
+    }
+    for (const e of c.edges) {
+      if (!ids.has(e.source) || !ids.has(e.target)) ctx.addIssue({ code: 'custom', message: `Conector sin extremo: ${e.id}`, path: ['edges'] });
+    }
+  });
+export type WhiteboardContent = z.infer<typeof whiteboardContentSchema>;
+export type WhiteboardContentInput = z.input<typeof whiteboardContentSchema>;
+
+export const emptyWhiteboardContent = (): WhiteboardContent => ({ version: 1, nodes: [], edges: [] });
+
+export const createWhiteboardSchema = z.object({
+  name: z.string().trim().min(1, 'El nombre es obligatorio').max(120),
+  description: z.string().max(1000).optional().default(''),
+  isFavorite: z.boolean().optional().default(false),
+  content: whiteboardContentSchema.optional(),
+});
+export type CreateWhiteboardInput = z.input<typeof createWhiteboardSchema>;
+
+export const updateWhiteboardSchema = z.object({
+  name: z.string().trim().min(1, 'El nombre es obligatorio').max(120).optional(),
+  description: z.string().max(1000).optional(),
+  isFavorite: z.boolean().optional(),
+});
+export type UpdateWhiteboardInput = z.input<typeof updateWhiteboardSchema>;
+
+/** Guardar el lienzo: `revision` es la que tenía el cliente (control de concurrencia). `force` sobrescribe. */
+export const saveWhiteboardContentSchema = z.object({
+  content: whiteboardContentSchema,
+  revision: z.number().int().min(0),
+  force: z.boolean().optional().default(false),
+});
+export type SaveWhiteboardContentInput = z.input<typeof saveWhiteboardContentSchema>;

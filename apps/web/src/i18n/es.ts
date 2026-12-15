@@ -9,6 +9,7 @@ export const t = {
     projects: 'Projects',
     filters: 'Filters',
     dashboards: 'Dashboards',
+    whiteboards: 'Pizarras',
     create: 'Crear',
   },
   projectNav: {

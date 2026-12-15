@@ -1,4 +1,6 @@
+import { lazy, Suspense, type ReactNode } from 'react';
 import { createBrowserRouter, Navigate } from 'react-router';
+import { Spinner } from '../components/Misc';
 import { BacklogPage } from '../features/backlog/BacklogPage';
 import { BoardPage } from '../features/board/BoardPage';
 import { DashboardPage } from '../features/dashboards/DashboardPage';
@@ -17,6 +19,11 @@ import { RoadmapPage } from '../features/roadmap/RoadmapPage';
 import { AppLayout } from './AppLayout';
 import { NotFound, RouteError } from './RouteStates';
 import { ProjectLayout } from './ProjectLayout';
+
+// Las pizarras (React Flow) se cargan aparte para no engordar el resto de la app.
+const WhiteboardsPage = lazy(() => import('../features/whiteboards/WhiteboardsPage').then((m) => ({ default: m.WhiteboardsPage })));
+const WhiteboardPage = lazy(() => import('../features/whiteboards/WhiteboardPage').then((m) => ({ default: m.WhiteboardPage })));
+const lazyPage = (node: ReactNode) => <Suspense fallback={<Spinner />}>{node}</Suspense>;
 
 export const router = createBrowserRouter([
   {
@@ -47,6 +54,8 @@ export const router = createBrowserRouter([
       { path: 'filters/:filterId', element: <FilterSearchPage /> },
       { path: 'dashboards', element: <DashboardsPage /> },
       { path: 'dashboards/:dashboardId', element: <DashboardPage /> },
+      { path: 'whiteboards', element: lazyPage(<WhiteboardsPage />) },
+      { path: 'whiteboards/:whiteboardId', element: lazyPage(<WhiteboardPage />) },
       { path: '*', element: <NotFound /> },
     ],
   },

@@ -1,5 +1,15 @@
-import type { GadgetType, IssueType, LinkType, Priority, ReportUnit, SprintState, StatusCategory, VersionStatus } from './constants';
-import type { GadgetConfig, SearchQuery } from './schemas';
+import type {
+  GadgetType,
+  IssueType,
+  LinkType,
+  Priority,
+  ReportUnit,
+  SprintState,
+  StatusCategory,
+  VersionStatus,
+  WhiteboardNodeType,
+} from './constants';
+import type { GadgetConfig, SearchQuery, WhiteboardContent } from './schemas';
 
 export interface User {
   id: number;
@@ -303,4 +313,33 @@ export interface JsonImportResult {
   projects: { key: string; name: string; issues: number }[];
   filters: number;
   dashboards: number;
+}
+
+// ---- Pizarras (Fase 4)
+
+/** Rectángulo de la miniatura de una pizarra (coordenadas del lienzo). */
+export interface WhiteboardPreviewItem {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  type: WhiteboardNodeType;
+  color?: string;
+}
+
+export interface WhiteboardSummary {
+  id: number;
+  name: string;
+  description: string;
+  isFavorite: boolean;
+  revision: number;
+  owner: User | null;
+  nodeCount: number;
+  preview: WhiteboardPreviewItem[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Whiteboard extends WhiteboardSummary {
+  content: WhiteboardContent;
 }
