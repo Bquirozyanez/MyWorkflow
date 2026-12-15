@@ -21,7 +21,7 @@
   display: block;
   height: 148px;
   background-color: var(--c-surface-2);
-  background-image: radial-gradient(circle, #d5dbe5 1px, transparent 1px);
+  background-image: radial-gradient(circle, var(--c-canvas-dot) 1px, transparent 1px);
   background-size: 14px 14px;
   border-bottom: 1px solid var(--c-border);
   padding: 12px;
@@ -61,7 +61,7 @@
   color: var(--c-text-muted);
 }
 .starOn {
-  color: #d99a00;
+  color: var(--c-star);
 }
 
 .templates {

@@ -9,6 +9,7 @@ import { EmptyState, ErrorMessage, Spinner } from '../../components/Misc';
 import { Modal } from '../../components/Modal';
 import { ProjectAvatar } from '../../components/ProjectAvatar';
 import { useToast } from '../../components/Toasts';
+import { tr } from '../../i18n';
 import { suggestProjectKey } from '../../lib/format';
 import { downloadFromApi } from '../transfer/download';
 import { JsonImportModal } from '../transfer/JsonImportModal';
@@ -28,7 +29,7 @@ export function ProjectsPage() {
     archive.mutate(
       { key: p.key, archived: !p.archivedAt },
       {
-        onSuccess: () => toast.success(p.archivedAt ? `${p.name} restaurado` : `${p.name} archivado`),
+        onSuccess: () => toast.success(p.archivedAt ? tr('{name} restaurado', { name: p.name }) : tr('{name} archivado', { name: p.name })),
         onError: (e) => toast.error(e.message),
       }
     );
@@ -36,30 +37,30 @@ export function ProjectsPage() {
   return (
     <div className="page">
       <div className="page-header">
-        <h1>Projects</h1>
+        <h1>{tr('Projects')}</h1>
         <div className="spacer" />
         <label className="small" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
           <input type="checkbox" checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} />
-          Mostrar archivados
+          {tr('Mostrar archivados')}
         </label>
         <Dropdown
           align="right"
           trigger={({ toggle }) => (
             <button className="btn btn-subtle" onClick={toggle}>
-              <ArrowDownUp size={16} /> Importar / exportar
+              <ArrowDownUp size={16} /> {tr('Importar / exportar')}
             </button>
           )}
           items={[
-            { key: 'import', label: 'Importar proyectos desde JSON…', onSelect: () => setImporting(true) },
+            { key: 'import', label: tr('Importar proyectos desde JSON…'), onSelect: () => setImporting(true) },
             {
               key: 'export',
-              label: 'Exportar todo a JSON (proyectos, filtros, dashboards y whiteboards)',
+              label: tr('Exportar todo a JSON (proyectos, filtros, dashboards y whiteboards)'),
               onSelect: () => void downloadFromApi('/export/json', {}, 'myworkflow.json').catch((e: Error) => toast.error(e.message)),
             },
           ]}
         />
         <button className="btn btn-primary" onClick={() => setCreating(true)}>
-          <FolderPlus size={16} /> Crear proyecto
+          <FolderPlus size={16} /> {tr('Crear proyecto')}
         </button>
       </div>
       {importing && <JsonImportModal onClose={() => setImporting(false)} />}
@@ -70,9 +71,9 @@ export function ProjectsPage() {
       ) : error ? (
         <ErrorMessage error={error} />
       ) : !projects?.length ? (
-        <EmptyState title="Aún no hay proyectos">
+        <EmptyState title={tr('Aún no hay proyectos')}>
           <button className="btn btn-primary" onClick={() => setCreating(true)}>
-            Crear el primero
+            {tr('Crear el primero')}
           </button>
         </EmptyState>
       ) : (
@@ -80,10 +81,10 @@ export function ProjectsPage() {
           <table className="table">
             <thead>
               <tr>
-                <th>Nombre</th>
-                <th style={{ width: 110 }}>Clave</th>
-                <th style={{ width: 90 }}>Issues</th>
-                <th style={{ width: 180 }}>Responsable</th>
+                <th>{tr('Nombre')}</th>
+                <th style={{ width: 110 }}>{tr('Clave')}</th>
+                <th style={{ width: 90 }}>{tr('Issues')}</th>
+                <th style={{ width: 180 }}>{tr('Responsable')}</th>
                 <th style={{ width: 50 }} />
               </tr>
             </thead>
@@ -95,7 +96,7 @@ export function ProjectsPage() {
                       <ProjectAvatar projectKey={p.key} />
                       {p.name}
                     </Link>
-                    {p.archivedAt && <span className="chip" style={{ marginLeft: 8 }}>Archivado</span>}
+                    {p.archivedAt && <span className="chip" style={{ marginLeft: 8 }}>{tr('Archivado')}</span>}
                   </td>
                   <td className="mono">{p.key}</td>
                   <td>{p.issueCount}</td>
@@ -108,18 +109,18 @@ export function ProjectsPage() {
                     <Dropdown
                       align="right"
                       trigger={({ toggle }) => (
-                        <button className="btn btn-subtle btn-icon btn-sm" onClick={toggle} aria-label="Acciones">
+                        <button className="btn btn-subtle btn-icon btn-sm" onClick={toggle} aria-label={tr('Acciones')}>
                           <Ellipsis size={16} />
                         </button>
                       )}
                       items={[
-                        { key: 'edit', label: <><Pencil size={14} /> Configuración</>, onSelect: () => navigate(`/projects/${p.key}/settings`) },
+                        { key: 'edit', label: <><Pencil size={14} /> {tr('Configuración')}</>, onSelect: () => navigate(`/projects/${p.key}/settings`) },
                         {
                           key: 'archive',
-                          label: p.archivedAt ? <><ArchiveRestore size={14} /> Restaurar</> : <><Archive size={14} /> Archivar</>,
+                          label: p.archivedAt ? <><ArchiveRestore size={14} /> {tr('Restaurar')}</> : <><Archive size={14} /> {tr('Archivar')}</>,
                           onSelect: () => toggleArchive(p),
                         },
-                        { key: 'delete', label: <><Trash2 size={14} /> Eliminar…</>, danger: true, onSelect: () => setDeleting(p) },
+                        { key: 'delete', label: <><Trash2 size={14} /> {tr('Eliminar…')}</>, danger: true, onSelect: () => setDeleting(p) },
                       ]}
                     />
                   </td>
@@ -148,11 +149,11 @@ function CreateProjectModal({ onClose }: { onClose: () => void }) {
 
   const submit = async () => {
     setError(null);
-    if (!name.trim()) return setError('El nombre es obligatorio');
-    if (!keyValid) return setError('La clave debe empezar por letra y tener 2–10 caracteres (A-Z, 0-9)');
+    if (!name.trim()) return setError(tr('El nombre es obligatorio'));
+    if (!keyValid) return setError(tr('La clave debe empezar por letra y tener 2–10 caracteres (A-Z, 0-9)'));
     try {
       const p = await create.mutateAsync({ name: name.trim(), key: effectiveKey, description });
-      toast.success(`Proyecto ${p.name} creado`);
+      toast.success(tr('Proyecto {name} creado', { name: p.name }));
       onClose();
       navigate(`/projects/${p.key}/board`);
     } catch (e) {
@@ -162,16 +163,16 @@ function CreateProjectModal({ onClose }: { onClose: () => void }) {
 
   return (
     <Modal
-      title="Crear proyecto"
+      title={tr('Crear proyecto')}
       onClose={onClose}
       width={480}
       footer={
         <>
           <button className="btn btn-subtle" onClick={onClose}>
-            Cancelar
+            {tr('Cancelar')}
           </button>
           <button className="btn btn-primary" onClick={submit} disabled={create.isPending}>
-            Crear
+            {tr('Crear')}
           </button>
         </>
       }
@@ -183,11 +184,11 @@ function CreateProjectModal({ onClose }: { onClose: () => void }) {
         }}
       >
         <div className="field">
-          <label className="required">Nombre</label>
+          <label className="required">{tr('Nombre')}</label>
           <input className="input" value={name} onChange={(e) => setName(e.target.value)} autoFocus maxLength={80} />
         </div>
         <div className="field">
-          <label className="required">Clave</label>
+          <label className="required">{tr('Clave')}</label>
           <input
             className="input mono"
             value={effectiveKey}
@@ -198,11 +199,11 @@ function CreateProjectModal({ onClose }: { onClose: () => void }) {
             }}
           />
           <span className="field-hint">
-            Prefijo de las issues: {effectiveKey ? `${effectiveKey}-1, ${effectiveKey}-2…` : '—'}
+            {tr('Prefijo de las issues:')} {effectiveKey ? `${effectiveKey}-1, ${effectiveKey}-2…` : '—'}
           </span>
         </div>
         <div className="field">
-          <label>Descripción</label>
+          <label>{tr('Descripción')}</label>
           <textarea className="textarea" value={description} onChange={(e) => setDescription(e.target.value)} rows={3} />
         </div>
         {error && <div className="field-error">{error}</div>}

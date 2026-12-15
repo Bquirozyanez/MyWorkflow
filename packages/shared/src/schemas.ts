@@ -5,10 +5,12 @@ import {
   GADGET_TYPES,
   GROUP_BY_FIELDS,
   ISSUE_TYPES,
+  LANGUAGES,
   LINK_TYPES,
   PRIORITIES,
   PROJECT_KEY_REGEX,
   STATUS_CATEGORIES,
+  THEMES,
   WHITEBOARD_NODE_TYPES,
 } from './constants';
 
@@ -419,3 +421,12 @@ export const saveWhiteboardContentSchema = z.object({
   force: z.boolean().optional().default(false),
 });
 export type SaveWhiteboardContentInput = z.input<typeof saveWhiteboardContentSchema>;
+
+// ---- Ajustes del usuario
+export const updateUserSettingsSchema = z.object({
+  language: z.enum(LANGUAGES).optional(),
+  theme: z.enum(THEMES).optional(),
+  firstName: z.string().trim().max(60).optional(),
+  lastName: z.string().trim().max(60).optional(),
+});
+export type UpdateUserSettingsInput = z.input<typeof updateUserSettingsSchema>;

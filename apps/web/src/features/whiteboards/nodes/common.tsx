@@ -1,5 +1,6 @@
 import { Handle, NodeResizer, Position } from '@xyflow/react';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
+import { tr } from '../../../i18n';
 import { useBoard } from '../BoardContext';
 
 /** Cuatro puntos de anclaje (modo de conexión libre: cualquiera sirve de origen o destino). */
@@ -119,7 +120,7 @@ export function EditableText({ nodeId, value, onCommit, placeholder, className, 
             (e.target as HTMLTextAreaElement).blur();
           }
         }}
-        aria-label="Texto del elemento"
+        aria-label={tr('Texto del elemento')}
       />
     );
   }

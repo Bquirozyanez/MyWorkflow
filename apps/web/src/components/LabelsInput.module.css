@@ -11,7 +11,7 @@
 }
 .box:focus-within {
   border-color: var(--c-focus);
-  box-shadow: 0 0 0 2px rgba(74, 126, 232, 0.25);
+  box-shadow: 0 0 0 2px var(--c-focus-ring);
 }
 .input {
   flex: 1;

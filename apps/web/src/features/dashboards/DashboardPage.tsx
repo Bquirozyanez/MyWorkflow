@@ -21,6 +21,7 @@ import { useDashboard, useDashboardMutations } from '../../api/hooks';
 import { Dropdown } from '../../components/Dropdown';
 import { ErrorMessage, Spinner } from '../../components/Misc';
 import { useToast } from '../../components/Toasts';
+import { tr } from '../../i18n';
 import styles from './Dashboards.module.css';
 import { DashboardFormModal } from './DashboardsPage';
 import { GadgetModal } from './GadgetModal';
@@ -53,7 +54,7 @@ export function DashboardPage() {
   const byId = useMemo(() => new Map((dashboard?.gadgets ?? []).map((g) => [g.id, g])), [dashboard]);
 
   if (isLoading) return <Spinner />;
-  if (error || !dashboard) return <ErrorMessage error={error ?? new Error('Dashboard no encontrado')} />;
+  if (error || !dashboard) return <ErrorMessage error={error ?? new Error(tr('Dashboard no encontrado'))} />;
 
   const findCol = (gid: number | string) => {
     if (typeof gid === 'string' && gid.startsWith('col-')) return Number(gid.slice(4));
@@ -102,24 +103,24 @@ export function DashboardPage() {
   return (
     <div className="page" style={{ maxWidth: dashboard.columns === 3 ? 1500 : dashboard.columns === 2 ? 1200 : 760 }}>
       <div className="breadcrumbs">
-        <Link to="/dashboards">Dashboards</Link>
+        <Link to="/dashboards">{tr('Dashboards')}</Link>
       </div>
       <div className="page-header">
         <h1>{dashboard.name}</h1>
         <button
           className={`btn btn-subtle btn-icon btn-sm ${dashboard.isFavorite ? styles.starOn : styles.star}`}
           onClick={() => m.update.mutate({ id: dashboard.id, isFavorite: !dashboard.isFavorite })}
-          aria-label={dashboard.isFavorite ? 'Quitar de favoritos' : 'Marcar como favorito'}
+          aria-label={dashboard.isFavorite ? tr('Quitar de favoritos') : tr('Marcar como favorito')}
           aria-pressed={dashboard.isFavorite}
         >
           <Star size={18} fill={dashboard.isFavorite ? 'currentColor' : 'none'} />
         </button>
         <div className="spacer" />
         <button className="btn btn-subtle" onClick={() => setEditing(true)}>
-          Editar
+          {tr('Editar')}
         </button>
         <button className="btn btn-primary" onClick={() => setAdding(true)}>
-          <Plus size={16} /> Añadir widget
+          <Plus size={16} /> {tr('Añadir widget')}
         </button>
       </div>
       {dashboard.description && (
@@ -163,7 +164,7 @@ function Column({ index, ids, children }: { index: number; ids: number[]; childr
   return (
     <SortableContext id={colId(index)} items={ids} strategy={verticalListSortingStrategy}>
       <div ref={setNodeRef} className={`${styles.column} ${ids.length ? '' : styles.columnEmpty}`}>
-        {ids.length ? children : 'Arrastra widgets aquí'}
+        {ids.length ? children : tr('Arrastra widgets aquí')}
       </div>
     </SortableContext>
   );
@@ -181,7 +182,7 @@ function SortableGadget({ gadget, onConfigure }: { gadget: Gadget; onConfigure: 
       aria-label={gadgetTitle(gadget)}
     >
       <div className={styles.gadgetHeader}>
-        <button ref={setActivatorNodeRef} className={styles.grip} {...attributes} {...listeners} aria-label="Mover widget">
+        <button ref={setActivatorNodeRef} className={styles.grip} {...attributes} {...listeners} aria-label={tr('Mover widget')}>
           <GripVertical size={16} />
         </button>
         <h3 className={`${styles.gadgetTitle} truncate`} style={{ margin: 0 }} title={gadgetTitle(gadget)}>
@@ -190,20 +191,20 @@ function SortableGadget({ gadget, onConfigure }: { gadget: Gadget; onConfigure: 
         <Dropdown
           align="right"
           trigger={({ toggle }) => (
-            <button className="btn btn-subtle btn-icon btn-sm" onClick={toggle} aria-label="Opciones del widget">
+            <button className="btn btn-subtle btn-icon btn-sm" onClick={toggle} aria-label={tr('Opciones del widget')}>
               <Ellipsis size={16} />
             </button>
           )}
           items={[
-            { key: 'config', label: 'Configurar', onSelect: onConfigure },
+            { key: 'config', label: tr('Configurar'), onSelect: onConfigure },
             {
               key: 'remove',
-              label: 'Quitar del dashboard',
+              label: tr('Quitar del dashboard'),
               danger: true,
               onSelect: async () => {
                 try {
                   await m.removeGadget.mutateAsync(gadget.id);
-                  toast.success('Widget quitado');
+                  toast.success(tr('Widget quitado'));
                 } catch (e) {
                   toast.error((e as Error).message);
                 }

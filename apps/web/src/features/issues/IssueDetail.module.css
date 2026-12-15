@@ -235,18 +235,18 @@
   color: var(--cat-todo-fg);
 }
 .status_in_progress {
-  background: var(--c-primary);
+  background: var(--c-primary-solid);
   color: #fff;
 }
 .status_in_progress:hover {
-  background: var(--c-primary-hover);
+  background: var(--c-primary-solid-hover);
 }
 .status_done {
   background: var(--c-success);
   color: #fff;
 }
 .status_done:hover {
-  background: #176039;
+  background: var(--c-success-hover);
 }
 .detailsBox {
   border: 1px solid var(--c-border);

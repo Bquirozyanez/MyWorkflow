@@ -2,6 +2,7 @@ import type { Issue } from '@myworkflow/shared';
 import { CalendarClock, SquareSplitVertical } from 'lucide-react';
 import { Avatar } from '../../components/Avatar';
 import { IssueTypeIcon, PriorityIcon } from '../../components/icons';
+import { tr } from '../../i18n';
 import { daysUntil, formatDateOnly } from '../../lib/format';
 import styles from './Board.module.css';
 
@@ -14,12 +15,12 @@ export function BoardCard({ issue, dragging, selected }: { issue: Issue; draggin
       {(issue.parent || issue.labels.length > 0) && (
         <div className={styles.cardTags}>
           {issue.parent && issue.type !== 'subtask' && (
-            <span className={styles.epicTag} title={`Épica ${issue.parent.key}`}>
+            <span className={styles.epicTag} title={tr('Épica {key}', { key: issue.parent.key })}>
               {issue.parent.title}
             </span>
           )}
           {issue.parent && issue.type === 'subtask' && (
-            <span className="chip" title="Issue padre">
+            <span className="chip" title={tr('Issue padre')}>
               {issue.parent.key}
             </span>
           )}
@@ -40,12 +41,12 @@ export function BoardCard({ issue, dragging, selected }: { issue: Issue; draggin
         <IssueTypeIcon type={issue.type} />
         <span className={`issue-key ${done ? styles.keyDone : ''}`}>{issue.key}</span>
         {issue.subtaskCount > 0 && (
-          <span className={styles.subtasks} title="Subtareas hechas">
+          <span className={styles.subtasks} title={tr('Subtareas hechas')}>
             <SquareSplitVertical size={13} /> {issue.subtaskDoneCount}/{issue.subtaskCount}
           </span>
         )}
         <div className="spacer" />
-        {issue.storyPoints != null && <span className="badge" title="Story points">{issue.storyPoints}</span>}
+        {issue.storyPoints != null && <span className="badge" title={tr('Story points')}>{issue.storyPoints}</span>}
         <PriorityIcon priority={issue.priority} />
         <Avatar user={issue.assignee} size={22} />
       </div>

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useDeleteProject } from '../../api/hooks';
 import { Modal } from '../../components/Modal';
 import { useToast } from '../../components/Toasts';
+import { tr } from '../../i18n';
 import { downloadFromApi } from '../transfer/download';
 
 /** Confirmación para eliminar un proyecto: hay que escribir su clave. */
@@ -17,7 +18,7 @@ export function DeleteProjectDialog({ project, onClose, onDeleted }: { project: 
     setError(null);
     try {
       await del.mutateAsync({ key: project.key, confirm: typed });
-      toast.success(`«${project.name}» eliminado`);
+      toast.success(tr('«{name}» eliminado', { name: project.name }));
       onDeleted?.();
       onClose();
     } catch (e) {
@@ -27,26 +28,27 @@ export function DeleteProjectDialog({ project, onClose, onDeleted }: { project: 
 
   return (
     <Modal
-      title={`Eliminar el proyecto ${project.name}`}
+      title={tr('Eliminar el proyecto {name}', { name: project.name })}
       onClose={onClose}
       width={480}
       footer={
         <>
           <button className="btn btn-subtle" onClick={onClose}>
-            Cancelar
+            {tr('Cancelar')}
           </button>
           <button className="btn btn-danger" onClick={submit} disabled={!matches || del.isPending}>
-            Eliminar definitivamente
+            {tr('Eliminar definitivamente')}
           </button>
         </>
       }
     >
       <p style={{ marginTop: 0 }}>
-        Se borrarán <strong>todas sus issues</strong> ({project.issueCount}), comentarios, historial, sprints, versiones y la configuración del
-        board. <strong>No se puede deshacer.</strong>
+        {tr('Se borrarán')} <strong>{tr('todas sus issues')}</strong>{' '}
+        {tr('({n}), comentarios, historial, sprints, versiones y la configuración del board.', { n: project.issueCount })}{' '}
+        <strong>{tr('No se puede deshacer.')}</strong>
       </p>
       <p>
-        Si solo quieres quitarlo de en medio, mejor <em>archívalo</em>. Si quieres conservar una copia,{' '}
+        {tr('Si solo quieres quitarlo de en medio, mejor')} <em>{tr('archívalo')}</em>. {tr('Si quieres conservar una copia,')}{' '}
         <button
           type="button"
           className="btn btn-subtle btn-sm"
@@ -55,13 +57,13 @@ export function DeleteProjectDialog({ project, onClose, onDeleted }: { project: 
             void downloadFromApi(`/export/json?project=${project.key}`, {}, `${project.key}.json`).catch((e: Error) => toast.error(e.message))
           }
         >
-          expórtalo a JSON
+          {tr('expórtalo a JSON')}
         </button>{' '}
-        antes.
+        {tr('antes.')}
       </p>
       <div className="field">
         <label>
-          Escribe <span className="mono">{project.key}</span> para confirmar
+          {tr('Escribe')} <span className="mono">{project.key}</span> {tr('para confirmar')}
         </label>
         <input
           className="input"
@@ -69,7 +71,7 @@ export function DeleteProjectDialog({ project, onClose, onDeleted }: { project: 
           onChange={(e) => setTyped(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && matches && void submit()}
           autoFocus
-          aria-label="Clave del proyecto"
+          aria-label={tr('Clave del proyecto')}
         />
       </div>
       {error && <div className="field-error">{error}</div>}

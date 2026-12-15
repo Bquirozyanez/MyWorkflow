@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useSearchParams } from 'react-router';
+import { tr } from '../../i18n';
 import { IssueDetail } from './IssueDetail';
 import styles from './IssueDrawer.module.css';
 
@@ -31,7 +32,7 @@ export function IssueDrawer() {
 
   if (!key) return null;
   return (
-    <aside className={styles.drawer} aria-label={`Issue ${key}`}>
+    <aside className={styles.drawer} aria-label={tr('Issue {key}', { key })}>
       <IssueDetail issueKey={key} mode="drawer" onClose={close} />
     </aside>
   );

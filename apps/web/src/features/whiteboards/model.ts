@@ -1,11 +1,13 @@
 import type { WhiteboardContent, WhiteboardEdge, WhiteboardNode, WhiteboardNodeType } from '@myworkflow/shared';
 import type { Edge, Node, Viewport } from '@xyflow/react';
+import { tr } from '../../i18n';
 import type { FontSize, ShapeColor, StickyColor } from './palette';
 
 // ---- Datos de cada tipo de elemento (se guardan tal cual en `data`)
 
 export const SHAPE_KINDS = ['process', 'rounded', 'decision', 'terminal', 'io', 'database', 'document', 'circle'] as const;
 export type ShapeKind = (typeof SHAPE_KINDS)[number];
+/** En español: se traducen al pintarlas con `tr()`. */
 export const SHAPE_LABELS: Record<ShapeKind, string> = {
   process: 'Proceso',
   rounded: 'Proceso redondeado',
@@ -79,9 +81,9 @@ export function defaultData(type: WhiteboardNodeType, extra: Record<string, unkn
     case 'sticky':
       return { text: '', color: 'yellow', fontSize: 'm', ...extra } satisfies StickyData;
     case 'text':
-      return { text: 'Texto', fontSize: 'm', ...extra } satisfies TextData;
+      return { text: tr('Texto'), fontSize: 'm', ...extra } satisfies TextData;
     case 'frame':
-      return { title: 'Marco', ...extra } satisfies FrameData;
+      return { title: tr('Marco'), ...extra } satisfies FrameData;
     default:
       return { ...extra };
   }

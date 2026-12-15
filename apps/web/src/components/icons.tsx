@@ -20,6 +20,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import type { CSSProperties } from 'react';
+import { tr } from '../i18n';
 
 const TYPE_ICON: Record<IssueType, { icon: LucideIcon; color: string }> = {
   epic: { icon: Zap, color: 'var(--type-epic)' },
@@ -44,7 +45,7 @@ export function IssueTypeIcon({ type, size = 16 }: { type: IssueType; size?: num
     flexShrink: 0,
   };
   return (
-    <span style={style} title={ISSUE_TYPE_LABELS[type]} aria-label={ISSUE_TYPE_LABELS[type]}>
+    <span style={style} title={tr(ISSUE_TYPE_LABELS[type])} aria-label={tr(ISSUE_TYPE_LABELS[type])}>
       <Icon size={size - 5} strokeWidth={2.8} />
     </span>
   );
@@ -65,10 +66,10 @@ export function PriorityIcon({ priority, size = 16 }: { priority: Priority; size
       size={size}
       color={color}
       strokeWidth={2.6}
-      aria-label={`Prioridad ${PRIORITY_LABELS[priority]}`}
+      aria-label={tr('Prioridad {priority}', { priority: tr(PRIORITY_LABELS[priority]) })}
       style={{ flexShrink: 0 }}
     >
-      <title>{`Prioridad: ${PRIORITY_LABELS[priority]}`}</title>
+      <title>{tr('Prioridad: {priority}', { priority: tr(PRIORITY_LABELS[priority]) })}</title>
     </Icon>
   );
 }

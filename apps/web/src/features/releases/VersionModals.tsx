@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useVersionMutations, useVersions } from '../../api/hooks';
 import { Modal } from '../../components/Modal';
 import { useToast } from '../../components/Toasts';
+import { tr } from '../../i18n';
 import { todayDateOnly } from '../../lib/format';
 
 /** Crear o editar una versión. */
@@ -17,13 +18,13 @@ export function VersionFormModal({ projectKey, version, onClose }: { projectKey:
 
   const submit = async () => {
     setError(null);
-    if (!name.trim()) return setError('El nombre es obligatorio');
-    if (startDate && releaseDate && releaseDate < startDate) return setError('La fecha de publicación no puede ser anterior a la de inicio');
+    if (!name.trim()) return setError(tr('El nombre es obligatorio'));
+    if (startDate && releaseDate && releaseDate < startDate) return setError(tr('La fecha de publicación no puede ser anterior a la de inicio'));
     const input = { name: name.trim(), description, startDate: startDate || null, releaseDate: releaseDate || null };
     try {
       if (version) await m.update.mutateAsync({ id: version.id, ...input });
       else await m.create.mutateAsync(input);
-      toast.success(version ? 'Versión actualizada' : `Versión ${input.name} creada`);
+      toast.success(version ? tr('Versión actualizada') : tr('Versión {name} creada', { name: input.name }));
       onClose();
     } catch (e) {
       setError((e as Error).message);
@@ -32,36 +33,36 @@ export function VersionFormModal({ projectKey, version, onClose }: { projectKey:
 
   return (
     <Modal
-      title={version ? 'Editar versión' : 'Crear versión'}
+      title={version ? tr('Editar versión') : tr('Crear versión')}
       onClose={onClose}
       width={500}
       footer={
         <>
           <button className="btn btn-subtle" onClick={onClose}>
-            Cancelar
+            {tr('Cancelar')}
           </button>
           <button className="btn btn-primary" onClick={submit} disabled={m.create.isPending || m.update.isPending}>
-            {version ? 'Guardar' : 'Crear'}
+            {version ? tr('Guardar') : tr('Crear')}
           </button>
         </>
       }
     >
       <div className="field">
-        <label className="required">Nombre</label>
-        <input className="input" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} placeholder="p. ej. v1.2" autoFocus />
+        <label className="required">{tr('Nombre')}</label>
+        <input className="input" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} placeholder={tr('p. ej. v1.2')} autoFocus />
       </div>
       <div className="row">
         <div className="field">
-          <label>Fecha de inicio</label>
+          <label>{tr('Fecha de inicio')}</label>
           <input className="input" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
         </div>
         <div className="field">
-          <label>Fecha de publicación</label>
+          <label>{tr('Fecha de publicación')}</label>
           <input className="input" type="date" value={releaseDate} min={startDate || undefined} onChange={(e) => setReleaseDate(e.target.value)} />
         </div>
       </div>
       <div className="field">
-        <label>Descripción</label>
+        <label>{tr('Descripción')}</label>
         <textarea className="textarea" rows={3} value={description} onChange={(e) => setDescription(e.target.value)} maxLength={2000} />
       </div>
       {error && <div className="field-error">{error}</div>}
@@ -88,7 +89,7 @@ export function ReleaseModal({ projectKey, version, onClose }: { projectKey: str
         releaseDate: releaseDate || undefined,
         moveOpenToVersionId: open && moveTo !== 'keep' ? Number(moveTo) : undefined,
       });
-      toast.success(`${version.name} publicada`);
+      toast.success(tr('{name} publicada', { name: version.name }));
       onClose();
     } catch (e) {
       setError((e as Error).message);
@@ -97,40 +98,40 @@ export function ReleaseModal({ projectKey, version, onClose }: { projectKey: str
 
   return (
     <Modal
-      title={`Publicar ${version.name}`}
+      title={tr('Publicar {name}', { name: version.name })}
       onClose={onClose}
       width={480}
       footer={
         <>
           <button className="btn btn-subtle" onClick={onClose}>
-            Cancelar
+            {tr('Cancelar')}
           </button>
           <button className="btn btn-primary" onClick={submit} disabled={m.release.isPending}>
-            Publicar
+            {tr('Publicar')}
           </button>
         </>
       }
     >
       <div className="field">
-        <label>Fecha de publicación</label>
+        <label>{tr('Fecha de publicación')}</label>
         <input className="input" type="date" value={releaseDate} onChange={(e) => setReleaseDate(e.target.value)} />
       </div>
       {open > 0 ? (
         <div className="field">
           <label>
-            {open === 1 ? 'Hay 1 issue sin terminar' : `Hay ${open} issues sin terminar`}. ¿Qué hacemos con {open === 1 ? 'ella' : 'ellas'}?
+            {open === 1 ? tr('Hay 1 issue sin terminar. ¿Qué hacemos con ella?') : tr('Hay {n} issues sin terminar. ¿Qué hacemos con ellas?', { n: open })}
           </label>
           <select className="select" value={moveTo} onChange={(e) => setMoveTo(e.target.value)}>
             {targets.map((v) => (
               <option key={v.id} value={v.id}>
-                Moverlas a {v.name}
+                {tr('Moverlas a {name}', { name: v.name })}
               </option>
             ))}
-            <option value="keep">Dejarlas en {version.name}</option>
+            <option value="keep">{tr('Dejarlas en {name}', { name: version.name })}</option>
           </select>
         </div>
       ) : (
-        <p className="muted">Todas las issues de esta versión están hechas.</p>
+        <p className="muted">{tr('Todas las issues de esta versión están hechas.')}</p>
       )}
       {error && <div className="field-error">{error}</div>}
     </Modal>

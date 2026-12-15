@@ -8,6 +8,7 @@ import { EmptyState, ErrorMessage, Spinner } from '../../components/Misc';
 import { ConfirmDialog, Modal } from '../../components/Modal';
 import { useToast } from '../../components/Toasts';
 import { formatRelative } from '../../lib/format';
+import { tr } from '../../i18n';
 import styles from './Dashboards.module.css';
 
 export function DashboardsPage() {
@@ -21,31 +22,31 @@ export function DashboardsPage() {
   return (
     <div className="page">
       <div className="page-header">
-        <h1>Dashboards</h1>
+        <h1>{tr('Dashboards')}</h1>
         <div className="spacer" />
         <button className="btn btn-primary" onClick={() => setEditing('new')}>
-          <Plus size={16} /> Crear dashboard
+          <Plus size={16} /> {tr('Crear dashboard')}
         </button>
       </div>
       <p className="muted" style={{ marginTop: 0 }}>
-        Un dashboard reúne widgets basados en tus filtros guardados. Marca con estrella los que más uses.
+        {tr('Un dashboard reúne widgets basados en tus filtros guardados. Marca con estrella los que más uses.')}
       </p>
       {isLoading ? (
         <Spinner />
       ) : error ? (
         <ErrorMessage error={error} />
       ) : !dashboards?.length ? (
-        <EmptyState icon={<LayoutDashboard size={36} />} title="Aún no tienes dashboards" />
+        <EmptyState icon={<LayoutDashboard size={36} />} title={tr('Aún no tienes dashboards')} />
       ) : (
         <div className="card">
           <table className="table">
             <thead>
               <tr>
                 <th style={{ width: 40 }} />
-                <th>Nombre</th>
-                <th>Descripción</th>
-                <th style={{ width: 90 }}>Columnas</th>
-                <th style={{ width: 140 }}>Actualizado</th>
+                <th>{tr('Nombre')}</th>
+                <th>{tr('Descripción')}</th>
+                <th style={{ width: 90 }}>{tr('Columnas')}</th>
+                <th style={{ width: 140 }}>{tr('Actualizado')}</th>
                 <th style={{ width: 48 }} />
               </tr>
             </thead>
@@ -56,7 +57,7 @@ export function DashboardsPage() {
                     <button
                       className={`btn btn-subtle btn-icon btn-sm ${d.isFavorite ? styles.starOn : styles.star}`}
                       onClick={() => m.update.mutate({ id: d.id, isFavorite: !d.isFavorite })}
-                      aria-label={d.isFavorite ? 'Quitar de favoritos' : 'Marcar como favorito'}
+                      aria-label={d.isFavorite ? tr('Quitar de favoritos') : tr('Marcar como favorito')}
                       aria-pressed={d.isFavorite}
                     >
                       <Star size={16} fill={d.isFavorite ? 'currentColor' : 'none'} />
@@ -78,14 +79,14 @@ export function DashboardsPage() {
                     <Dropdown
                       align="right"
                       trigger={({ toggle }) => (
-                        <button className="btn btn-subtle btn-icon btn-sm" onClick={toggle} aria-label={`Acciones de ${d.name}`}>
+                        <button className="btn btn-subtle btn-icon btn-sm" onClick={toggle} aria-label={tr('Acciones de {name}', { name: d.name })}>
                           <Ellipsis size={16} />
                         </button>
                       )}
                       items={[
-                        { key: 'open', label: 'Abrir', onSelect: () => navigate(`/dashboards/${d.id}`) },
-                        { key: 'edit', label: 'Editar', onSelect: () => setEditing(d) },
-                        { key: 'delete', label: 'Eliminar', danger: true, onSelect: () => setDeleting(d) },
+                        { key: 'open', label: tr('Abrir'), onSelect: () => navigate(`/dashboards/${d.id}`) },
+                        { key: 'edit', label: tr('Editar'), onSelect: () => setEditing(d) },
+                        { key: 'delete', label: tr('Eliminar'), danger: true, onSelect: () => setDeleting(d) },
                       ]}
                     />
                   </td>
@@ -104,16 +105,16 @@ export function DashboardsPage() {
       )}
       {deleting && (
         <ConfirmDialog
-          title={`Eliminar «${deleting.name}»`}
+          title={tr('Eliminar «{name}»', { name: deleting.name })}
           danger
-          confirmLabel="Eliminar"
+          confirmLabel={tr('Eliminar')}
           busy={m.remove.isPending}
-          message={<p>Se borran el dashboard y sus widgets (los filtros no se tocan). Esta acción no se puede deshacer.</p>}
+          message={<p>{tr('Se borran el dashboard y sus widgets (los filtros no se tocan). Esta acción no se puede deshacer.')}</p>}
           onCancel={() => setDeleting(null)}
           onConfirm={async () => {
             try {
               await m.remove.mutateAsync(deleting.id);
-              toast.success('Dashboard eliminado');
+              toast.success(tr('Dashboard eliminado'));
             } catch (e) {
               toast.error((e as Error).message);
             }
@@ -134,11 +135,11 @@ export function DashboardFormModal({ dashboard, onClose, onCreated }: { dashboar
   const [error, setError] = useState<string | null>(null);
   const submit = async () => {
     setError(null);
-    if (!name.trim()) return setError('El nombre es obligatorio');
+    if (!name.trim()) return setError(tr('El nombre es obligatorio'));
     try {
       if (dashboard) {
         await m.update.mutateAsync({ id: dashboard.id, name: name.trim(), description, columns });
-        toast.success('Dashboard actualizado');
+        toast.success(tr('Dashboard actualizado'));
       } else {
         const d = await m.create.mutateAsync({ name: name.trim(), description, columns });
         onCreated?.(d);
@@ -150,30 +151,30 @@ export function DashboardFormModal({ dashboard, onClose, onCreated }: { dashboar
   };
   return (
     <Modal
-      title={dashboard ? 'Editar dashboard' : 'Crear dashboard'}
+      title={dashboard ? tr('Editar dashboard') : tr('Crear dashboard')}
       onClose={onClose}
       width={480}
       footer={
         <>
           <button className="btn btn-subtle" onClick={onClose}>
-            Cancelar
+            {tr('Cancelar')}
           </button>
           <button className="btn btn-primary" onClick={submit} disabled={m.create.isPending || m.update.isPending}>
-            {dashboard ? 'Guardar' : 'Crear'}
+            {dashboard ? tr('Guardar') : tr('Crear')}
           </button>
         </>
       }
     >
       <div className="field">
-        <label className="required">Nombre</label>
+        <label className="required">{tr('Nombre')}</label>
         <input className="input" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} autoFocus />
       </div>
       <div className="field">
-        <label>Descripción</label>
+        <label>{tr('Descripción')}</label>
         <textarea className="textarea" rows={2} value={description} onChange={(e) => setDescription(e.target.value)} maxLength={500} />
       </div>
       <div className="field">
-        <label>Columnas</label>
+        <label>{tr('Columnas')}</label>
         <select className="select" value={columns} onChange={(e) => setColumns(Number(e.target.value))}>
           {[1, 2, 3].map((n) => (
             <option key={n} value={n}>
@@ -181,7 +182,7 @@ export function DashboardFormModal({ dashboard, onClose, onCreated }: { dashboar
             </option>
           ))}
         </select>
-        {dashboard && columns < dashboard.columns && <div className="field-hint">Los widgets de las columnas que sobran pasan a la última.</div>}
+        {dashboard && columns < dashboard.columns && <div className="field-hint">{tr('Los widgets de las columnas que sobran pasan a la última.')}</div>}
       </div>
       {error && <div className="field-error">{error}</div>}
     </Modal>

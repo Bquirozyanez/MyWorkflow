@@ -37,7 +37,7 @@ apps/server/test      *.test.ts (+ helpers.ts)
 apps/web/src          app/ (router, layouts, contexto "Crear") · api/ (client, hooks TanStack) · components/ (+ charts/)
                       features/{board,backlog,sprints,issues,projects,filters,home,releases,reports,roadmap,dashboards,transfer,whiteboards}
                       lib/ (format.ts, timeline.ts: escalas y ticks de Roadmap y Gantt)
-                      i18n/es.ts · lib/format.ts · styles/global.css
+                      i18n/ (index.ts: tr(); en/*.ts y es/*.ts: diccionarios) · lib/format.ts · styles/global.css
 apps/desktop          src/ (main.ts, menu.ts, windowState.ts) · scripts/build.mjs (stage + electron-builder) · scripts/make-icons.mjs · build/icon-*.png
 ```
 
@@ -85,7 +85,10 @@ apps/desktop          src/ (main.ts, menu.ts, windowState.ts) · scripts/build.m
   - electron-builder: solo idiomas es/en, ad-hoc signing en macOS (sin certificado), `.dmg` recomprimido a ULMO con `hdiutil`, NSIS en Windows. Trabaja en una carpeta temporal del sistema porque iCloud (Documentos) añade atributos que impiden firmar. Cachés de descarga en `.cache/` (con `package.json` `type: commonjs`).
   - Iconos: `npm run icons -w @myworkflow/desktop` los genera desde `apps/web/public/favicon.svg` (se versionan los PNG).
 - **`.npmrc` (`legacy-peer-deps=true`)**: sin él, npm 11 quita del lockfile los binarios `@esbuild/*` (Vite declara esbuild como peer opcional) y `tsx`/Vite fallan con "could not be found". No quitarlo.
-- **UI**: textos en español; navegación y acciones comunes en `i18n/es.ts`, etiquetas de dominio en `shared/constants.ts`. Los términos tomados del tracker (Your work, Board, Backlog, Sprint, Whiteboards…) se mantienen en inglés. Panel de issue abierto con `?selectedIssue=KEY` (hook `useSelectIssue`); página completa en `/browse/KEY`.
+- **Idioma** (menú del perfil, `app/ProfileMenu.tsx`): `default` (español con los términos del tracker en inglés: Your work, Board, Backlog, Sprint, Whiteboards…), `es` (todo en español) y `en`. Los textos se escriben en español en el código y pasan por `tr('frase', { var })` (`i18n/index.ts`); la frase es la clave. `i18n/en/*.ts` = frase → inglés (obligatorio para toda frase nueva: lo comprueba `apps/server/test/web-i18n.test.ts`); `i18n/es/*.ts` = solo las frases con un término en inglés (glosario en `es/core.ts`). `tr()` se llama al pintar, nunca al cargar un módulo (al cambiar de idioma se vuelve a montar la app: `app/settings.tsx`); las etiquetas de `shared/constants.ts` se traducen donde se muestran (`tr(ISSUE_TYPE_LABELS[t])`). Fechas con `dtf()`/helpers de `lib/format.ts` (nunca `Intl` con `'es'` fijo). El cliente envía `X-MW-Lang` y el servidor traduce sus mensajes de error. Los datos del usuario (nombres de estados, issues…) no se traducen.
+- **Tema** claro/oscuro: `data-theme` en `<html>` (`app/theme.ts`); todos los colores de la interfaz salen de variables de `styles/global.css` (bloque `[data-theme='dark']`), nunca colores fijos en los CSS. Excepción: el contenido con color propio de las pizarras (formas, notas, paleta) mantiene sus colores con tinta oscura.
+- **Ajustes del usuario**: `users.language`, `users.theme`, `first_name`, `last_name` (`GET/PATCH /api/me/settings`); se guardan en la BD (la app de escritorio cambia de puerto y de localStorage en cada arranque) y se recuerdan en `localStorage` para aplicarlos antes de pintar. Nombre y apellido recalculan `users.name`.
+- **UI**: etiquetas de dominio en `shared/constants.ts`. Panel de issue abierto con `?selectedIssue=KEY` (hook `useSelectIssue`); página completa en `/browse/KEY`.
 - Hacer commit al final de cada fase.
 
 ## Fases

@@ -12,19 +12,21 @@
  * propia issue (no en `deps`); el resto, en `deps` por id de fila.
  */
 import type { BlockLink, Issue } from '@myworkflow/shared';
+import { tr } from '../../../i18n';
 import { todayDateOnly } from '../../../lib/format';
 import { daysBetween, shiftDate } from '../../../lib/timeline';
 import { newId } from '../model';
 
+/** `label` y `short` en español: se traducen al pintar (`tr`). */
 export const GANTT_SCALES = [
-  { id: 'days', label: 'Días', dayW: 32 },
-  { id: 'weeks', label: 'Semanas', dayW: 16 },
-  { id: 'months', label: 'Meses', dayW: 5 },
-  { id: 'quarters', label: 'Trimestres', dayW: 2 },
+  { id: 'days', label: 'Días', short: 'Día', dayW: 32 },
+  { id: 'weeks', label: 'Semanas', short: 'Sem', dayW: 16 },
+  { id: 'months', label: 'Meses', short: 'Mes', dayW: 5 },
+  { id: 'quarters', label: 'Trimestres', short: 'Tri', dayW: 2 },
 ] as const;
 export type GanttScale = (typeof GANTT_SCALES)[number]['id'];
 
-/** Colores de barra: relleno suave, borde y progreso del mismo tono; el texto siempre en tinta. */
+/** Colores de barra (nombres en español, se traducen al pintar): relleno suave, borde y progreso del mismo tono; el texto siempre en tinta. */
 export const GANTT_COLORS = {
   blue: { bg: '#e3ecfd', border: '#7ea4ec', fill: '#2f6fe0' },
   teal: { bg: '#dcf3f1', border: '#6cc3bb', fill: '#18877d' },
@@ -109,11 +111,11 @@ export interface GanttData extends Record<string, unknown> {
 
 export const isGanttData = (d: unknown): d is GanttData => !!d && Array.isArray((d as GanttData).rows);
 
-export function emptyGantt(title = 'Carta Gantt'): GanttData {
+export function emptyGantt(title = tr('Carta Gantt')): GanttData {
   return { title, scale: 'weeks', rows: [], deps: [] };
 }
 
-export function newTask(name = 'Nueva tarea', start = todayDateOnly(), days = 5, extra: Partial<GanttTaskRow> = {}): GanttTaskRow {
+export function newTask(name = tr('Nueva tarea'), start = todayDateOnly(), days = 5, extra: Partial<GanttTaskRow> = {}): GanttTaskRow {
   return { id: newId('t'), kind: 'task', name, start, end: shiftDate(start, days - 1), progress: 0, color: 'blue', ...extra };
 }
 

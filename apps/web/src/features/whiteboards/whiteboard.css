@@ -37,7 +37,7 @@
   color: var(--c-text-muted);
 }
 .wb-star-on {
-  color: #d99a00;
+  color: var(--c-star);
 }
 .wb-save {
   display: inline-flex;
@@ -68,11 +68,11 @@
 }
 .wb-banner-warn {
   background: var(--c-warning-soft);
-  color: #6b4300;
+  color: var(--c-warning-text);
 }
 .wb-banner-error {
   background: var(--c-danger-soft);
-  color: #8a231d;
+  color: var(--c-danger-text);
 }
 
 .wb-body {
@@ -85,13 +85,12 @@
   flex: 1;
   min-width: 0;
   min-height: 0;
-  background: #fbfcfe;
+  background: var(--c-canvas);
 }
 .wb-canvas .react-flow {
-  /* La app solo tiene tema claro (React Flow usa light-dark() según el sistema). */
-  color-scheme: light;
+  /* React Flow usa light-dark(): sigue al color-scheme del tema (global.css). */
   --xy-node-border-radius: 0;
-  --xy-selection-background-color: rgba(36, 87, 197, 0.06);
+  --xy-selection-background-color: var(--c-selection-bg);
   --xy-selection-border: 1px solid rgba(36, 87, 197, 0.6);
   --xy-handle-background-color: var(--c-surface);
   --xy-handle-border-color: var(--c-primary);
@@ -194,6 +193,13 @@ textarea.wb-text-editing {
 }
 
 /* ---- Formas */
+/* Formas y notas tienen su propio relleno (claro): la tinta es oscura en los dos temas. */
+.wb-shape,
+.wb-sticky {
+  --c-text: #18202e;
+  --c-text-subtle: #556072;
+  --c-text-muted: #808a9b;
+}
 .wb-shape {
   position: relative;
 }
@@ -238,7 +244,7 @@ textarea.wb-text-editing {
 /* ---- Marcos: se agarran por el título o por el interior */
 .wb-frame {
   position: relative;
-  background: rgba(255, 255, 255, 0.85);
+  background: var(--c-frame-bg);
   border: 1px solid var(--c-border-strong);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);

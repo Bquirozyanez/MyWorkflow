@@ -4,7 +4,7 @@ import { useProject } from '../api/hooks';
 import { ErrorMessage, Spinner } from '../components/Misc';
 import { ProjectAvatar } from '../components/ProjectAvatar';
 import { IssueDrawer } from '../features/issues/IssueDrawer';
-import { t } from '../i18n/es';
+import { tr } from '../i18n';
 import styles from './ProjectLayout.module.css';
 
 export function ProjectLayout() {
@@ -12,15 +12,15 @@ export function ProjectLayout() {
   const { data: project, isLoading, error } = useProject(projectKey);
 
   const planning = [
-    { to: 'roadmap', label: t.projectNav.roadmap, icon: GanttChart },
-    { to: 'backlog', label: t.projectNav.backlog, icon: ListTodo },
-    { to: 'board', label: t.projectNav.board, icon: SquareKanban },
-    { to: 'reports', label: t.projectNav.reports, icon: ChartColumn },
+    { to: 'roadmap', label: tr('Roadmap'), icon: GanttChart },
+    { to: 'backlog', label: tr('Backlog'), icon: ListTodo },
+    { to: 'board', label: tr('Board'), icon: SquareKanban },
+    { to: 'reports', label: tr('Reports'), icon: ChartColumn },
   ];
   const projectItems = [
-    { to: 'issues', label: t.projectNav.issues, icon: Rows3 },
-    { to: 'releases', label: t.projectNav.releases, icon: Package },
-    { to: 'settings', label: t.projectNav.settings, icon: Settings },
+    { to: 'issues', label: tr('Issues'), icon: Rows3 },
+    { to: 'releases', label: tr('Releases'), icon: Package },
+    { to: 'settings', label: tr('Configuración'), icon: Settings },
   ];
 
   return (
@@ -45,11 +45,11 @@ export function ProjectLayout() {
             </div>
           </div>
         )}
-        <div className={styles.section}>{t.projectNav.planning}</div>
+        <div className={styles.section}>{tr('Planificación')}</div>
         {planning.map((it) => (
           <SideLink key={it.to} {...it} />
         ))}
-        <div className={styles.section}>{t.projectNav.development}</div>
+        <div className={styles.section}>{tr('Proyecto')}</div>
         {projectItems.map((it) => (
           <SideLink key={it.to} {...it} />
         ))}

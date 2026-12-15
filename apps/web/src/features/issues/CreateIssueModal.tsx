@@ -8,6 +8,7 @@ import { LabelsInput } from '../../components/LabelsInput';
 import { Modal } from '../../components/Modal';
 import { RichTextEditor } from '../../components/RichText';
 import { useToast } from '../../components/Toasts';
+import { tr } from '../../i18n';
 
 export function CreateIssueModal({ defaults, onClose }: { defaults: CreateIssueDefaults; onClose: () => void }) {
   const { data: projects = [] } = useProjects();
@@ -55,8 +56,8 @@ export function CreateIssueModal({ defaults, onClose }: { defaults: CreateIssueD
 
   const submit = async () => {
     setError(null);
-    if (!title.trim()) return setError('El resumen es obligatorio');
-    if (type === 'subtask' && !parentId) return setError('Una subtarea necesita una issue padre');
+    if (!title.trim()) return setError(tr('El resumen es obligatorio'));
+    if (type === 'subtask' && !parentId) return setError(tr('Una subtarea necesita una issue padre'));
     try {
       const issue = await create.mutateAsync({
         projectKey: effectiveProject,
@@ -76,7 +77,7 @@ export function CreateIssueModal({ defaults, onClose }: { defaults: CreateIssueD
       });
       toast.success(
         <span>
-          Creada <Link to={`/browse/${issue.key}`}>{issue.key}</Link>: {issue.title}
+          {tr('Creada')} <Link to={`/browse/${issue.key}`}>{issue.key}</Link>: {issue.title}
         </span>
       );
       if (createAnother) {
@@ -85,33 +86,33 @@ export function CreateIssueModal({ defaults, onClose }: { defaults: CreateIssueD
         setEditorKey((k) => k + 1);
       } else onClose();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'No se pudo crear la issue');
+      setError(e instanceof Error ? e.message : tr('No se pudo crear la issue'));
     }
   };
 
   return (
     <Modal
-      title="Crear issue"
+      title={tr('Crear issue')}
       onClose={onClose}
       width={640}
       footer={
         <>
           <label style={{ display: 'flex', alignItems: 'center', gap: 6, marginRight: 'auto' }} className="small">
             <input type="checkbox" checked={createAnother} onChange={(e) => setCreateAnother(e.target.checked)} />
-            Crear otra
+            {tr('Crear otra')}
           </label>
           <button className="btn btn-subtle" onClick={onClose}>
-            Cancelar
+            {tr('Cancelar')}
           </button>
           <button className="btn btn-primary" onClick={submit} disabled={create.isPending || !effectiveProject}>
-            Crear
+            {tr('Crear')}
           </button>
         </>
       }
     >
       {projects.length === 0 ? (
         <p>
-          Primero crea un proyecto en <Link to="/projects" onClick={onClose}>Projects</Link>.
+          {tr('Primero crea un proyecto en')} <Link to="/projects" onClick={onClose}>{tr('Projects')}</Link>.
         </p>
       ) : (
         <form
@@ -122,7 +123,7 @@ export function CreateIssueModal({ defaults, onClose }: { defaults: CreateIssueD
         >
           <div className="row">
             <div className="field">
-              <label className="required">Proyecto</label>
+              <label className="required">{tr('Proyecto')}</label>
               <select className="select" value={effectiveProject} onChange={(e) => { setProjectKey(e.target.value); setParentId(null); setStatusId(null); setSprintId(null); setFixVersionId(null); }}>
                 {projects.map((p) => (
                   <option key={p.key} value={p.key}>
@@ -132,13 +133,13 @@ export function CreateIssueModal({ defaults, onClose }: { defaults: CreateIssueD
               </select>
             </div>
             <div className="field">
-              <label className="required">Tipo de issue</label>
+              <label className="required">{tr('Tipo de issue')}</label>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <IssueTypeIcon type={type} size={20} />
                 <select className="select" value={type} onChange={(e) => changeType(e.target.value as IssueType)}>
                   {ISSUE_TYPES.map((t) => (
                     <option key={t} value={t}>
-                      {ISSUE_TYPE_LABELS[t]}
+                      {tr(ISSUE_TYPE_LABELS[t])}
                     </option>
                   ))}
                 </select>
@@ -147,20 +148,20 @@ export function CreateIssueModal({ defaults, onClose }: { defaults: CreateIssueD
           </div>
 
           <div className="field">
-            <label className="required">Resumen</label>
+            <label className="required">{tr('Resumen')}</label>
             <input className="input" value={title} onChange={(e) => setTitle(e.target.value)} autoFocus maxLength={255} />
           </div>
 
           <div className="field">
-            <label>Descripción</label>
+            <label>{tr('Descripción')}</label>
             <RichTextEditor key={editorKey} initialHtml="" onChange={setDescription} minHeight={100} />
           </div>
 
           {type !== 'epic' && (
             <div className="field">
-              <label className={type === 'subtask' ? 'required' : ''}>{type === 'subtask' ? 'Issue padre' : 'Épica'}</label>
+              <label className={type === 'subtask' ? 'required' : ''}>{type === 'subtask' ? tr('Issue padre') : tr('Épica')}</label>
               <select className="select" value={parentId ?? ''} onChange={(e) => setParentId(e.target.value ? Number(e.target.value) : null)}>
-                <option value="">{type === 'subtask' ? 'Elige una issue…' : 'Sin épica'}</option>
+                <option value="">{type === 'subtask' ? tr('Elige una issue…') : tr('Sin épica')}</option>
                 {parentOptions.map((i) => (
                   <option key={i.id} value={i.id}>
                     {i.key} · {i.title}
@@ -172,9 +173,9 @@ export function CreateIssueModal({ defaults, onClose }: { defaults: CreateIssueD
 
           <div className="row">
             <div className="field">
-              <label>Estado</label>
+              <label>{tr('Estado')}</label>
               <select className="select" value={statusId ?? ''} onChange={(e) => setStatusId(e.target.value ? Number(e.target.value) : null)}>
-                <option value="">Estado inicial</option>
+                <option value="">{tr('Estado inicial')}</option>
                 {config?.statuses.map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.name}
@@ -183,11 +184,11 @@ export function CreateIssueModal({ defaults, onClose }: { defaults: CreateIssueD
               </select>
             </div>
             <div className="field">
-              <label>Prioridad</label>
+              <label>{tr('Prioridad')}</label>
               <select className="select" value={priority} onChange={(e) => setPriority(e.target.value as Priority)}>
                 {PRIORITIES.map((p) => (
                   <option key={p} value={p}>
-                    {PRIORITY_LABELS[p]}
+                    {tr(PRIORITY_LABELS[p])}
                   </option>
                 ))}
               </select>
@@ -196,52 +197,52 @@ export function CreateIssueModal({ defaults, onClose }: { defaults: CreateIssueD
 
           <div className="row">
             <div className="field">
-              <label>Responsable</label>
+              <label>{tr('Responsable')}</label>
               <select className="select" value={assigneeId ?? ''} onChange={(e) => setAssigneeId(e.target.value ? Number(e.target.value) : null)}>
-                <option value="">Sin asignar</option>
+                <option value="">{tr('Sin asignar')}</option>
                 {me && <option value={me.id}>{me.name}</option>}
               </select>
               {me && assigneeId !== me.id && (
                 <button type="button" className="btn btn-subtle btn-sm" style={{ alignSelf: 'flex-start' }} onClick={() => setAssigneeId(me.id)}>
-                  Asignarme
+                  {tr('Asignarme')}
                 </button>
               )}
             </div>
             <div className="field">
-              <label>Story points</label>
+              <label>{tr('Story points')}</label>
               <input className="input" type="number" min={0} step={0.5} value={storyPoints} onChange={(e) => setStoryPoints(e.target.value)} />
             </div>
           </div>
 
           <div className="row">
             <div className="field">
-              <label>Sprint</label>
+              <label>{tr('Sprint')}</label>
               <select
                 className="select"
                 value={sprintSelectable ? (sprintId ?? '') : ''}
                 disabled={!sprintSelectable}
                 onChange={(e) => setSprintId(e.target.value ? Number(e.target.value) : null)}
               >
-                <option value="">{type === 'subtask' ? 'El de su issue padre' : type === 'epic' ? 'Las épicas no van a sprints' : 'Backlog'}</option>
+                <option value="">{type === 'subtask' ? tr('El de su issue padre') : type === 'epic' ? tr('Las épicas no van a sprints') : tr('Backlog')}</option>
                 {sprintSelectable &&
                   sprints.map((s) => (
                     <option key={s.id} value={s.id}>
                       {s.name}
-                      {s.state === 'active' ? ' (activo)' : ''}
+                      {s.state === 'active' ? ` ${tr('(activo)')}` : ''}
                     </option>
                   ))}
               </select>
             </div>
             <div className="field">
-              <label>Versión</label>
+              <label>{tr('Versión')}</label>
               <select className="select" value={fixVersionId ?? ''} onChange={(e) => setFixVersionId(e.target.value ? Number(e.target.value) : null)}>
-                <option value="">Ninguna</option>
+                <option value="">{tr('Ninguna')}</option>
                 {versions
                   .filter((v) => v.status !== 'archived')
                   .map((v) => (
                     <option key={v.id} value={v.id}>
                       {v.name}
-                      {v.status === 'released' ? ' (publicada)' : ''}
+                      {v.status === 'released' ? ` ${tr('(publicada)')}` : ''}
                     </option>
                   ))}
               </select>
@@ -249,17 +250,17 @@ export function CreateIssueModal({ defaults, onClose }: { defaults: CreateIssueD
           </div>
 
           <div className="field">
-            <label>Etiquetas</label>
+            <label>{tr('Etiquetas')}</label>
             <LabelsInput value={labels} onChange={setLabels} />
           </div>
 
           <div className="row">
             <div className="field">
-              <label>Fecha de inicio</label>
+              <label>{tr('Fecha de inicio')}</label>
               <input className="input" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
             </div>
             <div className="field">
-              <label>Fecha límite</label>
+              <label>{tr('Fecha límite')}</label>
               <input className="input" type="date" value={dueDate} min={startDate || undefined} onChange={(e) => setDueDate(e.target.value)} />
             </div>
           </div>

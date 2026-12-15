@@ -14,6 +14,7 @@ import type { DB } from '../../db/connection';
 import type { Ctx } from '../../lib/context';
 import { AppError, badRequest } from '../../lib/errors';
 import { htmlToText, textToHtml } from '../../lib/html';
+import { translateMessage } from '../../lib/i18n';
 import { createIssue, getIssueRowByKey } from '../issues/service';
 import { getProjectRowByKey } from '../projects/service';
 import { searchIssues } from '../search/service';
@@ -245,7 +246,7 @@ export function importIssuesCsv(ctx: Ctx, projectKey: string, input: ImportCsvIn
             : e instanceof AppError || e instanceof Error
               ? e.message
               : String(e);
-          result.errors.push({ row: line, message });
+          result.errors.push({ row: line, message: translateMessage(message, ctx.lang) });
         }
       }
       if (dryRun || result.errors.length) throw new Rollback();

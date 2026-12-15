@@ -103,7 +103,7 @@
   color: var(--c-text-muted);
 }
 .starOn {
-  color: #d39b00;
+  color: var(--c-star);
 }
 .typeGrid {
   display: grid;

@@ -1,11 +1,12 @@
 import type { ApiError } from '@myworkflow/shared';
+import { tr } from '../../i18n';
 
 /** Descarga la respuesta de la API como archivo (nombre tomado de Content-Disposition). */
 export async function downloadFromApi(url: string, init: RequestInit, fallbackName: string): Promise<void> {
   const res = await fetch(`/api${url}`, init);
   if (!res.ok) {
     const err = (await res.json().catch(() => null)) as ApiError | null;
-    throw new Error(err?.message ?? `Error ${res.status}`);
+    throw new Error(err?.message ?? tr('Error {status}', { status: res.status }));
   }
   const blob = await res.blob();
   const name = /filename="([^"]+)"/.exec(res.headers.get('content-disposition') ?? '')?.[1] ?? fallbackName;

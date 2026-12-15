@@ -6,6 +6,7 @@ import { Avatar } from '../../components/Avatar';
 import { Spinner } from '../../components/Misc';
 import { isEmptyHtml, RichTextEditor, RichTextView } from '../../components/RichText';
 import { useToast } from '../../components/Toasts';
+import { tr } from '../../i18n';
 import { formatDateOnly, formatDateTime, formatRelative } from '../../lib/format';
 import styles from './IssueDetail.module.css';
 
@@ -13,13 +14,13 @@ export function Activity({ issueKey }: { issueKey: string }) {
   const [tab, setTab] = useState<'comments' | 'history'>('comments');
   return (
     <section className={styles.section}>
-      <h3 className={styles.sectionTitle}>Actividad</h3>
+      <h3 className={styles.sectionTitle}>{tr('Actividad')}</h3>
       <div className={styles.tabs}>
         <button className={`btn btn-sm ${tab === 'comments' ? 'is-active' : 'btn-subtle'}`} onClick={() => setTab('comments')}>
-          Comentarios
+          {tr('Comentarios')}
         </button>
         <button className={`btn btn-sm ${tab === 'history' ? 'is-active' : 'btn-subtle'}`} onClick={() => setTab('history')}>
-          Historial
+          {tr('Historial')}
         </button>
       </div>
       {tab === 'comments' ? <Comments issueKey={issueKey} /> : <History issueKey={issueKey} />}
@@ -62,16 +63,16 @@ function Comments({ issueKey }: { issueKey: string }) {
               <RichTextEditor key={editorKey} onChange={setDraft} autoFocus minHeight={70} />
               <div className={styles.editorActions}>
                 <button className="btn btn-primary btn-sm" onClick={submit} disabled={add.isPending || isEmptyHtml(draft)}>
-                  Guardar
+                  {tr('Guardar')}
                 </button>
                 <button className="btn btn-subtle btn-sm" onClick={() => setComposing(false)}>
-                  Cancelar
+                  {tr('Cancelar')}
                 </button>
               </div>
             </>
           ) : (
             <button className={styles.fakeInput} onClick={() => setComposing(true)}>
-              Añadir un comentario…
+              {tr('Añadir un comentario…')}
             </button>
           )}
         </div>
@@ -82,10 +83,10 @@ function Comments({ issueKey }: { issueKey: string }) {
           <Avatar user={c.author} size={30} />
           <div style={{ flex: 1, minWidth: 0 }}>
             <div className={styles.commentMeta}>
-              <strong>{c.author?.name ?? 'Alguien'}</strong>
+              <strong>{c.author?.name ?? tr('Alguien')}</strong>
               <span className="muted small" title={formatDateTime(c.createdAt)}>
                 {formatRelative(c.createdAt)}
-                {c.updatedAt !== c.createdAt && ' · editado'}
+                {c.updatedAt !== c.createdAt && ` · ${tr('editado')}`}
               </span>
             </div>
             {editingId === c.id ? (
@@ -99,10 +100,10 @@ function Comments({ issueKey }: { issueKey: string }) {
                       update.mutate({ id: c.id, bodyHtml: editDraft }, { onSuccess: () => setEditingId(null), onError: (e) => toast.error(e.message) })
                     }
                   >
-                    Guardar
+                    {tr('Guardar')}
                   </button>
                   <button className="btn btn-subtle btn-sm" onClick={() => setEditingId(null)}>
-                    Cancelar
+                    {tr('Cancelar')}
                   </button>
                 </div>
               </>
@@ -117,13 +118,13 @@ function Comments({ issueKey }: { issueKey: string }) {
                       setEditingId(c.id);
                     }}
                   >
-                    Editar
+                    {tr('Editar')}
                   </button>
                   <button
                     className={styles.linkBtn}
-                    onClick={() => window.confirm('¿Eliminar este comentario?') && del.mutate(c.id)}
+                    onClick={() => window.confirm(tr('¿Eliminar este comentario?')) && del.mutate(c.id)}
                   >
-                    Eliminar
+                    {tr('Eliminar')}
                   </button>
                 </div>
               </>
@@ -131,11 +132,12 @@ function Comments({ issueKey }: { issueKey: string }) {
           </div>
         </div>
       ))}
-      {comments?.length === 0 && !composing && <p className="muted small">Todavía no hay comentarios.</p>}
+      {comments?.length === 0 && !composing && <p className="muted small">{tr('Todavía no hay comentarios.')}</p>}
     </div>
   );
 }
 
+/** Nombres de campo del historial (en español: se traducen con tr() al pintar). */
 const FIELD_LABELS: Record<string, string> = {
   status: 'Estado',
   type: 'Tipo',
@@ -154,20 +156,20 @@ const FIELD_LABELS: Record<string, string> = {
 };
 
 function displayValue(field: string, v: string | null) {
-  if (v == null || v === '') return <span className="muted">Ninguno</span>;
+  if (v == null || v === '') return <span className="muted">{tr('Ninguno')}</span>;
   if (field === 'startDate' || field === 'dueDate') return formatDateOnly(v);
   return v;
 }
 
 function HistoryLine({ e }: { e: HistoryEntry }) {
-  if (e.field === 'created') return <span>creó la issue</span>;
-  if (e.field === 'description') return <span>actualizó la <strong>Descripción</strong></span>;
+  if (e.field === 'created') return <span>{tr('creó la issue')}</span>;
+  if (e.field === 'description') return <span>{tr('actualizó la')} <strong>{tr('Descripción')}</strong></span>;
   if (e.field === 'link') {
-    return e.newValue ? <span>añadió el enlace <strong>{e.newValue}</strong></span> : <span>quitó el enlace <strong>{e.oldValue}</strong></span>;
+    return e.newValue ? <span>{tr('añadió el enlace')} <strong>{e.newValue}</strong></span> : <span>{tr('quitó el enlace')} <strong>{e.oldValue}</strong></span>;
   }
   return (
     <span>
-      cambió <strong>{FIELD_LABELS[e.field] ?? e.field}</strong>
+      {tr('cambió')} <strong>{FIELD_LABELS[e.field] ? tr(FIELD_LABELS[e.field]!) : e.field}</strong>
       <span className={styles.historyValues}>
         {displayValue(e.field, e.oldValue)} <ArrowRight size={13} /> {displayValue(e.field, e.newValue)}
       </span>
@@ -184,7 +186,7 @@ function History({ issueKey }: { issueKey: string }) {
         <div key={e.id} className={styles.historyItem}>
           <Avatar user={e.actor} size={24} />
           <div>
-            <strong>{e.actor?.name ?? 'Sistema'}</strong> <HistoryLine e={e} />
+            <strong>{e.actor?.name ?? tr('Sistema')}</strong> <HistoryLine e={e} />
             <div className="muted small" title={formatDateTime(e.createdAt)}>
               {formatRelative(e.createdAt)}
             </div>

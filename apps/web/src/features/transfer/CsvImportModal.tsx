@@ -5,8 +5,10 @@ import { useMemo, useState } from 'react';
 import { api } from '../../api/client';
 import { Modal } from '../../components/Modal';
 import { useToast } from '../../components/Toasts';
+import { tr } from '../../i18n';
 import { readTextFile } from './download';
 
+/** Etiquetas del mapeo (en español; se traducen con tr() al pintarlas). */
 const FIELD_LABELS: Record<CsvImportField, string> = {
   key: 'Clave original (para padres)',
   title: 'Resumen',
@@ -88,7 +90,7 @@ export function CsvImportModal({ projectKey, onClose }: { projectKey: string; on
     const { text: t, encoding: enc } = await readTextFile(file);
     const d = detectDelimiter(t);
     const parsed = parseCsv(t, d);
-    if (parsed.length < 2) return setError('El archivo no tiene filas de datos (la primera fila debe ser la cabecera).');
+    if (parsed.length < 2) return setError(tr('El archivo no tiene filas de datos (la primera fila debe ser la cabecera).'));
     setFileName(file.name);
     setText(t);
     setEncoding(enc);
@@ -124,7 +126,8 @@ export function CsvImportModal({ projectKey, onClose }: { projectKey: string; on
       } else {
         void qc.invalidateQueries();
         toast.success(
-          `${res.created.length} issues importadas${res.createdVersions.length ? `; versiones creadas: ${res.createdVersions.join(', ')}` : ''}`
+          tr('{n} issues importadas', { n: res.created.length }) +
+            (res.createdVersions.length ? tr('; versiones creadas: {list}', { list: res.createdVersions.join(', ') }) : '')
         );
         onClose();
       }
@@ -140,26 +143,26 @@ export function CsvImportModal({ projectKey, onClose }: { projectKey: string; on
 
   return (
     <Modal
-      title={`Importar issues a ${projectKey} desde CSV`}
+      title={tr('Importar issues a {key} desde CSV', { key: projectKey })}
       onClose={onClose}
       width={step === 'file' ? 520 : 820}
       footer={
         step === 'file' ? (
           <button className="btn btn-subtle" onClick={onClose}>
-            Cancelar
+            {tr('Cancelar')}
           </button>
         ) : (
           <>
             <button className="btn btn-subtle" onClick={() => (step === 'preview' ? setStep('map') : setStep('file'))}>
-              Atrás
+              {tr('Atrás')}
             </button>
             {step === 'map' ? (
               <button className="btn btn-primary" disabled={!hasTitle || tooMany || busy} onClick={() => send(true)}>
-                Comprobar
+                {tr('Comprobar')}
               </button>
             ) : (
               <button className="btn btn-primary" disabled={!!result?.errors.length || !result?.valid || busy} onClick={() => send(false)}>
-                Importar {result?.valid ?? 0} issues
+                {tr('Importar {n} issues', { n: result?.valid ?? 0 })}
               </button>
             )}
           </>
@@ -169,11 +172,11 @@ export function CsvImportModal({ projectKey, onClose }: { projectKey: string; on
       {step === 'file' && (
         <>
           <p style={{ marginTop: 0 }}>
-            La primera fila debe tener los nombres de las columnas. Se aceptan archivos con separador <code>;</code>, <code>,</code> o tabulador, en
-            UTF-8 o en la codificación de Excel para Windows. Puedes importar un CSV exportado desde MyWorkflow.
+            {tr('La primera fila debe tener los nombres de las columnas. Se aceptan archivos con separador')} <code>;</code>, <code>,</code>{' '}
+            {tr('o tabulador, en UTF-8 o en la codificación de Excel para Windows. Puedes importar un CSV exportado desde MyWorkflow.')}
           </p>
           <label className="btn btn-primary" style={{ cursor: 'pointer' }}>
-            <FileUp size={16} /> Elegir archivo CSV
+            <FileUp size={16} /> {tr('Elegir archivo CSV')}
             <input type="file" accept=".csv,.txt,text/csv" hidden onChange={(e) => void pickFile(e.target.files?.[0])} />
           </label>
         </>
@@ -182,31 +185,31 @@ export function CsvImportModal({ projectKey, onClose }: { projectKey: string; on
       {step === 'map' && (
         <>
           <p className="small muted" style={{ marginTop: 0 }}>
-            {fileName} · {body.length} filas · codificación {encoding} ·{' '}
+            {fileName} · {tr('{n} filas', { n: body.length })} · {tr('codificación {encoding}', { encoding })} ·{' '}
             <label>
-              separador{' '}
+              {tr('separador')}{' '}
               <select className="select select-sm" style={{ width: 'auto', display: 'inline-block' }} value={delimiter} onChange={(e) => changeDelimiter(e.target.value as CsvDelimiter)}>
-                <option value=";">punto y coma (;)</option>
-                <option value=",">coma (,)</option>
-                <option value={'\t'}>tabulador</option>
+                <option value=";">{tr('punto y coma (;)')}</option>
+                <option value=",">{tr('coma (,)')}</option>
+                <option value={'\t'}>{tr('tabulador')}</option>
               </select>
             </label>
           </p>
-          {tooMany && <div className="field-error">Como máximo se pueden importar 5000 filas de una vez.</div>}
+          {tooMany && <div className="field-error">{tr('Como máximo se pueden importar 5000 filas de una vez.')}</div>}
           <div className="card" style={{ overflow: 'auto', maxHeight: 420 }}>
             <table className="table">
               <thead>
                 <tr>
-                  <th>Columna del archivo</th>
-                  <th>Ejemplo</th>
-                  <th style={{ width: 240 }}>Campo de MyWorkflow</th>
+                  <th>{tr('Columna del archivo')}</th>
+                  <th>{tr('Ejemplo')}</th>
+                  <th style={{ width: 240 }}>{tr('Campo de MyWorkflow')}</th>
                 </tr>
               </thead>
               <tbody>
                 {headers.map((h, i) => (
                   <tr key={i}>
                     <td>
-                      <strong>{h || <span className="muted">(sin nombre)</span>}</strong>
+                      <strong>{h || <span className="muted">{tr('(sin nombre)')}</span>}</strong>
                     </td>
                     <td className="small muted">
                       <div className="truncate" style={{ maxWidth: 260 }}>
@@ -218,12 +221,12 @@ export function CsvImportModal({ projectKey, onClose }: { projectKey: string; on
                         className="select select-sm"
                         value={mapping[i] ?? ''}
                         onChange={(e) => setMapping((m) => m.map((x, j) => (j === i ? (e.target.value as CsvImportField | '') : x === e.target.value ? '' : x)))}
-                        aria-label={`Campo para la columna ${h}`}
+                        aria-label={tr('Campo para la columna {name}', { name: h })}
                       >
-                        <option value="">No importar</option>
+                        <option value="">{tr('No importar')}</option>
                         {CSV_IMPORT_FIELDS.map((f) => (
                           <option key={f} value={f}>
-                            {FIELD_LABELS[f]}
+                            {tr(FIELD_LABELS[f])}
                           </option>
                         ))}
                       </select>
@@ -233,11 +236,11 @@ export function CsvImportModal({ projectKey, onClose }: { projectKey: string; on
               </tbody>
             </table>
           </div>
-          {!hasTitle && <div className="field-error">Asigna alguna columna al campo «Resumen» (obligatorio).</div>}
+          {!hasTitle && <div className="field-error">{tr('Asigna alguna columna al campo «Resumen» (obligatorio).')}</div>}
           <p className="small muted">
-            Valores aceptados: tipo (Historia, Tarea, Bug, Épica, Subtarea o en inglés), estado por nombre (si se omite, el inicial), prioridad, fechas
-            AAAA-MM-DD o DD/MM/AAAA, etiquetas separadas por espacios o comas. El sprint debe existir (abierto); las versiones que no existan se
-            crean.
+            {tr(
+              'Valores aceptados: tipo (Historia, Tarea, Bug, Épica, Subtarea o en inglés), estado por nombre (si se omite, el inicial), prioridad, fechas AAAA-MM-DD o DD/MM/AAAA, etiquetas separadas por espacios o comas. El sprint debe existir (abierto); las versiones que no existan se crean.'
+            )}
           </p>
         </>
       )}
@@ -246,13 +249,16 @@ export function CsvImportModal({ projectKey, onClose }: { projectKey: string; on
         <>
           {result.errors.length ? (
             <div className="field-error" style={{ marginBottom: 12 }}>
-              Hay {result.errors.length} {result.errors.length === 1 ? 'fila con errores' : 'filas con errores'}. Corrige el archivo o el mapeo: no se
-              importa nada hasta que todas las filas sean válidas.
+              {result.errors.length === 1
+                ? tr('Hay 1 fila con errores. Corrige el archivo o el mapeo: no se importa nada hasta que todas las filas sean válidas.')
+                : tr('Hay {n} filas con errores. Corrige el archivo o el mapeo: no se importa nada hasta que todas las filas sean válidas.', {
+                    n: result.errors.length,
+                  })}
             </div>
           ) : (
             <p style={{ marginTop: 0 }}>
-              Todo correcto: se crearán <strong>{result.valid}</strong> issues en {projectKey}
-              {result.createdVersions.length ? ` y las versiones ${result.createdVersions.join(', ')}` : ''}.
+              {tr('Todo correcto: se crearán')} <strong>{result.valid}</strong> {tr('issues en {key}', { key: projectKey })}
+              {result.createdVersions.length ? ` ${tr('y las versiones {list}', { list: result.createdVersions.join(', ') })}` : ''}.
             </p>
           )}
           {result.errors.length > 0 && (
@@ -260,8 +266,8 @@ export function CsvImportModal({ projectKey, onClose }: { projectKey: string; on
               <table className="table">
                 <thead>
                   <tr>
-                    <th style={{ width: 70 }}>Fila</th>
-                    <th>Error</th>
+                    <th style={{ width: 70 }}>{tr('Fila')}</th>
+                    <th>{tr('Error')}</th>
                   </tr>
                 </thead>
                 <tbody>

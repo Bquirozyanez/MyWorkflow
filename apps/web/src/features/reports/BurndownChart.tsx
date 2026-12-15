@@ -1,11 +1,12 @@
 import type { BurndownReport } from '@myworkflow/shared';
 import { useMemo } from 'react';
 import { fmtNum, Legend, TimeChart, type TimeSeries } from '../../components/charts/Charts';
-import { parseDateOnly } from '../../lib/format';
+import { parseDateOnly, dtf } from '../../lib/format';
+import { tr } from '../../i18n';
 
 const DAY = 86_400_000;
-const dayFmt = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'short' });
-const pointFmt = new Intl.DateTimeFormat('es', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const dayFmt = dtf({ day: 'numeric', month: 'short' });
+const pointFmt = dtf({ weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
 /** Burndown en días naturales: escalones de lo pendiente y del alcance, línea ideal y fines de semana sombreados. */
 export function BurndownChart({ report, height = 280, compact }: { report: BurndownReport; height?: number; compact?: boolean }) {
@@ -29,11 +30,11 @@ export function BurndownChart({ report, height = 280, compact }: { report: Burnd
     const snapXs = [...new Set([...pts.map((p) => p.x), ...days.map((d) => d + DAY / 2).filter((d) => d > start && d <= last)])];
 
     const s: TimeSeries[] = [
-      { id: 'remaining', label: 'Pendiente', color: 'var(--series-1)', step: true, points: pts.map((p) => ({ x: p.x, y: p.remaining })) },
-      { id: 'scope', label: 'Alcance', color: 'var(--series-2)', step: true, points: pts.map((p) => ({ x: p.x, y: p.scope })) },
+      { id: 'remaining', label: tr('Pendiente'), color: 'var(--series-1)', step: true, points: pts.map((p) => ({ x: p.x, y: p.remaining })) },
+      { id: 'scope', label: tr('Alcance'), color: 'var(--series-2)', step: true, points: pts.map((p) => ({ x: p.x, y: p.scope })) },
       {
         id: 'ideal',
-        label: 'Ideal',
+        label: tr('Ideal'),
         color: 'var(--c-text-muted)',
         dashed: true,
         points: [
@@ -55,11 +56,11 @@ export function BurndownChart({ report, height = 280, compact }: { report: Burnd
         height={height}
         xTicks={data.xTicks}
         bands={data.bands}
-        marker={data.now ? { x: data.now, label: 'Hoy' } : undefined}
+        marker={data.now ? { x: data.now, label: tr('Hoy') } : undefined}
         snapXs={data.snapXs}
         formatX={(x) => pointFmt.format(x)}
         formatY={fmtNum}
-        ariaLabel={`Burndown de ${report.sprint.name} en ${report.unit === 'points' ? 'story points' : 'número de issues'}`}
+        ariaLabel={tr(report.unit === 'points' ? 'Burndown de {sprint} en story points' : 'Burndown de {sprint} en número de issues', { sprint: report.sprint.name })}
       />
     </div>
   );

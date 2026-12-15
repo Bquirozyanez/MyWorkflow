@@ -17,13 +17,40 @@
   --c-primary-hover: #1c469f;
   --c-primary-soft: #e7eefc;
   --c-primary-text: #1c469f;
+  /* Fondo de botones y marcas sólidas (texto blanco encima). */
+  --c-primary-solid: #2457c5;
+  --c-primary-solid-hover: #1c469f;
+  --c-primary-border: #b9cdf5;
   --c-focus: #4a7ee8;
+  --c-focus-ring: rgba(74, 126, 232, 0.25);
+  --c-border-hover: #9aa6b8;
+  --c-selection-bg: rgba(36, 87, 197, 0.06);
+  --c-overlay: rgba(15, 24, 42, 0.45);
+  --c-code-bg: #1f2633;
+  --c-code-text: #e6ebf3;
+  /* Épicas y sprints (morado) y líneas de dependencias. */
+  --c-epic-soft: #ece6fa;
+  --c-epic-text: #5b3fa8;
+  --c-epic-line: #a991e2;
+  --c-line: #c3cad6;
+  --c-line-strong: #5d6878;
+  --c-star: #d99a00;
+  /* Lienzo de las pizarras. */
+  --c-canvas: #fbfcfe;
+  --c-canvas-dot: #cdd4df;
+  --c-connector: #4a5568;
+  --c-minimap-mask: rgba(240, 243, 248, 0.7);
+  --c-frame-bg: rgba(255, 255, 255, 0.85);
 
   --c-danger: #c93a32;
   --c-danger-soft: #fdeceb;
+  --c-danger-hover: #a92f28;
+  --c-danger-text: #8a231d;
   --c-warning: #b76e00;
   --c-warning-soft: #fff4e0;
+  --c-warning-text: #6b4300;
   --c-success: #1f7a48;
+  --c-success-hover: #176039;
 
   --cat-todo-bg: #e8ecf2;
   --cat-todo-fg: #3d4859;
@@ -31,6 +58,9 @@
   --cat-progress-fg: #1c469f;
   --cat-done-bg: #daf1e3;
   --cat-done-fg: #1b6a3e;
+  --cat-todo-border: #b5bdc9;
+  --cat-progress-border: #8fb1ec;
+  --cat-done-border: #8cc79a;
 
   --type-epic: #7b4fcb;
   --type-story: #2b9a59;
@@ -52,6 +82,87 @@
 
   --topnav-h: 52px;
   --sidebar-w: 232px;
+  color-scheme: light;
+}
+
+/*
+ * Tema oscuro: mismos azules sobrios sobre superficies gris azulado. El texto de los botones sigue
+ * siendo blanco (contraste AA con --c-primary-solid) y los enlaces usan un azul más claro.
+ */
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --c-bg: #0f141b;
+  --c-surface: #171d26;
+  --c-surface-2: #1d2430;
+  --c-surface-hover: #252e3c;
+  --c-border: #2b3443;
+  --c-border-strong: #3c4758;
+  --c-border-hover: #56627a;
+  --c-text: #e3e8f0;
+  --c-text-subtle: #a7b1c1;
+  --c-text-muted: #7e899b;
+
+  --c-primary: #5b8cf0;
+  --c-primary-hover: #7aa2f5;
+  --c-primary-soft: #1c2b47;
+  --c-primary-text: #9dbcff;
+  --c-primary-solid: #3767cf;
+  --c-primary-solid-hover: #4a78dc;
+  --c-primary-border: #34508a;
+  --c-focus: #6d9cf6;
+  --c-focus-ring: rgba(109, 156, 246, 0.3);
+  --c-selection-bg: rgba(91, 140, 240, 0.12);
+  --c-overlay: rgba(3, 6, 12, 0.6);
+  --c-code-bg: #0b0f15;
+  --c-code-text: #e3e8f0;
+
+  --c-danger: #ec6b64;
+  --c-danger-soft: #3b2023;
+  --c-danger-hover: #c94a43;
+  --c-danger-text: #f3a29d;
+  --c-warning: #e3a23e;
+  --c-warning-soft: #3a2d15;
+  --c-warning-text: #f0c47c;
+  --c-success: #4dbb7c;
+  --c-success-hover: #3a9a63;
+
+  --cat-todo-bg: #2a3241;
+  --cat-todo-fg: #c4ccd9;
+  --cat-progress-bg: #1f3359;
+  --cat-progress-fg: #a6c3ff;
+  --cat-done-bg: #173a2a;
+  --cat-done-fg: #86d9a8;
+  --cat-todo-border: #4a5568;
+  --cat-progress-border: #3d64ad;
+  --cat-done-border: #2f7a52;
+
+  --type-epic: #9b78e8;
+  --type-story: #46b877;
+  --type-task: #4f8ff0;
+  --type-bug: #ec6b64;
+  --type-subtask: #4fb3da;
+
+  --series-1: #4f96ec;
+  --series-2: #e8763a;
+  --chart-grid: #262f3c;
+
+  --c-epic-soft: #2c2347;
+  --c-epic-text: #c3aef5;
+  --c-epic-line: #8a6fd6;
+  --c-line: #4a5568;
+  --c-line-strong: #a3adbd;
+  --c-star: #e8b330;
+
+  --c-canvas: #121820;
+  --c-canvas-dot: #2c3645;
+  --c-connector: #9aa5b6;
+  --c-minimap-mask: rgba(10, 14, 20, 0.6);
+  --c-frame-bg: rgba(29, 36, 48, 0.85);
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow: 0 2px 6px rgba(0, 0, 0, 0.45), 0 0 1px rgba(0, 0, 0, 0.6);
+  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.55), 0 0 1px rgba(0, 0, 0, 0.7);
 }
 
 *,
@@ -142,11 +253,11 @@ code {
   cursor: not-allowed;
 }
 .btn-primary {
-  background: var(--c-primary);
+  background: var(--c-primary-solid);
   color: #fff;
 }
 .btn-primary:hover {
-  background: var(--c-primary-hover);
+  background: var(--c-primary-solid-hover);
 }
 .btn-subtle {
   background: transparent;
@@ -159,7 +270,7 @@ code {
   color: #fff;
 }
 .btn-danger:hover {
-  background: #a92f28;
+  background: var(--c-danger-hover);
 }
 .btn-sm {
   height: 28px;
@@ -176,7 +287,7 @@ code {
 .btn.is-active {
   background: var(--c-primary-soft);
   color: var(--c-primary-text);
-  border-color: #b9cdf5;
+  border-color: var(--c-primary-border);
 }
 
 /* ---- Formularios ---- */
@@ -202,14 +313,14 @@ code {
 .input:hover,
 .select:hover,
 .textarea:hover {
-  border-color: #9aa6b8;
+  border-color: var(--c-border-hover);
 }
 .input:focus,
 .select:focus,
 .textarea:focus {
   outline: none;
   border-color: var(--c-focus);
-  box-shadow: 0 0 0 2px rgba(74, 126, 232, 0.25);
+  box-shadow: 0 0 0 2px var(--c-focus-ring);
 }
 .input-sm,
 .select-sm {
@@ -406,8 +517,8 @@ code {
   color: var(--c-text-subtle);
 }
 .rich pre {
-  background: #1f2633;
-  color: #e6ebf3;
+  background: var(--c-code-bg);
+  color: var(--c-code-text);
   padding: 10px 12px;
   border-radius: var(--radius);
   overflow-x: auto;

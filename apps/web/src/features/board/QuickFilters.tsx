@@ -3,6 +3,7 @@ import { ChevronDown, Search, X } from 'lucide-react';
 import { useMemo } from 'react';
 import { Dropdown } from '../../components/Dropdown';
 import { IssueTypeIcon } from '../../components/icons';
+import { tr } from '../../i18n';
 import styles from './Board.module.css';
 
 export interface BoardFilters {
@@ -33,7 +34,7 @@ export function QuickFilters({
   value,
   onChange,
   epics = [],
-  placeholder = 'Buscar en el board',
+  placeholder = tr('Buscar en el board'),
 }: {
   issues: Issue[];
   value: BoardFilters;
@@ -58,20 +59,20 @@ export function QuickFilters({
         />
       </div>
       <button className={`btn btn-sm ${value.onlyMine ? 'is-active' : 'btn-subtle'}`} onClick={() => onChange({ ...value, onlyMine: !value.onlyMine })}>
-        Solo mis issues
+        {tr('Solo mis issues')}
       </button>
       <Dropdown
         keepOpen
         trigger={({ toggle: t }) => (
           <button className={`btn btn-sm ${value.types.length ? 'is-active' : 'btn-subtle'}`} onClick={t}>
-            Tipo{value.types.length ? ` (${value.types.length})` : ''} <ChevronDown size={14} />
+            {tr('Tipo')}{value.types.length ? ` (${value.types.length})` : ''} <ChevronDown size={14} />
           </button>
         )}
         items={types.map((t) => ({
           key: t,
           label: (
             <>
-              <input type="checkbox" readOnly checked={value.types.includes(t)} /> <IssueTypeIcon type={t} /> {ISSUE_TYPE_LABELS[t]}
+              <input type="checkbox" readOnly checked={value.types.includes(t)} /> <IssueTypeIcon type={t} /> {tr(ISSUE_TYPE_LABELS[t])}
             </>
           ),
           onSelect: () => onChange({ ...value, types: toggle(value.types, t) }),
@@ -81,7 +82,7 @@ export function QuickFilters({
         keepOpen
         trigger={({ toggle: t }) => (
           <button className={`btn btn-sm ${value.labels.length ? 'is-active' : 'btn-subtle'}`} onClick={t}>
-            Etiqueta{value.labels.length ? ` (${value.labels.length})` : ''} <ChevronDown size={14} />
+            {tr('Etiqueta')}{value.labels.length ? ` (${value.labels.length})` : ''} <ChevronDown size={14} />
           </button>
         )}
         items={
@@ -95,7 +96,7 @@ export function QuickFilters({
                 ),
                 onSelect: () => onChange({ ...value, labels: toggle(value.labels, l) }),
               }))
-            : [{ key: 'none', label: 'No hay etiquetas', disabled: true, onSelect: () => {} }]
+            : [{ key: 'none', label: tr('No hay etiquetas'), disabled: true, onSelect: () => {} }]
         }
       />
       {epics.length > 0 && (
@@ -103,7 +104,7 @@ export function QuickFilters({
           keepOpen
           trigger={({ toggle: t }) => (
             <button className={`btn btn-sm ${value.epicIds.length ? 'is-active' : 'btn-subtle'}`} onClick={t}>
-              Épica{value.epicIds.length ? ` (${value.epicIds.length})` : ''} <ChevronDown size={14} />
+              {tr('Épica')}{value.epicIds.length ? ` (${value.epicIds.length})` : ''} <ChevronDown size={14} />
             </button>
           )}
           items={epics.map((e) => ({
@@ -119,7 +120,7 @@ export function QuickFilters({
       )}
       {active ? (
         <button className="btn btn-subtle btn-sm" onClick={() => onChange(emptyFilters)}>
-          <X size={14} /> Limpiar filtros
+          <X size={14} /> {tr('Limpiar filtros')}
         </button>
       ) : null}
     </div>

@@ -19,6 +19,7 @@ import { Avatar } from '../../../components/Avatar';
 import { Dropdown, type DropdownItem } from '../../../components/Dropdown';
 import { IssueTypeIcon } from '../../../components/icons';
 import { useToast } from '../../../components/Toasts';
+import { tr } from '../../../i18n';
 import { formatDateOnly, parseDateOnly, todayDateOnly } from '../../../lib/format';
 import { addDays, daysBetween, diffDays, isWeekend, monthFmt, monthShort, quarterLabel, shiftDate, ticks, timelineRange, type TickUnit } from '../../../lib/timeline';
 import { useSelectIssue } from '../../issues/IssueDrawer';
@@ -294,14 +295,14 @@ export function GanttChart({ data, onChange, issues, mode, zoom = 1, onOpen, onC
     const b = data.rows.find((r) => r.id === to);
     if (!a || !b || a.kind === 'group' || b.kind === 'group') return;
     if (deps.some((d) => d.from === from && d.to === to)) return;
-    if (deps.some((d) => d.from === to && d.to === from)) return toast.error('Esas dos filas ya dependen al revés');
+    if (deps.some((d) => d.from === to && d.to === from)) return toast.error(tr('Esas dos filas ya dependen al revés'));
     if (a.kind === 'issue' && b.kind === 'issue') {
       const ia = issueOf(a);
       const ib = issueOf(b);
       if (!ia || !ib) return;
       try {
         await addLink.mutateAsync({ sourceKey: ia.key, targetKey: ib.key, type: 'blocks' });
-        toast.success(`${ia.key} bloquea a ${ib.key}`);
+        toast.success(tr('{a} bloquea a {b}', { a: ia.key, b: ib.key }));
       } catch (e) {
         toast.error((e as Error).message);
       }
@@ -332,14 +333,14 @@ export function GanttChart({ data, onChange, issues, mode, zoom = 1, onOpen, onC
     for (const c of computed.values()) if (c.span && c.row.kind !== 'group' && (!end || c.span.end > end)) end = c.span.end;
     return end ? shiftDate(end, 1) : todayDateOnly();
   };
-  const addTask = (name = 'Nueva tarea', after?: string) => {
-    const row = newTask(name, defaultStart(), 5);
+  const addTask = (name?: string, after?: string) => {
+    const row = newTask(name ?? tr('Nueva tarea'), defaultStart(), 5);
     change((d) => insertRow(d, row, after));
     return row.id;
   };
   const addMilestone = (after?: string) =>
-    change((d) => insertRow(d, { id: newId('h'), kind: 'milestone', name: 'Hito', date: defaultStart(), color: 'purple' }, after));
-  const addGroup = () => change((d) => insertRow(d, { id: newId('g'), kind: 'group', name: 'Nuevo grupo' }));
+    change((d) => insertRow(d, { id: newId('h'), kind: 'milestone', name: tr('Hito'), date: defaultStart(), color: 'purple' }, after));
+  const addGroup = () => change((d) => insertRow(d, { id: newId('g'), kind: 'group', name: tr('Nuevo grupo') }));
 
   const onQuickAdd = () => {
     const name = quick.trim();
@@ -355,7 +356,7 @@ export function GanttChart({ data, onChange, issues, mode, zoom = 1, onOpen, onC
     e.preventDefault();
     e.stopPropagation();
     const issue = JSON.parse(raw) as { id: number; key: string };
-    if (issueIds.includes(issue.id)) return toast.error(`${issue.key} ya está en la carta`);
+    if (issueIds.includes(issue.id)) return toast.error(tr('{key} ya está en la carta', { key: issue.key }));
     const over = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('[data-gantt-row]')?.dataset.ganttRow;
     const overRow = over ? data.rows.find((r) => r.id === over) : undefined;
     const group = overRow?.kind === 'group' ? overRow.id : overRow?.group;
@@ -395,12 +396,12 @@ export function GanttChart({ data, onChange, issues, mode, zoom = 1, onOpen, onC
   const barColors = (row: GanttRow, issue?: Issue) => {
     if (row.kind === 'issue') {
       const cat = issue?.status.category ?? 'todo';
-      if (issue?.type === 'epic') return { bg: '#ece5f9', border: '#a991e2', fill: '#6b47c9' };
+      if (issue?.type === 'epic') return { bg: 'var(--c-epic-soft)', border: 'var(--c-epic-line)', fill: 'var(--type-epic)' };
       return cat === 'done'
-        ? { bg: 'var(--cat-done-bg)', border: '#8cc79a', fill: 'var(--cat-done-fg)' }
+        ? { bg: 'var(--cat-done-bg)', border: 'var(--cat-done-border)', fill: 'var(--cat-done-fg)' }
         : cat === 'in_progress'
-          ? { bg: 'var(--cat-progress-bg)', border: '#8fb1ec', fill: 'var(--cat-progress-fg)' }
-          : { bg: 'var(--cat-todo-bg)', border: '#b5bdc9', fill: 'var(--cat-todo-fg)' };
+          ? { bg: 'var(--cat-progress-bg)', border: 'var(--cat-progress-border)', fill: 'var(--cat-progress-fg)' }
+          : { bg: 'var(--cat-todo-bg)', border: 'var(--cat-todo-border)', fill: 'var(--cat-todo-fg)' };
     }
     return GANTT_COLORS[(('color' in row && row.color) || 'blue') as GanttColor];
   };
@@ -416,20 +417,20 @@ export function GanttChart({ data, onChange, issues, mode, zoom = 1, onOpen, onC
             className="gantt-schedule"
             style={{ left: Math.max(0, range.today) * dayW }}
             onClick={() => void saveIssueDates(issue, { start: todayDateOnly(), end: shiftDate(todayDateOnly(), 13) })}
-            title="Le da 2 semanas a partir de hoy"
+            title={tr('Le da 2 semanas a partir de hoy')}
           >
-            <Plus size={12} /> Planificar
+            <Plus size={12} /> {tr('Planificar')}
           </button>
         );
       return null;
     }
     const { left, w } = xOf(sp);
-    const label = `${formatDateOnly(sp.start)}${sp.end !== sp.start ? ` – ${formatDateOnly(sp.end)}` : ''}${sp.partial ? ' (falta una fecha)' : ''}`;
-    const name = row.kind === 'issue' ? (issue ? `${issue.key} ${issue.title}` : (row.issueKey ?? 'Issue')) : row.name;
+    const label = `${formatDateOnly(sp.start)}${sp.end !== sp.start ? ` – ${formatDateOnly(sp.end)}` : ''}${sp.partial ? ` ${tr('(falta una fecha)')}` : ''}`;
+    const name = row.kind === 'issue' ? (issue ? `${issue.key} ${issue.title}` : (row.issueKey ?? tr('Issue'))) : row.name;
     const linkDot = row.kind !== 'group' && (
       <span
         className="gantt-link-dot"
-        title="Arrastra hasta otra fila para crear una dependencia"
+        title={tr('Arrastra hasta otra fila para crear una dependencia')}
         onPointerDown={(e) => {
           if (e.button !== 0) return;
           e.preventDefault();
@@ -464,7 +465,7 @@ export function GanttChart({ data, onChange, issues, mode, zoom = 1, onOpen, onC
             role="button"
             tabIndex={0}
             title={`${row.name}: ${label}`}
-            aria-label={`Hito ${row.name}: ${label}. Flechas para mover un día.`}
+            aria-label={tr('Hito {name}: {dates}. Flechas para mover un día.', { name: row.name, dates: label })}
             onPointerDown={(e) => startDrag(e, row, c.span!, 'move')}
             onKeyDown={keyMove}
           />
@@ -484,7 +485,7 @@ export function GanttChart({ data, onChange, issues, mode, zoom = 1, onOpen, onC
           role="button"
           tabIndex={0}
           title={`${name}: ${label}`}
-          aria-label={`${name}: ${label}. Flechas para mover un día; Mayús+flechas para cambiar el fin.`}
+          aria-label={tr('{name}: {dates}. Flechas para mover un día; Mayús+flechas para cambiar el fin.', { name, dates: label })}
           onPointerDown={(e) => startDrag(e, row, c.span!, 'move')}
           onKeyDown={keyMove}
         >
@@ -508,34 +509,34 @@ export function GanttChart({ data, onChange, issues, mode, zoom = 1, onOpen, onC
   const rowMenu = (row: GanttRow): DropdownItem[] => {
     const items: DropdownItem[] = [];
     const issue = issueOf(row);
-    if (issue) items.push({ key: 'open', label: `Abrir ${issue.key}`, onSelect: () => selectIssue(issue.key) });
+    if (issue) items.push({ key: 'open', label: tr('Abrir {key}', { key: issue.key }), onSelect: () => selectIssue(issue.key) });
     items.push(
-      { key: 'up', label: 'Subir', onSelect: () => change((d) => moveRow(d, row.id, -1)) },
-      { key: 'down', label: 'Bajar', onSelect: () => change((d) => moveRow(d, row.id, 1)) },
-      { key: 'addT', label: 'Añadir tarea debajo', onSelect: () => addTask('Nueva tarea', row.id) },
-      { key: 'addH', label: 'Añadir hito debajo', onSelect: () => addMilestone(row.id) }
+      { key: 'up', label: tr('Subir'), onSelect: () => change((d) => moveRow(d, row.id, -1)) },
+      { key: 'down', label: tr('Bajar'), onSelect: () => change((d) => moveRow(d, row.id, 1)) },
+      { key: 'addT', label: tr('Añadir tarea debajo'), onSelect: () => addTask(undefined, row.id) },
+      { key: 'addH', label: tr('Añadir hito debajo'), onSelect: () => addMilestone(row.id) }
     );
     if (row.kind !== 'group') {
       for (const g of groups)
-        if (row.group !== g.id) items.push({ key: `g${g.id}`, label: `Mover a «${(g as { name: string }).name}»`, onSelect: () => setRow(row.id, { group: g.id }) });
-      if (row.group) items.push({ key: 'ungroup', label: 'Sacar del grupo', onSelect: () => setRow(row.id, { group: undefined }) });
+        if (row.group !== g.id) items.push({ key: `g${g.id}`, label: tr('Mover a «{name}»', { name: (g as { name: string }).name }), onSelect: () => setRow(row.id, { group: g.id }) });
+      if (row.group) items.push({ key: 'ungroup', label: tr('Sacar del grupo'), onSelect: () => setRow(row.id, { group: undefined }) });
     }
     if (row.kind === 'task')
       items.push({
         key: 'toMilestone',
-        label: 'Convertir en hito',
+        label: tr('Convertir en hito'),
         onSelect: () => change((d) => ({ ...d, rows: d.rows.map((r) => (r.id === row.id ? { id: row.id, kind: 'milestone', name: row.name, date: row.start, color: row.color, group: row.group } : r)) })),
       });
     if (row.kind === 'milestone')
       items.push({
         key: 'toTask',
-        label: 'Convertir en tarea',
+        label: tr('Convertir en tarea'),
         onSelect: () => change((d) => ({ ...d, rows: d.rows.map((r) => (r.id === row.id ? { ...newTask(row.name, row.date, 5, { color: row.color, group: row.group }), id: row.id } : r)) })),
       });
     items.push({
       key: 'del',
       danger: true,
-      label: row.kind === 'issue' ? 'Quitar de la carta' : row.kind === 'group' ? 'Eliminar grupo (conserva sus filas)' : 'Eliminar',
+      label: row.kind === 'issue' ? tr('Quitar de la carta') : row.kind === 'group' ? tr('Eliminar grupo (conserva sus filas)') : tr('Eliminar'),
       onSelect: () => change((d) => removeRow(d, row.id)),
     });
     return items;
@@ -543,14 +544,14 @@ export function GanttChart({ data, onChange, issues, mode, zoom = 1, onOpen, onC
 
   const colorHeader = (row: GanttRow) =>
     row.kind === 'task' || row.kind === 'milestone' ? (
-      <div className="gantt-swatches" role="group" aria-label="Color">
+      <div className="gantt-swatches" role="group" aria-label={tr('Color')}>
         {(Object.keys(GANTT_COLORS) as GanttColor[]).map((k) => (
           <button
             key={k}
             className={`gantt-swatch ${(row.color ?? 'blue') === k ? 'is-active' : ''}`}
             style={{ background: GANTT_COLORS[k].fill }}
-            title={GANTT_COLOR_LABELS[k]}
-            aria-label={GANTT_COLOR_LABELS[k]}
+            title={tr(GANTT_COLOR_LABELS[k])}
+            aria-label={tr(GANTT_COLOR_LABELS[k])}
             aria-pressed={(row.color ?? 'blue') === k}
             onClick={() => setRow(row.id, { color: k })}
           />
@@ -568,7 +569,7 @@ export function GanttChart({ data, onChange, issues, mode, zoom = 1, onOpen, onC
           <button
             className="gantt-expander"
             onClick={() => setRow(row.id, { collapsed: !row.collapsed })}
-            aria-label={row.collapsed ? 'Expandir grupo' : 'Contraer grupo'}
+            aria-label={row.collapsed ? tr('Expandir grupo') : tr('Contraer grupo')}
             aria-expanded={!row.collapsed}
           >
             {row.collapsed ? <ChevronRight size={14} /> : <ChevronDown size={14} />}
@@ -583,21 +584,21 @@ export function GanttChart({ data, onChange, issues, mode, zoom = 1, onOpen, onC
           <Ticket size={14} className="gantt-name-icon" />
         )}
         {row.kind === 'issue' ? (
-          <button className="gantt-issue-name" onClick={() => issue && selectIssue(issue.key)} title={issue ? `${issue.key} ${issue.title}` : 'La issue ya no existe'}>
-            <span className="issue-key">{issue?.key ?? row.issueKey}</span> <span className="truncate">{issue ? issue.title : 'no encontrada'}</span>
+          <button className="gantt-issue-name" onClick={() => issue && selectIssue(issue.key)} title={issue ? `${issue.key} ${issue.title}` : tr('La issue ya no existe')}>
+            <span className="issue-key">{issue?.key ?? row.issueKey}</span> <span className="truncate">{issue ? issue.title : tr('no encontrada')}</span>
           </button>
         ) : (
           <input
             className={`gantt-input gantt-input-name ${row.kind === 'group' ? 'is-group' : ''}`}
             value={row.name}
             onChange={(e) => setRow(row.id, { name: e.target.value })}
-            aria-label="Nombre"
+            aria-label={tr('Nombre de la fila')}
           />
         )}
         {row.kind === 'group' && <span className="gantt-count">{c.childCount}</span>}
         {late && (
-          <span className="gantt-late" title="Empieza antes de que termine una tarea de la que depende">
-            <TriangleAlert size={13} aria-label="Dependencia incumplida" />
+          <span className="gantt-late" title={tr('Empieza antes de que termine una tarea de la que depende')}>
+            <TriangleAlert size={13} aria-label={tr('Dependencia incumplida')} />
           </span>
         )}
         <Dropdown
@@ -605,7 +606,7 @@ export function GanttChart({ data, onChange, issues, mode, zoom = 1, onOpen, onC
           header={colorHeader(row)}
           items={rowMenu(row)}
           trigger={({ toggle, open }) => (
-            <button className={`gantt-row-menu ${open ? 'is-open' : ''}`} onClick={toggle} aria-label="Acciones de la fila">
+            <button className={`gantt-row-menu ${open ? 'is-open' : ''}`} onClick={toggle} aria-label={tr('Acciones de la fila')}>
               <Ellipsis size={14} />
             </button>
           )}
@@ -621,7 +622,7 @@ export function GanttChart({ data, onChange, issues, mode, zoom = 1, onOpen, onC
       value={value ?? ''}
       min={min}
       onChange={(e) => e.target.value && onSet(e.target.value)}
-      aria-label={label}
+      aria-label={tr(label)}
     />
   );
 
@@ -657,10 +658,10 @@ export function GanttChart({ data, onChange, issues, mode, zoom = 1, onOpen, onC
               const n = Math.max(1, Math.min(3650, Number(e.target.value) || 1));
               setRow(row.id, { end: shiftDate(row.start, n - 1) });
             }}
-            aria-label="Duración en días"
+            aria-label={tr('Duración en días')}
           />
         );
-      if (row.kind === 'milestone') return <span className="gantt-muted">Hito</span>;
+      if (row.kind === 'milestone') return <span className="gantt-muted">{tr('Hito')}</span>;
       return <span className="gantt-muted">{sp ? daysBetween(sp.start, sp.end) + 1 : '—'}</span>;
     }
     if (col === 'progress') {
@@ -674,7 +675,7 @@ export function GanttChart({ data, onChange, issues, mode, zoom = 1, onOpen, onC
             className="gantt-input gantt-input-num"
             value={row.progress}
             onChange={(e) => setRow(row.id, { progress: Math.max(0, Math.min(100, Number(e.target.value) || 0)) })}
-            aria-label="Progreso en %"
+            aria-label={tr('Progreso en %')}
           />
         );
       if (row.kind === 'milestone') return null;
@@ -683,7 +684,7 @@ export function GanttChart({ data, onChange, issues, mode, zoom = 1, onOpen, onC
     // Responsable
     if (row.kind === 'task')
       return (
-        <input className="gantt-input" value={row.assignee ?? ''} placeholder="—" onChange={(e) => setRow(row.id, { assignee: e.target.value })} aria-label="Responsable" />
+        <input className="gantt-input" value={row.assignee ?? ''} placeholder="—" onChange={(e) => setRow(row.id, { assignee: e.target.value })} aria-label={tr('Responsable')} />
       );
     if (issue?.assignee)
       return (
@@ -723,23 +724,23 @@ export function GanttChart({ data, onChange, issues, mode, zoom = 1, onOpen, onC
   return (
     <div className={`gantt gantt-${mode}`} onKeyDown={stopKeys}>
       <div className="gantt-toolbar">
-        <input className="gantt-title nodrag" value={data.title} onChange={(e) => change((d) => ({ ...d, title: e.target.value }))} aria-label="Título de la carta" />
+        <input className="gantt-title nodrag" value={data.title} onChange={(e) => change((d) => ({ ...d, title: e.target.value }))} aria-label={tr('Título de la carta')} />
         <span className="gantt-toolbar-grip" />
         <div className="gantt-toolbar-actions nodrag">
-          <button className="btn btn-subtle btn-sm" onClick={() => addTask('Nueva tarea', lastRowId)} title="Añadir tarea">
-            <Plus size={14} /> Tarea
+          <button className="btn btn-subtle btn-sm" onClick={() => addTask(undefined, lastRowId)} title={tr('Añadir tarea')}>
+            <Plus size={14} /> {tr('Tarea')}
           </button>
-          <button className="btn btn-subtle btn-sm" onClick={() => addMilestone(lastRowId)} title="Añadir hito">
-            <Diamond size={13} /> Hito
+          <button className="btn btn-subtle btn-sm" onClick={() => addMilestone(lastRowId)} title={tr('Añadir hito')}>
+            <Diamond size={13} /> {tr('Hito')}
           </button>
-          <button className="btn btn-subtle btn-sm" onClick={addGroup} title="Añadir grupo">
-            <FolderPlus size={14} /> Grupo
+          <button className="btn btn-subtle btn-sm" onClick={addGroup} title={tr('Añadir grupo')}>
+            <FolderPlus size={14} /> {tr('Grupo')}
           </button>
-          <button className="btn btn-subtle btn-sm" onClick={() => setAdding(true)} title="Añadir issues">
-            <Ticket size={14} /> Issues
+          <button className="btn btn-subtle btn-sm" onClick={() => setAdding(true)} title={tr('Añadir issues')}>
+            <Ticket size={14} /> {tr('Issues')}
           </button>
           <span className="gantt-sep" />
-          <div className="gantt-seg" role="group" aria-label="Escala">
+          <div className="gantt-seg" role="group" aria-label={tr('Escala')}>
             {GANTT_SCALES.map((s) => (
               <button
                 key={s.id}
@@ -747,18 +748,18 @@ export function GanttChart({ data, onChange, issues, mode, zoom = 1, onOpen, onC
                 aria-pressed={data.scale === s.id}
                 onClick={() => change((d) => ({ ...d, scale: s.id }))}
               >
-                {mode === 'compact' ? s.label.slice(0, 3) : s.label}
+                {mode === 'compact' ? tr(s.short) : tr(s.label)}
               </button>
             ))}
           </div>
           <button className="btn btn-subtle btn-sm" onClick={scrollToToday}>
-            Hoy
+            {tr('Hoy')}
           </button>
           <Dropdown
             align="right"
-            header={<span className="small muted">Sprints y versiones en la cabecera</span>}
+            header={<span className="small muted">{tr('Sprints y versiones en la cabecera')}</span>}
             items={[
-              { key: 'none', label: `${data.calendarProject ? '' : '✓ '}Ninguno`, onSelect: () => change((d) => ({ ...d, calendarProject: undefined })) },
+              { key: 'none', label: `${data.calendarProject ? '' : '✓ '}${tr('Ninguno')}`, onSelect: () => change((d) => ({ ...d, calendarProject: undefined })) },
               ...(projects ?? []).map((p) => ({
                 key: p.key,
                 label: `${data.calendarProject === p.key ? '✓ ' : ''}${p.name} (${p.key})`,
@@ -769,30 +770,34 @@ export function GanttChart({ data, onChange, issues, mode, zoom = 1, onOpen, onC
               <button
                 className={`btn btn-sm ${data.calendarProject ? 'is-active' : 'btn-subtle'} btn-icon`}
                 onClick={toggle}
-                title={data.calendarProject ? `Sprints y versiones de ${projectName ?? data.calendarProject}` : 'Mostrar sprints y versiones de un proyecto'}
-                aria-label="Sprints y versiones"
+                title={data.calendarProject ? tr('Sprints y versiones de {name}', { name: projectName ?? data.calendarProject }) : tr('Mostrar sprints y versiones de un proyecto')}
+                aria-label={tr('Sprints y versiones')}
               >
                 <CalendarRange size={15} />
               </button>
             )}
           />
           {onOpen && (
-            <button className="btn btn-subtle btn-sm btn-icon" onClick={onOpen} title="Abrir a pantalla completa" aria-label="Abrir a pantalla completa">
+            <button className="btn btn-subtle btn-sm btn-icon" onClick={onOpen} title={tr('Abrir a pantalla completa')} aria-label={tr('Abrir a pantalla completa')}>
               <Maximize2 size={15} />
             </button>
           )}
           {onClose && (
-            <button className="btn btn-subtle btn-sm" onClick={onClose} title="Volver al lienzo">
-              <Minimize2 size={14} /> Volver al lienzo
+            <button className="btn btn-subtle btn-sm" onClick={onClose} title={tr('Volver al lienzo')}>
+              <Minimize2 size={14} /> {tr('Volver al lienzo')}
             </button>
           )}
         </div>
       </div>
       {data.sync && (
         <div className="gantt-syncbar nodrag">
-          Sincronizada con {data.sync.projectKey ? `el proyecto ${data.sync.projectKey}${data.sync.epicsOnly ? ' (épicas)' : ''}` : `el filtro «${syncFilter?.name ?? '…'}»`}
+          {data.sync.projectKey
+            ? data.sync.epicsOnly
+              ? tr('Sincronizada con el proyecto {key} (épicas)', { key: data.sync.projectKey })
+              : tr('Sincronizada con el proyecto {key}', { key: data.sync.projectKey })
+            : tr('Sincronizada con el filtro «{name}»', { name: syncFilter?.name ?? '…' })}
           <button className="btn btn-subtle btn-sm" onClick={() => change((d) => ({ ...d, sync: undefined }))}>
-            Dejar de sincronizar
+            {tr('Dejar de sincronizar')}
           </button>
         </div>
       )}
@@ -830,7 +835,7 @@ export function GanttChart({ data, onChange, issues, mode, zoom = 1, onOpen, onC
               <div className="gantt-table gantt-head-cell gantt-cols" style={{ width: tableW }}>
                 {columns.map((c) => (
                   <span key={c.id} style={{ width: c.w }}>
-                    {c.label}
+                    {c.label === '%' ? c.label : tr(c.label)}
                   </span>
                 ))}
               </div>
@@ -849,7 +854,7 @@ export function GanttChart({ data, onChange, issues, mode, zoom = 1, onOpen, onC
             {data.calendarProject && (
               <div className="gantt-head-row gantt-cal-row">
                 <div className="gantt-table gantt-head-cell" style={{ width: tableW }}>
-                  <span className="gantt-cal-label">Sprints · versiones ({data.calendarProject})</span>
+                  <span className="gantt-cal-label">{tr('Sprints · versiones ({key})', { key: data.calendarProject })}</span>
                 </div>
                 <div className="gantt-lane" style={{ width }}>
                   {datedSprints.map((s) => (
@@ -867,7 +872,7 @@ export function GanttChart({ data, onChange, issues, mode, zoom = 1, onOpen, onC
                       key={v.id}
                       className="gantt-release"
                       style={{ left: idx(v.releaseDate!) * dayW + dayW / 2 }}
-                      title={`Versión ${v.name}: ${formatDateOnly(v.releaseDate)}${v.status === 'released' ? ' (publicada)' : ''}`}
+                      title={`${tr('Versión {name}: {date}', { name: v.name, date: formatDateOnly(v.releaseDate) })}${v.status === 'released' ? ` ${tr('(publicada)')}` : ''}`}
                     >
                       <Diamond size={11} />
                       <span>{v.name}</span>
@@ -923,11 +928,11 @@ export function GanttChart({ data, onChange, issues, mode, zoom = 1, onOpen, onC
                     <Plus size={14} className="gantt-name-icon" />
                     <input
                       className="gantt-input"
-                      placeholder={empty ? 'Escribe la primera tarea y pulsa Enter' : 'Añadir tarea (Enter)'}
+                      placeholder={empty ? tr('Escribe la primera tarea y pulsa Enter') : tr('Añadir tarea (Enter)')}
                       value={quick}
                       onChange={(e) => setQuick(e.target.value)}
                       onKeyDown={(e) => e.key === 'Enter' && onQuickAdd()}
-                      aria-label="Nombre de la nueva tarea"
+                      aria-label={tr('Nombre de la nueva tarea')}
                     />
                   </div>
                 </div>
@@ -937,10 +942,10 @@ export function GanttChart({ data, onChange, issues, mode, zoom = 1, onOpen, onC
             <svg className="gantt-deps" style={{ left: tableW }} width={width} height={bodyH} aria-hidden={!deps.length}>
               <defs>
                 <marker id="gantt-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
-                  <path d="M0,0 L8,4 L0,8 z" fill="#5d6878" />
+                  <path d="M0,0 L8,4 L0,8 z" style={{ fill: 'var(--c-line-strong)' }} />
                 </marker>
                 <marker id="gantt-arrow-late" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
-                  <path d="M0,0 L8,4 L0,8 z" fill="#c93a2f" />
+                  <path d="M0,0 L8,4 L0,8 z" style={{ fill: 'var(--c-danger)' }} />
                 </marker>
               </defs>
               {deps.map((d) => {
@@ -950,7 +955,7 @@ export function GanttChart({ data, onChange, issues, mode, zoom = 1, onOpen, onC
                 return (
                   <g key={d.key} className={`gantt-dep ${d.violated ? 'is-late' : ''} ${sel ? 'is-selected' : ''}`}>
                     <path d={p.d} className="gantt-dep-hit" onPointerDown={(e) => (e.stopPropagation(), setSelectedDep(d.key))}>
-                      <title>{d.link ? 'Enlace «bloquea a» entre issues' : 'Dependencia'}{d.violated ? ' · incumplida' : ''}</title>
+                      <title>{d.link ? tr('Enlace «bloquea a» entre issues') : tr('Dependencia')}{d.violated ? ` · ${tr('incumplida')}` : ''}</title>
                     </path>
                     <path d={p.d} className="gantt-dep-line" markerEnd={`url(#${d.violated ? 'gantt-arrow-late' : 'gantt-arrow'})`} />
                   </g>
@@ -988,8 +993,8 @@ export function GanttChart({ data, onChange, issues, mode, zoom = 1, onOpen, onC
                     className="gantt-dep-x"
                     style={{ left: tableW + p.mid.x, top: p.mid.y }}
                     onClick={() => void removeDep(selectedDep)}
-                    title={d!.link ? 'Quitar el enlace «bloquea a»' : 'Quitar dependencia'}
-                    aria-label="Quitar dependencia"
+                    title={d!.link ? tr('Quitar el enlace «bloquea a»') : tr('Quitar dependencia')}
+                    aria-label={tr('Quitar dependencia')}
                   >
                     <X size={12} />
                   </button>
@@ -1007,7 +1012,7 @@ export function GanttChart({ data, onChange, issues, mode, zoom = 1, onOpen, onC
           onAdd={(list, sync) => {
             change((d) => ({ ...addIssueRows(d, list), sync: sync ?? d.sync }));
             setAdding(false);
-            if (list.length) toast.success(`${list.length} ${list.length === 1 ? 'issue añadida' : 'issues añadidas'}`);
+            if (list.length) toast.success(list.length === 1 ? tr('{n} issue añadida', { n: list.length }) : tr('{n} issues añadidas', { n: list.length }));
           }}
         />
       )}

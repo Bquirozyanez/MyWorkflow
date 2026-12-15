@@ -6,6 +6,7 @@ import { useBoardConfig, useSetTransitions } from '../../api/hooks';
 import { StatusLozenge } from '../../components/icons';
 import { ErrorMessage, Spinner } from '../../components/Misc';
 import { useToast } from '../../components/Toasts';
+import { tr } from '../../i18n';
 import styles from './ProjectSettings.module.css';
 
 /** Clave de una transición en el borrador: "from>to"; from "*" = desde cualquier estado. */
@@ -88,26 +89,27 @@ function TransitionsEditor({ config, projectKey }: { config: BoardConfig; projec
       return { fromStatusId: from === '*' ? null : Number(from), toStatusId: Number(to) };
     });
     if (restricted && transitions.length === 0) {
-      toast.error('Marca al menos una transición o desactiva la restricción');
+      toast.error(tr('Marca al menos una transición o desactiva la restricción'));
       return;
     }
     save.mutate(
       { transitions },
-      { onSuccess: () => toast.success('Workflow guardado'), onError: (e) => toast.error(e.message) }
+      { onSuccess: () => toast.success(tr('Workflow guardado')), onError: (e) => toast.error(e.message) }
     );
   };
 
   return (
     <section className={`card ${styles.section}`}>
-      <h2>Workflow</h2>
+      <h2>{tr('Workflow')}</h2>
       <p className="muted small" style={{ marginTop: 4 }}>
-        Define a qué estados puede pasar una issue desde cada estado. Sin restricciones, cualquier cambio está permitido. En el board, las
-        columnas a las que no se puede mover una tarjeta se atenúan al arrastrarla.
+        {tr(
+          'Define a qué estados puede pasar una issue desde cada estado. Sin restricciones, cualquier cambio está permitido. En el board, las columnas a las que no se puede mover una tarjeta se atenúan al arrastrarla.'
+        )}
       </p>
 
       <label className={styles.switchRow}>
         <input type="checkbox" checked={restricted} onChange={(e) => toggleRestricted(e.target.checked)} />
-        Restringir transiciones
+        {tr('Restringir transiciones')}
       </label>
 
       {restricted && (
@@ -115,7 +117,7 @@ function TransitionsEditor({ config, projectKey }: { config: BoardConfig; projec
           <table className={`table ${styles.matrix}`}>
             <thead>
               <tr>
-                <th className={styles.matrixCorner}>Desde ↓ / Hasta →</th>
+                <th className={styles.matrixCorner}>{tr('Desde ↓ / Hasta →')}</th>
                 {statuses.map((s) => (
                   <th key={s.id}>
                     <StatusLozenge name={s.name} category={s.category} />
@@ -126,13 +128,13 @@ function TransitionsEditor({ config, projectKey }: { config: BoardConfig; projec
             <tbody>
               <tr className={styles.anyRow}>
                 <td>
-                  <em>Cualquier estado</em>
+                  <em>{tr('Cualquier estado')}</em>
                 </td>
                 {statuses.map((to) => (
                   <td key={to.id}>
                     <input
                       type="checkbox"
-                      aria-label={`Desde cualquier estado a ${to.name}`}
+                      aria-label={tr('Desde cualquier estado a {to}', { to: to.name })}
                       checked={draft.has(k(null, to.id))}
                       onChange={() => toggle(k(null, to.id))}
                     />
@@ -153,7 +155,7 @@ function TransitionsEditor({ config, projectKey }: { config: BoardConfig; projec
                       <td key={to.id}>
                         <input
                           type="checkbox"
-                          aria-label={`De ${from.name} a ${to.name}`}
+                          aria-label={tr('De {from} a {to}', { from: from.name, to: to.name })}
                           checked={draft.has(k(from.id, to.id)) || draft.has(k(null, to.id))}
                           disabled={draft.has(k(null, to.id))}
                           onChange={() => toggle(k(from.id, to.id))}
@@ -167,7 +169,8 @@ function TransitionsEditor({ config, projectKey }: { config: BoardConfig; projec
           </table>
           {unreachable.length > 0 && (
             <p className={styles.warning}>
-              <TriangleAlert size={15} /> No se puede llegar a {unreachable.map((s) => `"${s.name}"`).join(', ')} desde ningún otro estado.
+              <TriangleAlert size={15} />{' '}
+              {tr('No se puede llegar a {names} desde ningún otro estado.', { names: unreachable.map((s) => `"${s.name}"`).join(', ') })}
             </p>
           )}
         </div>
@@ -175,7 +178,7 @@ function TransitionsEditor({ config, projectKey }: { config: BoardConfig; projec
 
       <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
         <button className="btn btn-primary" onClick={submit} disabled={!dirty || save.isPending}>
-          Guardar workflow
+          {tr('Guardar workflow')}
         </button>
         {dirty && (
           <button
@@ -185,7 +188,7 @@ function TransitionsEditor({ config, projectKey }: { config: BoardConfig; projec
               setRestricted(config.transitions.length > 0);
             }}
           >
-            Descartar cambios
+            {tr('Descartar cambios')}
           </button>
         )}
       </div>

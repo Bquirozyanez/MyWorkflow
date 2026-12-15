@@ -4,10 +4,10 @@ import { useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useMatch, useNavigate } from 'react-router';
 import { api, qs } from '../api/client';
 import { useMe } from '../api/hooks';
-import { Avatar } from '../components/Avatar';
 import { IssueTypeIcon } from '../components/icons';
 import { ToastProvider } from '../components/Toasts';
-import { t } from '../i18n/es';
+import { tr } from '../i18n';
+import { ProfileMenu } from './ProfileMenu';
 import { CreateIssueProvider, useOpenCreateIssue } from './CreateIssueContext';
 import styles from './AppLayout.module.css';
 
@@ -32,11 +32,11 @@ function TopNav() {
   const projectMatch = useMatch('/projects/:projectKey/*');
   const { data: me } = useMe();
   const links = [
-    { to: '/your-work', label: t.nav.yourWork },
-    { to: '/projects', label: t.nav.projects },
-    { to: '/filters', label: t.nav.filters },
-    { to: '/dashboards', label: t.nav.dashboards },
-    { to: '/whiteboards', label: t.nav.whiteboards },
+    { to: '/your-work', label: tr('Your work') },
+    { to: '/projects', label: tr('Projects') },
+    { to: '/filters', label: tr('Filters') },
+    { to: '/dashboards', label: tr('Dashboards') },
+    { to: '/whiteboards', label: tr('Whiteboards') },
   ];
   return (
     <header className={styles.topnav}>
@@ -44,7 +44,7 @@ function TopNav() {
         <span className={styles.logoMark}>
           <Workflow size={16} strokeWidth={2.4} />
         </span>
-        {t.appName}
+        MyWorkflow
       </NavLink>
       <nav className={styles.links}>
         {links.map((l) => (
@@ -54,11 +54,11 @@ function TopNav() {
         ))}
       </nav>
       <button className="btn btn-primary" onClick={() => openCreate({ projectKey: projectMatch?.params.projectKey })}>
-        <Plus size={16} /> {t.nav.create}
+        <Plus size={16} /> {tr('Crear')}
       </button>
       <div className="spacer" />
       <SearchBox />
-      <Avatar user={me ?? null} size={28} />
+      <ProfileMenu user={me ?? null} />
     </header>
   );
 }
@@ -100,7 +100,7 @@ function SearchBox() {
       <Search size={15} className={styles.searchIcon} />
       <input
         className={`input input-sm ${styles.searchInput}`}
-        placeholder={t.common.search}
+        placeholder={tr('Buscar')}
         value={q}
         onChange={(e) => {
           setQ(e.target.value);
@@ -117,7 +117,7 @@ function SearchBox() {
       />
       {open && q.trim() && (
         <div className={styles.results}>
-          {results.length === 0 && <div className={styles.noResults}>Sin resultados</div>}
+          {results.length === 0 && <div className={styles.noResults}>{tr('Sin resultados')}</div>}
           {results.map((r) => (
             <button key={r.id} className={styles.result} onClick={() => go(r.key)}>
               <IssueTypeIcon type={r.type} />

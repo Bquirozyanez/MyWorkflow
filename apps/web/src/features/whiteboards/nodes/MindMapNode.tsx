@@ -1,5 +1,6 @@
 import { BaseEdge, getBezierPath, type EdgeProps, type NodeProps } from '@xyflow/react';
 import { memo, type CSSProperties } from 'react';
+import { tr } from '../../../i18n';
 import { useBoard } from '../BoardContext';
 import { MINDMAP_COLORS, type MindmapData } from '../mindmap';
 import type { BoardEdge, BoardNode } from '../model';
@@ -21,7 +22,7 @@ export const MindMapNode = memo(function MindMapNode({ id, data, selected }: Nod
       <EditableText
         nodeId={id}
         value={d.text}
-        placeholder={depth === 0 ? 'Tema central' : 'Idea'}
+        placeholder={depth === 0 ? tr('Tema central') : tr('Idea')}
         className="wb-mm-text"
         onCommit={(text) => updateNodeData(id, { text })}
         // Una idea que se deja vacía (y sin ramas) desaparece; la raíz se conserva.
@@ -42,8 +43,8 @@ export const MindMapNode = memo(function MindMapNode({ id, data, selected }: Nod
             e.stopPropagation();
             updateNodeData(id, { collapsed: !d.collapsed });
           }}
-          title={d.collapsed ? `Desplegar (${count})` : 'Plegar'}
-          aria-label={d.collapsed ? `Desplegar ${count} ideas` : 'Plegar rama'}
+          title={d.collapsed ? tr('Desplegar ({n})', { n: count }) : tr('Plegar')}
+          aria-label={d.collapsed ? (count === 1 ? tr('Desplegar 1 idea') : tr('Desplegar {n} ideas', { n: count })) : tr('Plegar rama')}
           aria-expanded={!d.collapsed}
         >
           {d.collapsed ? count : '−'}

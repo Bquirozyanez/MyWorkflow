@@ -96,7 +96,7 @@ export function createProject(ctx: Ctx, input: CreateProjectInput): Project {
       .prepare('INSERT INTO projects (key, name, description, lead_id) VALUES (?, ?, ?, ?)')
       .run(data.key, data.name, data.description, data.leadId ?? ctx.userId);
     const projectId = Number(info.lastInsertRowid);
-    createDefaultWorkflow(db, projectId);
+    createDefaultWorkflow(db, projectId, ctx.lang);
     return getProjectById(db, projectId);
   })();
 }

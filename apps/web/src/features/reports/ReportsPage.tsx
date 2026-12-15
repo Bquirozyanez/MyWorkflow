@@ -6,12 +6,14 @@ import { useBurndown, useCompletedPerWeek, useProject, useSprints, useVelocity }
 import { ColumnChart, EmptyChart, fmtNum } from '../../components/charts/Charts';
 import { IssueTypeIcon, StatusLozenge } from '../../components/icons';
 import { EmptyState, ErrorMessage, Spinner } from '../../components/Misc';
-import { formatDateRange, formatDateTime, parseDateOnly } from '../../lib/format';
+import { formatDateRange, formatDateTime, parseDateOnly, dtf } from '../../lib/format';
+import { tr } from '../../i18n';
 import { useSelectIssue } from '../issues/IssueDrawer';
 import { BurndownChart } from './BurndownChart';
 import styles from './Reports.module.css';
 
 type ReportTab = 'burndown' | 'velocity' | 'weekly';
+// Etiquetas en español: se traducen al pintar.
 const TABS: { id: ReportTab; label: string }[] = [
   { id: 'burndown', label: 'Burndown del sprint' },
   { id: 'velocity', label: 'Velocidad' },
@@ -28,10 +30,10 @@ export function ReportsPage() {
   return (
     <div className="page" style={{ maxWidth: 1200 }}>
       <div className="breadcrumbs">
-        <Link to="/projects">Projects</Link> / <Link to={`/projects/${projectKey}/board`}>{project?.name}</Link>
+        <Link to="/projects">{tr('Projects')}</Link> / <Link to={`/projects/${projectKey}/board`}>{project?.name}</Link>
       </div>
       <div className="page-header">
-        <h1>Reports</h1>
+        <h1>{tr('Reports')}</h1>
       </div>
       <div className={styles.tabs} role="tablist">
         {TABS.map((t) => (
@@ -50,7 +52,7 @@ export function ReportsPage() {
               )
             }
           >
-            {t.label}
+            {tr(t.label)}
           </button>
         ))}
       </div>
@@ -63,25 +65,25 @@ export function ReportsPage() {
 
 export function UnitToggle({ unit, setUnit }: { unit: ReportUnit; setUnit: (u: ReportUnit) => void }) {
   return (
-    <div className={styles.segmented} role="group" aria-label="Unidad">
+    <div className={styles.segmented} role="group" aria-label={tr('Unidad')}>
       <button aria-pressed={unit === 'points'} onClick={() => setUnit('points')}>
-        Story points
+        {tr('Story points')}
       </button>
       <button aria-pressed={unit === 'count'} onClick={() => setUnit('count')}>
-        Nº de issues
+        {tr('Nº de issues')}
       </button>
     </div>
   );
 }
 
-const unitLabel = (u: ReportUnit) => (u === 'points' ? 'puntos' : 'issues');
+const unitLabel = (u: ReportUnit) => (u === 'points' ? tr('puntos') : tr('issues'));
 
 function DataToggle({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
     <div className={styles.dataToggle}>
       <button className="btn btn-subtle btn-sm" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
-        {open ? 'Ocultar datos' : 'Ver datos'}
+        {open ? tr('Ocultar datos') : tr('Ver datos')}
       </button>
       {open && <div style={{ marginTop: 8, overflow: 'auto' }}>{children}</div>}
     </div>
@@ -90,6 +92,7 @@ function DataToggle({ children }: { children: ReactNode }) {
 
 // ---- Burndown ---------------------------------------------------------------
 
+// Etiquetas en español: se traducen al pintar.
 const EVENT_LABELS: Record<ScopeChange['event'], string> = {
   added: 'Añadida',
   removed: 'Quitada',
@@ -109,8 +112,8 @@ function BurndownTab({ projectKey, unit, setUnit }: { projectKey: string; unit: 
   if (loadingSprints) return <Spinner />;
   if (!candidates.length)
     return (
-      <EmptyState icon={<ChartColumn size={40} />} title="Aún no hay sprints iniciados">
-        <p>El burndown aparece cuando inicias un sprint desde el backlog.</p>
+      <EmptyState icon={<ChartColumn size={40} />} title={tr('Aún no hay sprints iniciados')}>
+        <p>{tr('El burndown aparece cuando inicias un sprint desde el backlog.')}</p>
       </EmptyState>
     );
 
@@ -118,10 +121,10 @@ function BurndownTab({ projectKey, unit, setUnit }: { projectKey: string; unit: 
   return (
     <>
       <div className={styles.toolbar}>
-        <select className="select select-sm" style={{ width: 'auto' }} value={sprintId ?? ''} onChange={(e) => setSprintId(Number(e.target.value))} aria-label="Sprint">
+        <select className="select select-sm" style={{ width: 'auto' }} value={sprintId ?? ''} onChange={(e) => setSprintId(Number(e.target.value))} aria-label={tr('Sprint')}>
           {candidates.map((s) => (
             <option key={s.id} value={s.id}>
-              {s.name} {s.state === 'active' ? '(activo)' : `(${formatDateRange(s.startDate, s.endDate)})`}
+              {s.name} {s.state === 'active' ? tr('(activo)') : `(${formatDateRange(s.startDate, s.endDate)})`}
             </option>
           ))}
         </select>
@@ -134,38 +137,39 @@ function BurndownTab({ projectKey, unit, setUnit }: { projectKey: string; unit: 
           <div className={`card ${styles.chartCard}`}>
             <div className={styles.kpis}>
               <div className={styles.kpi}>
-                <span className="small muted">Al iniciar</span>
+                <span className="small muted">{tr('Al iniciar')}</span>
                 <strong>{fmtNum(report.startValue)}</strong>
               </div>
               <div className={styles.kpi}>
-                <span className="small muted">Alcance actual</span>
+                <span className="small muted">{tr('Alcance actual')}</span>
                 <strong>{fmtNum(done?.scope ?? 0)}</strong>
               </div>
               <div className={styles.kpi}>
-                <span className="small muted">Pendiente</span>
+                <span className="small muted">{tr('Pendiente')}</span>
                 <strong>{fmtNum(done?.remaining ?? 0)}</strong>
               </div>
               <div className={styles.kpi}>
-                <span className="small muted">Fechas</span>
+                <span className="small muted">{tr('Fechas')}</span>
                 <strong style={{ fontSize: 15, marginTop: 6 }}>{formatDateRange(report.sprint.startDate, report.sprint.endDate)}</strong>
               </div>
             </div>
             {report.series.length ? (
               <BurndownChart report={report} />
             ) : (
-              <EmptyChart>Sin datos para este sprint.</EmptyChart>
+              <EmptyChart>{tr('Sin datos para este sprint.')}</EmptyChart>
             )}
             <p className="small muted" style={{ margin: '8px 0 0' }}>
-              {unit === 'points' ? 'Story points' : 'Número de issues'} pendientes en días naturales; los fines de semana aparecen sombreados. Las subtareas no
-              cuentan.
+              {unit === 'points'
+                ? tr('Story points pendientes en días naturales; los fines de semana aparecen sombreados. Las subtareas no cuentan.')
+                : tr('Número de issues pendientes en días naturales; los fines de semana aparecen sombreados. Las subtareas no cuentan.')}
             </p>
             <DataToggle>
               <table className="table">
                 <thead>
                   <tr>
-                    <th>Momento</th>
-                    <th>Pendiente</th>
-                    <th>Alcance</th>
+                    <th>{tr('Momento')}</th>
+                    <th>{tr('Pendiente')}</th>
+                    <th>{tr('Alcance')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -183,21 +187,21 @@ function BurndownTab({ projectKey, unit, setUnit }: { projectKey: string; unit: 
 
           {report.scopeChanges.length > 0 && (
             <div className={`card ${styles.listCard}`} style={{ marginBottom: 16 }}>
-              <h3>Cambios de alcance</h3>
+              <h3>{tr('Cambios de alcance')}</h3>
               <table className="table">
                 <thead>
                   <tr>
-                    <th style={{ width: 170 }}>Fecha</th>
-                    <th style={{ width: 120 }}>Cambio</th>
-                    <th>Issue</th>
-                    <th style={{ width: 140 }}>Story points</th>
+                    <th style={{ width: 170 }}>{tr('Fecha')}</th>
+                    <th style={{ width: 120 }}>{tr('Cambio')}</th>
+                    <th>{tr('Issue')}</th>
+                    <th style={{ width: 140 }}>{tr('Story points')}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {report.scopeChanges.map((c, i) => (
                     <tr key={i} className="clickable" onClick={() => selectIssue(c.issue.key)}>
                       <td className="small">{formatDateTime(c.at)}</td>
-                      <td className="small">{EVENT_LABELS[c.event]}</td>
+                      <td className="small">{tr(EVENT_LABELS[c.event])}</td>
                       <td>
                         <span className="issue-key">{c.issue.key}</span> {c.issue.title}
                       </td>
@@ -216,12 +220,12 @@ function BurndownTab({ projectKey, unit, setUnit }: { projectKey: string; unit: 
           )}
 
           <div className={styles.grid2}>
-            <IssueRefList title={`Completadas (${report.completed.length})`} issues={report.completed} onOpen={selectIssue} empty="Ninguna todavía." />
+            <IssueRefList title={tr('Completadas ({n})', { n: report.completed.length })} issues={report.completed} onOpen={selectIssue} empty={tr('Ninguna todavía.')} />
             <IssueRefList
-              title={`Sin completar (${report.notCompleted.length})`}
+              title={tr('Sin completar ({n})', { n: report.notCompleted.length })}
               issues={report.notCompleted}
               onOpen={selectIssue}
-              empty="¡Todo hecho!"
+              empty={tr('¡Todo hecho!')}
             />
           </div>
         </>
@@ -254,8 +258,8 @@ function VelocityTab({ projectKey, unit, setUnit }: { projectKey: string; unit: 
   if (isLoading) return <Spinner />;
   if (error || !data) return <ErrorMessage error={error} />;
   const series = [
-    { id: 'committed', label: 'Comprometido', color: 'var(--series-1)', kind: 'box' as const },
-    { id: 'completed', label: 'Completado', color: 'var(--series-2)', kind: 'box' as const },
+    { id: 'committed', label: tr('Comprometido'), color: 'var(--series-1)', kind: 'box' as const },
+    { id: 'completed', label: tr('Completado'), color: 'var(--series-2)', kind: 'box' as const },
   ];
   return (
     <>
@@ -263,14 +267,14 @@ function VelocityTab({ projectKey, unit, setUnit }: { projectKey: string; unit: 
         <UnitToggle unit={unit} setUnit={setUnit} />
       </div>
       {!data.sprints.length ? (
-        <EmptyState icon={<ChartColumn size={40} />} title="Aún no hay sprints cerrados">
-          <p>La velocidad compara lo comprometido al iniciar cada sprint con lo completado al cerrarlo.</p>
+        <EmptyState icon={<ChartColumn size={40} />} title={tr('Aún no hay sprints cerrados')}>
+          <p>{tr('La velocidad compara lo comprometido al iniciar cada sprint con lo completado al cerrarlo.')}</p>
         </EmptyState>
       ) : (
         <div className={`card ${styles.chartCard}`}>
           <div className={styles.kpis}>
             <div className={styles.kpi}>
-              <span className="small muted">Media completada ({data.sprints.length} sprints)</span>
+              <span className="small muted">{tr('Media completada ({n} sprints)', { n: data.sprints.length })}</span>
               <strong>
                 {fmtNum(data.averageCompleted)} <span className="small muted">{unitLabel(unit)}</span>
               </strong>
@@ -281,17 +285,17 @@ function VelocityTab({ projectKey, unit, setUnit }: { projectKey: string; unit: 
             categories={data.sprints.map((s) => ({ key: String(s.sprint.id), label: s.sprint.name.replace(/^\S+\s+/, ''), title: `${s.sprint.name} · ${formatDateRange(s.sprint.startDate, s.sprint.endDate)}` }))}
             series={series}
             values={[data.sprints.map((s) => s.committed), data.sprints.map((s) => s.completed)]}
-            reference={{ value: data.averageCompleted, label: `Media ${fmtNum(data.averageCompleted)}` }}
-            ariaLabel={`Velocidad de los últimos ${data.sprints.length} sprints`}
+            reference={{ value: data.averageCompleted, label: tr('Media {value}', { value: fmtNum(data.averageCompleted) }) }}
+            ariaLabel={tr('Velocidad de los últimos {n} sprints', { n: data.sprints.length })}
           />
           <table className="table" style={{ marginTop: 12 }}>
             <thead>
               <tr>
-                <th>Sprint</th>
-                <th>Fechas</th>
-                <th>Comprometido</th>
-                <th>Completado</th>
-                <th>% completado</th>
+                <th>{tr('Sprint')}</th>
+                <th>{tr('Fechas')}</th>
+                <th>{tr('Comprometido')}</th>
+                <th>{tr('Completado')}</th>
+                <th>{tr('% completado')}</th>
               </tr>
             </thead>
             <tbody>
@@ -307,7 +311,7 @@ function VelocityTab({ projectKey, unit, setUnit }: { projectKey: string; unit: 
             </tbody>
           </table>
           <p className="small muted" style={{ margin: '8px 0 0' }}>
-            Comprometido: lo que había en el sprint al iniciarlo. Completado: lo hecho al cerrarlo, incluido lo añadido después.
+            {tr('Comprometido: lo que había en el sprint al iniciarlo. Completado: lo hecho al cerrarlo, incluido lo añadido después.')}
           </p>
         </div>
       )}
@@ -330,7 +334,7 @@ function LegendBoxes({ series }: { series: { id: string; label: string; color: s
 
 // ---- Completadas por semana ----------------------------------------------------
 
-const weekFmt = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'short' });
+const weekFmt = dtf({ day: 'numeric', month: 'short' });
 
 function WeeklyTab({ projectKey, unit, setUnit }: { projectKey: string; unit: ReportUnit; setUnit: (u: ReportUnit) => void }) {
   const { data, isLoading, error } = useCompletedPerWeek(projectKey);
@@ -352,33 +356,33 @@ function WeeklyTab({ projectKey, unit, setUnit }: { projectKey: string; unit: Re
       <div className={`card ${styles.chartCard}`}>
         <div className={styles.kpis}>
           <div className={styles.kpi}>
-            <span className="small muted">Media semanal (semanas completas)</span>
+            <span className="small muted">{tr('Media semanal (semanas completas)')}</span>
             <strong>
               {fmtNum(avg)} <span className="small muted">{unitLabel(unit)}</span>
             </strong>
           </div>
           <div className={styles.kpi}>
-            <span className="small muted">Esta semana</span>
+            <span className="small muted">{tr('Esta semana')}</span>
             <strong>{fmtNum(values.at(-1) ?? 0)}</strong>
           </div>
         </div>
         <ColumnChart
-          categories={data.weeks.map((w) => ({ key: w.weekStart, label: weekFmt.format(parseDateOnly(w.weekStart)), title: `Semana del ${range(w.weekStart)}` }))}
-          series={[{ id: 'done', label: unit === 'points' ? 'Story points' : 'Issues', color: 'var(--series-1)' }]}
+          categories={data.weeks.map((w) => ({ key: w.weekStart, label: weekFmt.format(parseDateOnly(w.weekStart)), title: tr('Semana del {range}', { range: range(w.weekStart) }) }))}
+          series={[{ id: 'done', label: unit === 'points' ? tr('Story points') : tr('Issues'), color: 'var(--series-1)' }]}
           values={[values]}
-          reference={{ value: avg, label: `Media ${fmtNum(avg)}` }}
-          ariaLabel={`Issues completadas por semana en las últimas ${data.weeks.length} semanas`}
+          reference={{ value: avg, label: tr('Media {value}', { value: fmtNum(avg) }) }}
+          ariaLabel={tr('Issues completadas por semana en las últimas {n} semanas', { n: data.weeks.length })}
         />
         <p className="small muted" style={{ margin: '8px 0 0' }}>
-          Historias, tareas y bugs que pasaron a «hecho» cada semana (de lunes a domingo, hora local). No cuentan épicas ni subtareas.
+          {tr('Historias, tareas y bugs que pasaron a «hecho» cada semana (de lunes a domingo, hora local). No cuentan épicas ni subtareas.')}
         </p>
         <DataToggle>
           <table className="table">
             <thead>
               <tr>
-                <th>Semana</th>
-                <th>Issues</th>
-                <th>Story points</th>
+                <th>{tr('Semana')}</th>
+                <th>{tr('Issues')}</th>
+                <th>{tr('Story points')}</th>
               </tr>
             </thead>
             <tbody>

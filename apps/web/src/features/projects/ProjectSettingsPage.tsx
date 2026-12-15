@@ -7,6 +7,7 @@ import { StatusLozenge } from '../../components/icons';
 import { ErrorMessage, Spinner } from '../../components/Misc';
 import { Modal } from '../../components/Modal';
 import { useToast } from '../../components/Toasts';
+import { tr } from '../../i18n';
 import styles from './ProjectSettings.module.css';
 import { DeleteProjectDialog } from './DeleteProjectDialog';
 import { TransitionsSection } from './TransitionsSection';
@@ -19,9 +20,9 @@ export function ProjectSettingsPage() {
   return (
     <div className="page">
       <div className="breadcrumbs">
-        <Link to="/projects">Projects</Link> / <Link to={`/projects/${projectKey}/board`}>{project?.name}</Link>
+        <Link to="/projects">{tr('Projects')}</Link> / <Link to={`/projects/${projectKey}/board`}>{project?.name}</Link>
       </div>
-      <h1 style={{ marginBottom: 20 }}>Configuración del proyecto</h1>
+      <h1 style={{ marginBottom: 20 }}>{tr('Configuración del proyecto')}</h1>
       <DetailsSection />
       <BoardSection />
       <TransitionsSection />
@@ -36,29 +37,31 @@ function TransferSection() {
   const [importing, setImporting] = useState(false);
   return (
     <section className={`card ${styles.section}`}>
-      <h2>Importar y exportar</h2>
+      <h2>{tr('Importar y exportar')}</h2>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24 }}>
         <div>
-          <h3 style={{ marginTop: 0 }}>Importar issues desde CSV</h3>
+          <h3 style={{ marginTop: 0 }}>{tr('Importar issues desde CSV')}</h3>
           <p className="small muted">
-            Crea issues en este proyecto a partir de una hoja de cálculo. Podrás asignar cada columna a un campo y revisar los errores antes de
-            importar; si alguna fila falla, no se importa nada.
+            {tr(
+              'Crea issues en este proyecto a partir de una hoja de cálculo. Podrás asignar cada columna a un campo y revisar los errores antes de importar; si alguna fila falla, no se importa nada.'
+            )}
           </p>
           <button className="btn btn-subtle" onClick={() => setImporting(true)}>
-            <Upload size={16} /> Importar CSV…
+            <Upload size={16} /> {tr('Importar CSV…')}
           </button>
         </div>
         <div>
-          <h3 style={{ marginTop: 0 }}>Exportar el proyecto a JSON</h3>
+          <h3 style={{ marginTop: 0 }}>{tr('Exportar el proyecto a JSON')}</h3>
           <p className="small muted">
-            Copia completa (issues, comentarios, historial, sprints y versiones) que puedes importar en otra instalación de MyWorkflow desde Projects.
-            Para exportar issues a CSV usa la lista de issues o Filters.
+            {tr(
+              'Copia completa (issues, comentarios, historial, sprints y versiones) que puedes importar en otra instalación de MyWorkflow desde Projects. Para exportar issues a CSV usa la lista de issues o Filters.'
+            )}
           </p>
           <button
             className="btn btn-subtle"
             onClick={() => void downloadFromApi(`/export/json?project=${projectKey}`, {}, `${projectKey}.json`).catch((e: Error) => toast.error(e.message))}
           >
-            <Download size={16} /> Exportar JSON
+            <Download size={16} /> {tr('Exportar JSON')}
           </button>
         </div>
       </div>
@@ -91,10 +94,10 @@ function DetailsSection() {
   const dirty = name !== project.name || key !== project.key || description !== project.description;
 
   const save = async () => {
-    if (!PROJECT_KEY_REGEX.test(key)) return toast.error('Clave no válida (2–10 caracteres A-Z/0-9, empieza por letra)');
+    if (!PROJECT_KEY_REGEX.test(key)) return toast.error(tr('Clave no válida (2–10 caracteres A-Z/0-9, empieza por letra)'));
     try {
       const p = await update.mutateAsync({ name, key, description });
-      toast.success('Proyecto actualizado');
+      toast.success(tr('Proyecto actualizado'));
       if (p.key !== projectKey) navigate(`/projects/${p.key}/settings`, { replace: true });
     } catch (e) {
       toast.error((e as Error).message);
@@ -103,29 +106,29 @@ function DetailsSection() {
 
   return (
     <section className={`card ${styles.section}`}>
-      <h2>Detalles</h2>
+      <h2>{tr('Detalles')}</h2>
       <div className={styles.grid}>
         <div className="field">
-          <label>Nombre</label>
+          <label>{tr('Nombre')}</label>
           <input className="input" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} />
         </div>
         <div className="field">
-          <label>Clave</label>
+          <label>{tr('Clave')}</label>
           <input className="input mono" value={key} maxLength={10} onChange={(e) => setKey(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))} />
           {key !== project.key && (
             <span className="field-hint">
-              Las issues pasarán a llamarse {key}-1, {key}-2… Los enlaces con {project.key}-N seguirán funcionando.
+              {tr('Las issues pasarán a llamarse {a}, {b}… Los enlaces con {old} seguirán funcionando.', { a: `${key}-1`, b: `${key}-2`, old: `${project.key}-N` })}
             </span>
           )}
         </div>
       </div>
       <div className="field">
-        <label>Descripción</label>
+        <label>{tr('Descripción')}</label>
         <textarea className="textarea" value={description} onChange={(e) => setDescription(e.target.value)} rows={3} />
       </div>
       <div style={{ display: 'flex', gap: 8 }}>
         <button className="btn btn-primary" disabled={!dirty || update.isPending} onClick={save}>
-          Guardar cambios
+          {tr('Guardar cambios')}
         </button>
         <div className="spacer" />
         <button
@@ -133,18 +136,18 @@ function DetailsSection() {
           onClick={() =>
             archive.mutate(
               { key: project.key, archived: !project.archivedAt },
-              { onSuccess: () => toast.success(project.archivedAt ? 'Proyecto restaurado' : 'Proyecto archivado'), onError: (e) => toast.error(e.message) }
+              { onSuccess: () => toast.success(project.archivedAt ? tr('Proyecto restaurado') : tr('Proyecto archivado')), onError: (e) => toast.error(e.message) }
             )
           }
         >
-          {project.archivedAt ? <><ArchiveRestore size={15} /> Restaurar proyecto</> : <><Archive size={15} /> Archivar proyecto</>}
+          {project.archivedAt ? <><ArchiveRestore size={15} /> {tr('Restaurar proyecto')}</> : <><Archive size={15} /> {tr('Archivar proyecto')}</>}
         </button>
         <button className="btn btn-danger" onClick={() => setDeleting(true)}>
-          <Trash2 size={15} /> Eliminar proyecto
+          <Trash2 size={15} /> {tr('Eliminar proyecto')}
         </button>
       </div>
       {deleting && <DeleteProjectDialog project={project} onClose={() => setDeleting(false)} onDeleted={() => navigate('/projects')} />}
-      {project.archivedAt && <p className="small muted">Un proyecto archivado no admite issues nuevas y no aparece en las listas por defecto.</p>}
+      {project.archivedAt && <p className="small muted">{tr('Un proyecto archivado no admite issues nuevas y no aparece en las listas por defecto.')}</p>}
     </section>
   );
 }
@@ -179,10 +182,11 @@ function BoardSection() {
 
   return (
     <section className={`card ${styles.section}`}>
-      <h2>Board y estados</h2>
+      <h2>{tr('Board y estados')}</h2>
       <p className="muted small" style={{ marginTop: 4 }}>
-        Cada columna del board agrupa uno o más estados. Arrastrar una tarjeta a una columna la pasa al primer estado de esa columna. La
-        categoría de cada estado (Por hacer / En curso / Hecho) se usa para el progreso y los reports.
+        {tr(
+          'Cada columna del board agrupa uno o más estados. Arrastrar una tarjeta a una columna la pasa al primer estado de esa columna. La categoría de cada estado (Por hacer / En curso / Hecho) se usa para el progreso y los reports.'
+        )}
       </p>
 
       <div className={styles.columns}>
@@ -193,12 +197,12 @@ function BoardSection() {
                 className="input input-sm"
                 defaultValue={col.name}
                 onBlur={(e) => e.target.value.trim() && e.target.value !== col.name && m.updateColumn.mutate({ id: col.id, name: e.target.value.trim() }, onErr)}
-                aria-label="Nombre de la columna"
+                aria-label={tr('Nombre de la columna')}
               />
             </div>
             <div className={styles.columnTools}>
-              <label className="small muted" title="Límite de trabajo en curso">
-                Máx.
+              <label className="small muted" title={tr('Límite de trabajo en curso')}>
+                {tr('Máx.')}
                 <input
                   className="input input-sm"
                   style={{ width: 56, marginLeft: 4 }}
@@ -212,17 +216,17 @@ function BoardSection() {
                 />
               </label>
               <div className="spacer" />
-              <button className="btn btn-subtle btn-icon btn-sm" disabled={idx === 0} onClick={() => moveColumn(idx, -1)} title="Mover a la izquierda">
+              <button className="btn btn-subtle btn-icon btn-sm" disabled={idx === 0} onClick={() => moveColumn(idx, -1)} title={tr('Mover a la izquierda')}>
                 <ArrowLeft size={14} />
               </button>
-              <button className="btn btn-subtle btn-icon btn-sm" disabled={idx === columns.length - 1} onClick={() => moveColumn(idx, 1)} title="Mover a la derecha">
+              <button className="btn btn-subtle btn-icon btn-sm" disabled={idx === columns.length - 1} onClick={() => moveColumn(idx, 1)} title={tr('Mover a la derecha')}>
                 <ArrowRight size={14} />
               </button>
               <button
                 className="btn btn-subtle btn-icon btn-sm"
                 disabled={columns.length <= 1}
-                onClick={() => window.confirm(`¿Eliminar la columna "${col.name}"? Sus estados quedarán sin columna.`) && m.deleteColumn.mutate(col.id, onErr)}
-                title="Eliminar columna"
+                onClick={() => window.confirm(tr('¿Eliminar la columna "{name}"? Sus estados quedarán sin columna.', { name: col.name })) && m.deleteColumn.mutate(col.id, onErr)}
+                title={tr('Eliminar columna')}
               >
                 <Trash2 size={14} />
               </button>
@@ -231,47 +235,47 @@ function BoardSection() {
               {statusesOf(col.id).map((s) => (
                 <StatusRow key={s.id} status={s} count={countIn(s.id)} onDelete={() => setDeleting(s)} />
               ))}
-              {statusesOf(col.id).length === 0 && <div className="small muted">Sin estados</div>}
+              {statusesOf(col.id).length === 0 && <div className="small muted">{tr('Sin estados')}</div>}
             </div>
           </div>
         ))}
         <div className={`${styles.column} ${styles.newColumn}`}>
-          <input className="input input-sm" placeholder="Nueva columna" value={newColumn} onChange={(e) => setNewColumn(e.target.value)} />
+          <input className="input input-sm" placeholder={tr('Nueva columna')} value={newColumn} onChange={(e) => setNewColumn(e.target.value)} />
           <button
             className="btn btn-sm"
             disabled={!newColumn.trim()}
             onClick={() => m.createColumn.mutate(newColumn.trim(), { ...onErr, onSuccess: () => setNewColumn('') })}
           >
-            <Plus size={14} /> Añadir columna
+            <Plus size={14} /> {tr('Añadir columna')}
           </button>
         </div>
       </div>
 
       {unmapped.length > 0 && (
         <div className={styles.unmapped}>
-          <h3>Estados sin columna</h3>
-          <p className="small muted">Sus issues no aparecen en el board. Asígnales una columna.</p>
+          <h3>{tr('Estados sin columna')}</h3>
+          <p className="small muted">{tr('Sus issues no aparecen en el board. Asígnales una columna.')}</p>
           {unmapped.map((s) => (
             <StatusRow key={s.id} status={s} count={countIn(s.id)} onDelete={() => setDeleting(s)} />
           ))}
         </div>
       )}
 
-      <h3 style={{ marginTop: 20, marginBottom: 8 }}>Añadir estado</h3>
+      <h3 style={{ marginTop: 20, marginBottom: 8 }}>{tr('Añadir estado')}</h3>
       <div className={styles.addStatus}>
-        <input className="input input-sm" placeholder="Nombre del estado" value={newStatus.name} onChange={(e) => setNewStatus({ ...newStatus, name: e.target.value })} />
+        <input className="input input-sm" placeholder={tr('Nombre del estado')} value={newStatus.name} onChange={(e) => setNewStatus({ ...newStatus, name: e.target.value })} />
         <select className="select select-sm" value={newStatus.category} onChange={(e) => setNewStatus({ ...newStatus, category: e.target.value as StatusCategory })}>
           {STATUS_CATEGORIES.map((c) => (
             <option key={c} value={c}>
-              {STATUS_CATEGORY_LABELS[c]}
+              {tr(STATUS_CATEGORY_LABELS[c])}
             </option>
           ))}
         </select>
         <select className="select select-sm" value={newStatus.columnId ?? ''} onChange={(e) => setNewStatus({ ...newStatus, columnId: e.target.value ? Number(e.target.value) : null })}>
-          <option value="">Sin columna</option>
+          <option value="">{tr('Sin columna')}</option>
           {columns.map((c) => (
             <option key={c.id} value={c.id}>
-              Columna: {c.name}
+              {tr('Columna: {name}', { name: c.name })}
             </option>
           ))}
         </select>
@@ -285,7 +289,7 @@ function BoardSection() {
             )
           }
         >
-          Añadir
+          {tr('Añadir')}
         </button>
       </div>
 
@@ -309,12 +313,12 @@ function StatusRow({ status, count, onDelete }: { status: Status; count: number;
         className="select select-sm"
         style={{ width: 'auto' }}
         value={status.category}
-        title="Categoría"
+        title={tr('Categoría')}
         onChange={(e) => m.updateStatus.mutate({ id: status.id, category: e.target.value as StatusCategory }, onErr)}
       >
         {STATUS_CATEGORIES.map((c) => (
           <option key={c} value={c}>
-            {STATUS_CATEGORY_LABELS[c]}
+            {tr(STATUS_CATEGORY_LABELS[c])}
           </option>
         ))}
       </select>
@@ -322,10 +326,10 @@ function StatusRow({ status, count, onDelete }: { status: Status; count: number;
         className="select select-sm"
         style={{ width: 'auto' }}
         value={status.columnId ?? ''}
-        title="Columna"
+        title={tr('Columna')}
         onChange={(e) => m.updateStatus.mutate({ id: status.id, columnId: e.target.value ? Number(e.target.value) : null }, onErr)}
       >
-        <option value="">Sin columna</option>
+        <option value="">{tr('Sin columna')}</option>
         {config?.columns.map((c) => (
           <option key={c.id} value={c.id}>
             {c.name}
@@ -334,15 +338,15 @@ function StatusRow({ status, count, onDelete }: { status: Status; count: number;
       </select>
       <button
         className="btn btn-subtle btn-icon btn-sm"
-        title="Renombrar"
+        title={tr('Renombrar')}
         onClick={() => {
-          const name = window.prompt('Nuevo nombre del estado', status.name)?.trim();
+          const name = window.prompt(tr('Nuevo nombre del estado'), status.name)?.trim();
           if (name && name !== status.name) m.updateStatus.mutate({ id: status.id, name }, onErr);
         }}
       >
         Aa
       </button>
-      <button className="btn btn-subtle btn-icon btn-sm" title="Eliminar estado" onClick={onDelete}>
+      <button className="btn btn-subtle btn-icon btn-sm" title={tr('Eliminar estado')} onClick={onDelete}>
         <Trash2 size={14} />
       </button>
     </div>
@@ -357,13 +361,13 @@ function DeleteStatusModal({ status, statuses, count, onClose }: { status: Statu
   const [moveTo, setMoveTo] = useState<number | undefined>(others[0]?.id);
   return (
     <Modal
-      title={`Eliminar estado "${status.name}"`}
+      title={tr('Eliminar estado "{name}"', { name: status.name })}
       onClose={onClose}
       width={460}
       footer={
         <>
           <button className="btn btn-subtle" onClick={onClose}>
-            Cancelar
+            {tr('Cancelar')}
           </button>
           <button
             className="btn btn-danger"
@@ -371,18 +375,18 @@ function DeleteStatusModal({ status, statuses, count, onClose }: { status: Statu
             onClick={() =>
               m.deleteStatus.mutate(
                 { id: status.id, moveTo: count ? moveTo : undefined },
-                { onSuccess: () => { toast.success('Estado eliminado'); onClose(); }, onError: (e) => toast.error(e.message) }
+                { onSuccess: () => { toast.success(tr('Estado eliminado')); onClose(); }, onError: (e) => toast.error(e.message) }
               )
             }
           >
-            Eliminar
+            {tr('Eliminar')}
           </button>
         </>
       }
     >
       {count > 0 ? (
         <div className="field">
-          <label>Hay {count} issues en este estado. ¿A qué estado se mueven?</label>
+          <label>{tr('Hay {n} issues en este estado. ¿A qué estado se mueven?', { n: count })}</label>
           <select className="select" value={moveTo} onChange={(e) => setMoveTo(Number(e.target.value))}>
             {others.map((s) => (
               <option key={s.id} value={s.id}>
@@ -392,7 +396,7 @@ function DeleteStatusModal({ status, statuses, count, onClose }: { status: Statu
           </select>
         </div>
       ) : (
-        <p>No hay issues en este estado.</p>
+        <p>{tr('No hay issues en este estado.')}</p>
       )}
     </Modal>
   );

@@ -24,6 +24,7 @@ import { IssueTypeIcon, PriorityIcon, StatusLozenge } from '../../components/ico
 import { ErrorMessage, Spinner } from '../../components/Misc';
 import { ConfirmDialog } from '../../components/Modal';
 import { useToast } from '../../components/Toasts';
+import { tr } from '../../i18n';
 import { formatDateRange } from '../../lib/format';
 import { emptyFilters, matchesFilters, QuickFilters, type BoardFilters } from '../board/QuickFilters';
 import { useSelectIssue } from '../issues/IssueDrawer';
@@ -49,11 +50,11 @@ export function BacklogPage() {
   return (
     <div className="page" style={{ maxWidth: 1100 }}>
       <div className="breadcrumbs">
-        <Link to="/projects">Projects</Link> / <Link to={`/projects/${projectKey}/board`}>{project?.name}</Link>
+        <Link to="/projects">{tr('Projects')}</Link> / <Link to={`/projects/${projectKey}/board`}>{project?.name}</Link>
       </div>
-      <h1 style={{ marginBottom: 12 }}>Backlog</h1>
+      <h1 style={{ marginBottom: 12 }}>{tr('Backlog')}</h1>
       <div style={{ marginBottom: 16 }}>
-        <QuickFilters issues={data.issues} value={filters} onChange={setFilters} epics={epics} placeholder="Buscar en el backlog" />
+        <QuickFilters issues={data.issues} value={filters} onChange={setFilters} epics={epics} placeholder={tr('Buscar en el backlog')} />
       </div>
       <BacklogLists sprints={data.sprints} issues={data.issues} filters={filters} projectKey={projectKey} />
     </div>
@@ -171,7 +172,7 @@ function BacklogLists({ sprints, issues, filters, projectKey }: { sprints: Sprin
       ))}
       <Section
         id={BACKLOG}
-        title="Backlog"
+        title={tr('Backlog')}
         ids={sections[BACKLOG] ?? []}
         allIssues={issues.filter((i) => !i.sprint)}
         byId={byId}
@@ -181,10 +182,10 @@ function BacklogLists({ sprints, issues, filters, projectKey }: { sprints: Sprin
         sprintId={null}
         actions={
           <button className="btn btn-sm" onClick={() => sm.create.mutate({}, { onError: (e) => toast.error(e.message) })} disabled={sm.create.isPending}>
-            Crear sprint
+            {tr('Crear sprint')}
           </button>
         }
-        emptyText="El backlog está vacío."
+        emptyText={tr('El backlog está vacío.')}
       />
       <DragOverlay dropAnimation={{ duration: 150, easing: 'ease-out' }}>
         {activeIssue ? <Row issue={activeIssue} overlay /> : null}
@@ -221,42 +222,42 @@ function SprintSection({
         projectKey={projectKey}
         sprintId={sprint.id}
         title={sprint.name}
-        badge={isActive ? <span className="lozenge lozenge-in_progress">Activo</span> : undefined}
+        badge={isActive ? <span className="lozenge lozenge-in_progress">{tr('Activo')}</span> : undefined}
         subtitle={
           <>
             {formatDateRange(sprint.startDate, sprint.endDate)}
             {sprint.goal && <span className={styles.goal}> · {sprint.goal}</span>}
           </>
         }
-        emptyText="Arrastra issues aquí para planificar este sprint."
+        emptyText={tr('Arrastra issues aquí para planificar este sprint.')}
         actions={
           <>
             {isActive ? (
               <button className="btn btn-sm btn-primary" onClick={() => setModal('complete')}>
-                Completar sprint
+                {tr('Completar sprint')}
               </button>
             ) : (
               <button
                 className={`btn btn-sm ${canStart ? 'btn-primary' : ''}`}
                 disabled={!canStart}
-                title={canStart ? undefined : 'Solo puede haber un sprint activo; empieza por el primero de la lista'}
+                title={canStart ? undefined : tr('Solo puede haber un sprint activo; empieza por el primero de la lista')}
                 onClick={() => setModal('start')}
               >
-                Iniciar sprint
+                {tr('Iniciar sprint')}
               </button>
             )}
             <Dropdown
               align="right"
               trigger={({ toggle }) => (
-                <button className="btn btn-subtle btn-icon btn-sm" onClick={toggle} aria-label="Acciones del sprint">
+                <button className="btn btn-subtle btn-icon btn-sm" onClick={toggle} aria-label={tr('Acciones del sprint')}>
                   <Ellipsis size={16} />
                 </button>
               )}
               items={[
-                { key: 'edit', label: <><Pencil size={14} /> Editar sprint</>, onSelect: () => setModal('edit') },
+                { key: 'edit', label: <><Pencil size={14} /> {tr('Editar sprint')}</>, onSelect: () => setModal('edit') },
                 ...(isActive
                   ? []
-                  : [{ key: 'del', label: <><Trash2 size={14} /> Eliminar sprint</>, danger: true, onSelect: () => setModal('delete') }]),
+                  : [{ key: 'del', label: <><Trash2 size={14} /> {tr('Eliminar sprint')}</>, danger: true, onSelect: () => setModal('delete') }]),
               ]}
             />
           </>
@@ -266,16 +267,16 @@ function SprintSection({
       {modal === 'complete' && <CompleteSprintModal sprint={sprint} projectKey={projectKey} onClose={() => setModal(null)} />}
       {modal === 'delete' && (
         <ConfirmDialog
-          title={`¿Eliminar ${sprint.name}?`}
-          message={<p>Sus {sprint.issueCount} issues volverán al backlog.</p>}
-          confirmLabel="Eliminar"
+          title={tr('¿Eliminar {name}?', { name: sprint.name })}
+          message={<p>{tr('Sus {n} issues volverán al backlog.', { n: sprint.issueCount })}</p>}
+          confirmLabel={tr('Eliminar')}
           danger
           busy={sm.remove.isPending}
           onCancel={() => setModal(null)}
           onConfirm={() =>
             sm.remove.mutate(sprint.id, {
               onSuccess: () => {
-                toast.success('Sprint eliminado');
+                toast.success(tr('Sprint eliminado'));
                 setModal(null);
               },
               onError: (e) => toast.error(e.message),
@@ -325,17 +326,17 @@ function Section({
   return (
     <section className={styles.section}>
       <header className={styles.header}>
-        <button className="btn btn-subtle btn-icon btn-sm" onClick={() => setCollapsed((c) => !c)} aria-label={collapsed ? 'Expandir' : 'Contraer'}>
+        <button className="btn btn-subtle btn-icon btn-sm" onClick={() => setCollapsed((c) => !c)} aria-label={collapsed ? tr('Expandir') : tr('Contraer')}>
           {collapsed ? <ChevronRight size={16} /> : <ChevronDown size={16} />}
         </button>
         <h2 className={styles.title}>{title}</h2>
         {badge}
         <span className="small muted">{subtitle}</span>
         <span className="small muted">
-          ({allIssues.length} {allIssues.length === 1 ? 'issue' : 'issues'})
+          {allIssues.length === 1 ? tr('(1 issue)') : tr('({n} issues)', { n: allIssues.length })}
         </span>
         <div className="spacer" />
-        <span className={styles.points} title="Story points: por hacer / en curso / hecho">
+        <span className={styles.points} title={tr('Story points: por hacer / en curso / hecho')}>
           <span className={`${styles.pt} ${styles.ptTodo}`}>{points[0]}</span>
           <span className={`${styles.pt} ${styles.ptProgress}`}>{points[1]}</span>
           <span className={`${styles.pt} ${styles.ptDone}`}>{points[2]}</span>
@@ -351,7 +352,7 @@ function Section({
                 return it ? <SortableRow key={issueId} issue={it} selected={it.key === selected} onOpen={() => onOpen(it.key)} /> : null;
               })}
             </SortableContext>
-            {ids.length === 0 && <div className={styles.empty}>{allIssues.length ? 'Ninguna issue coincide con los filtros.' : emptyText}</div>}
+            {ids.length === 0 && <div className={styles.empty}>{allIssues.length ? tr('Ninguna issue coincide con los filtros.') : emptyText}</div>}
           </div>
           <InlineCreate projectKey={projectKey} sprintId={sprintId} />
         </>
@@ -395,7 +396,7 @@ function Row({ issue, selected, overlay }: { issue: Issue; selected?: boolean; o
         ))}
       </span>
       <StatusLozenge name={issue.status.name} category={issue.status.category} />
-      <span className="badge" title="Story points" style={{ minWidth: 26 }}>
+      <span className="badge" title={tr('Story points')} style={{ minWidth: 26 }}>
         {issue.storyPoints ?? '–'}
       </span>
       <PriorityIcon priority={issue.priority} />
@@ -413,7 +414,7 @@ function InlineCreate({ projectKey, sprintId }: { projectKey: string; sprintId: 
   if (!open) {
     return (
       <button className={styles.create} onClick={() => setOpen(true)}>
-        <Plus size={15} /> Crear issue
+        <Plus size={15} /> {tr('Crear issue')}
       </button>
     );
   }
@@ -427,14 +428,14 @@ function InlineCreate({ projectKey, sprintId }: { projectKey: string; sprintId: 
   return (
     <div className={styles.createForm}>
       <select className="select select-sm" style={{ width: 110 }} value={type} onChange={(e) => setType(e.target.value as typeof type)}>
-        <option value="story">Historia</option>
-        <option value="task">Tarea</option>
-        <option value="bug">Bug</option>
+        <option value="story">{tr('Historia')}</option>
+        <option value="task">{tr('Tarea')}</option>
+        <option value="bug">{tr('Bug')}</option>
       </select>
       <input
         className="input input-sm"
         autoFocus
-        placeholder="¿Qué hay que hacer? (Enter para crear, Esc para cerrar)"
+        placeholder={tr('¿Qué hay que hacer? (Enter para crear, Esc para cerrar)')}
         value={title}
         onChange={(e) => setTitle(e.target.value)}
         onKeyDown={(e) => {
@@ -443,10 +444,10 @@ function InlineCreate({ projectKey, sprintId }: { projectKey: string; sprintId: 
         }}
       />
       <button className="btn btn-primary btn-sm" onClick={submit} disabled={create.isPending}>
-        Crear
+        {tr('Crear')}
       </button>
       <button className="btn btn-subtle btn-sm" onClick={() => setOpen(false)}>
-        Cancelar
+        {tr('Cancelar')}
       </button>
     </div>
   );

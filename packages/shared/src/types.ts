@@ -1,11 +1,13 @@
 import type {
   GadgetType,
   IssueType,
+  Language,
   LinkType,
   Priority,
   ReportUnit,
   SprintState,
   StatusCategory,
+  Theme,
   VersionStatus,
   WhiteboardNodeType,
 } from './constants';
@@ -16,6 +18,14 @@ export interface User {
   name: string;
   email: string | null;
   avatarColor: string;
+}
+
+/** Ajustes del usuario (menú del perfil). `User.name` = nombre y apellido juntos. */
+export interface UserSettings {
+  language: Language;
+  theme: Theme;
+  firstName: string;
+  lastName: string;
 }
 
 export interface Project {

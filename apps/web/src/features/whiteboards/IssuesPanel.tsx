@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useCreateIssue, useProjects, useSearch } from '../../api/hooks';
 import { IssueTypeIcon, StatusLozenge } from '../../components/icons';
 import { Modal } from '../../components/Modal';
+import { tr } from '../../i18n';
 
 export const ISSUE_DND_TYPE = 'application/x-myworkflow-issue';
 
@@ -25,21 +26,21 @@ export function IssuesPanel({ onClose, onAdd, onBoard }: { onClose: () => void; 
   });
 
   return (
-    <aside className="wb-panel" aria-label="Añadir issues">
+    <aside className="wb-panel" aria-label={tr('Añadir issues')}>
       <div className="wb-panel-head">
-        <strong>Issues</strong>
+        <strong>{tr('Issues')}</strong>
         <span className="spacer" />
-        <button className="btn btn-subtle btn-icon btn-sm" onClick={onClose} aria-label="Cerrar panel">
+        <button className="btn btn-subtle btn-icon btn-sm" onClick={onClose} aria-label={tr('Cerrar panel')}>
           <X size={16} />
         </button>
       </div>
       <div className="wb-panel-filters">
         <div className="wb-panel-search">
           <Search size={14} />
-          <input className="input" placeholder="Buscar por clave o texto" value={text} onChange={(e) => setText(e.target.value)} autoFocus />
+          <input className="input" placeholder={tr('Buscar por clave o texto')} value={text} onChange={(e) => setText(e.target.value)} autoFocus />
         </div>
-        <select className="select" value={projectKey} onChange={(e) => setProjectKey(e.target.value)} aria-label="Proyecto">
-          <option value="">Todos los proyectos</option>
+        <select className="select" value={projectKey} onChange={(e) => setProjectKey(e.target.value)} aria-label={tr('Proyecto')}>
+          <option value="">{tr('Todos los proyectos')}</option>
           {projects?.map((p) => (
             <option key={p.id} value={p.key}>
               {p.name} ({p.key})
@@ -47,7 +48,7 @@ export function IssuesPanel({ onClose, onAdd, onBoard }: { onClose: () => void; 
           ))}
         </select>
       </div>
-      <p className="wb-panel-hint">Arrastra una issue al lienzo o haz clic para añadirla.</p>
+      <p className="wb-panel-hint">{tr('Arrastra una issue al lienzo o haz clic para añadirla.')}</p>
       <ul className="wb-panel-list" aria-busy={isFetching}>
         {results?.map((i) => {
           const already = onBoard.has(i.id);
@@ -61,18 +62,18 @@ export function IssuesPanel({ onClose, onAdd, onBoard }: { onClose: () => void; 
                   e.dataTransfer.effectAllowed = 'copy';
                 }}
                 onClick={() => onAdd(i)}
-                title={already ? 'Ya está en el whiteboard (se añadirá otra tarjeta)' : 'Añadir al whiteboard'}
+                title={already ? tr('Ya está en el whiteboard (se añadirá otra tarjeta)') : tr('Añadir al whiteboard')}
               >
                 <IssueTypeIcon type={i.type} size={16} />
                 <span className="wb-panel-item-text">
                   <span className="wb-panel-key">{i.key}</span> {i.title}
                 </span>
-                {already ? <Check size={14} className="wb-panel-check" aria-label="En el whiteboard" /> : <StatusLozenge name={i.status.name} category={i.status.category} />}
+                {already ? <Check size={14} className="wb-panel-check" aria-label={tr('En el whiteboard')} /> : <StatusLozenge name={i.status.name} category={i.status.category} />}
               </button>
             </li>
           );
         })}
-        {results && !results.length && <li className="wb-panel-empty">Sin resultados</li>}
+        {results && !results.length && <li className="wb-panel-empty">{tr('Sin resultados')}</li>}
       </ul>
     </aside>
   );
@@ -91,8 +92,8 @@ export function ConvertToIssueModal({ text, onClose, onCreated }: { text: string
   const key = projectKey || projects?.[0]?.key || '';
   const submit = async () => {
     setError(null);
-    if (!key) return setError('Crea antes un proyecto');
-    if (!title.trim()) return setError('El resumen es obligatorio');
+    if (!key) return setError(tr('Crea antes un proyecto'));
+    if (!title.trim()) return setError(tr('El resumen es obligatorio'));
     try {
       const input: CreateIssueInput = { projectKey: key, type, title: title.trim() };
       const issue = await create.mutateAsync(input);
@@ -104,22 +105,22 @@ export function ConvertToIssueModal({ text, onClose, onCreated }: { text: string
   };
   return (
     <Modal
-      title="Convertir en issue"
+      title={tr('Convertir en issue')}
       onClose={onClose}
       width={480}
       footer={
         <>
           <button className="btn btn-subtle" onClick={onClose}>
-            Cancelar
+            {tr('Cancelar')}
           </button>
           <button className="btn btn-primary" onClick={() => void submit()} disabled={create.isPending}>
-            Crear issue
+            {tr('Crear issue')}
           </button>
         </>
       }
     >
       <div className="field">
-        <label className="required">Proyecto</label>
+        <label className="required">{tr('Proyecto')}</label>
         <select className="select" value={key} onChange={(e) => setProjectKey(e.target.value)}>
           {projects?.map((p) => (
             <option key={p.id} value={p.key}>
@@ -129,17 +130,17 @@ export function ConvertToIssueModal({ text, onClose, onCreated }: { text: string
         </select>
       </div>
       <div className="field">
-        <label className="required">Tipo</label>
+        <label className="required">{tr('Tipo')}</label>
         <select className="select" value={type} onChange={(e) => setType(e.target.value as IssueType)}>
           {CONVERTIBLE_TYPES.map((t) => (
             <option key={t} value={t}>
-              {ISSUE_TYPE_LABELS[t]}
+              {tr(ISSUE_TYPE_LABELS[t])}
             </option>
           ))}
         </select>
       </div>
       <div className="field">
-        <label className="required">Resumen</label>
+        <label className="required">{tr('Resumen')}</label>
         <input className="input" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={255} autoFocus />
       </div>
       {error && <div className="field-error">{error}</div>}

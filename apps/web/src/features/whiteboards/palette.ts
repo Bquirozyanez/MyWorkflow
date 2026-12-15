@@ -2,6 +2,7 @@
  * Paleta acotada de las pizarras: relleno suave + borde del mismo tono. El texto va siempre en
  * tinta oscura (--c-text), que da contraste AA (≥ 7:1) sobre todos los rellenos.
  */
+/** Las etiquetas (`label`) van en español: se traducen al pintarlas con `tr()`. */
 export const SHAPE_COLORS = {
   white: { label: 'Blanco', fill: '#ffffff', stroke: '#8a96a8' },
   gray: { label: 'Gris', fill: '#eef1f6', stroke: '#7b8597' },
@@ -31,8 +32,9 @@ export const STICKY_COLOR_KEYS = Object.keys(STICKY_COLORS) as StickyColor[];
 export const FONT_SIZES = { s: 12, m: 14, l: 20, xl: 28 } as const;
 export type FontSize = keyof typeof FONT_SIZES;
 
-export const CONNECTOR_COLOR = '#4a5568';
-export const CONNECTOR_SELECTED = '#2457c5';
+/** Conectores: siguen al tema (variables de global.css). */
+export const CONNECTOR_COLOR = 'var(--c-connector)';
+export const CONNECTOR_SELECTED = 'var(--c-primary)';
 
 /** Color de relleno/borde para la miniatura y el minimapa. */
 export function previewColors(type: string, color?: string): { fill: string; stroke: string } {

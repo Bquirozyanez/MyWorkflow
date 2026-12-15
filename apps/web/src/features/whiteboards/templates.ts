@@ -1,4 +1,5 @@
 import type { WhiteboardContentInput } from '@myworkflow/shared';
+import { tr } from '../../i18n';
 import { layoutMindmaps } from './mindmap';
 import { todayDateOnly } from '../../lib/format';
 import { shiftDate } from '../../lib/timeline';
@@ -36,27 +37,27 @@ function flowchart(): WhiteboardContentInput {
   return {
     version: 1,
     nodes: [
-      { id: 'frame', type: 'frame' as const, position: { x: -40, y: -80 }, width: 1200, height: 440, zIndex: -1, data: { title: 'Proceso de solicitud' } },
-      shape('start', 40, 104, 'terminal', 'Inicio', 'green', 144, 56),
-      shape('receive', 248, 96, 'process', 'Recibir solicitud', 'blue'),
-      shape('check', 472, 80, 'decision', '¿Está completa?', 'yellow', 176, 104),
-      shape('fix', 472, 248, 'process', 'Pedir datos que faltan', 'orange'),
-      shape('save', 712, 96, 'database', 'Registrar', 'teal', 144, 72),
-      shape('end', 920, 104, 'terminal', 'Fin', 'red', 144, 56),
+      { id: 'frame', type: 'frame' as const, position: { x: -40, y: -80 }, width: 1200, height: 440, zIndex: -1, data: { title: tr('Proceso de solicitud') } },
+      shape('start', 40, 104, 'terminal', tr('Inicio'), 'green', 144, 56),
+      shape('receive', 248, 96, 'process', tr('Recibir solicitud'), 'blue'),
+      shape('check', 472, 80, 'decision', tr('¿Está completa?'), 'yellow', 176, 104),
+      shape('fix', 472, 248, 'process', tr('Pedir datos que faltan'), 'orange'),
+      shape('save', 712, 96, 'database', tr('Registrar'), 'teal', 144, 72),
+      shape('end', 920, 104, 'terminal', tr('Fin'), 'red', 144, 56),
       {
         id: 'note',
         type: 'sticky' as const,
         position: { x: 712, y: 216 },
         width: 200,
         height: 120,
-        data: { text: 'Doble clic para editar un texto. Arrastra desde un punto azul para conectar.', color: 'yellow', fontSize: 's' },
+        data: { text: tr('Doble clic para editar un texto. Arrastra desde un punto azul para conectar.'), color: 'yellow', fontSize: 's' },
       },
     ].map((n) => (n.id === 'frame' ? n : { ...n, parentId: 'frame' })),
     edges: [
       edge('e1', 'start', 'receive'),
       edge('e2', 'receive', 'check'),
-      edge('e3', 'check', 'save', 'r', 'l', 'Sí'),
-      edge('e4', 'check', 'fix', 'b', 't', 'No'),
+      edge('e3', 'check', 'save', 'r', 'l', tr('Sí')),
+      edge('e4', 'check', 'fix', 'b', 't', tr('No')),
       edge('e5', 'fix', 'receive', 'l', 'b'),
       edge('e6', 'save', 'end'),
     ],
@@ -66,9 +67,9 @@ function flowchart(): WhiteboardContentInput {
 /** Ideas sueltas: tres columnas de notas dentro de marcos. */
 function brainstorm(): WhiteboardContentInput {
   const cols = [
-    { id: 'c1', title: 'Qué funciona', color: 'green', notes: ['Reuniones cortas', 'Tablero visible'] },
-    { id: 'c2', title: 'Qué mejorar', color: 'orange', notes: ['Estimaciones', 'Revisar bugs antes'] },
-    { id: 'c3', title: 'Ideas', color: 'blue', notes: ['Plantillas de issues'] },
+    { id: 'c1', title: tr('Qué funciona'), color: 'green', notes: [tr('Reuniones cortas'), tr('Tablero visible')] },
+    { id: 'c2', title: tr('Qué mejorar'), color: 'orange', notes: [tr('Estimaciones'), tr('Revisar bugs antes')] },
+    { id: 'c3', title: tr('Ideas'), color: 'blue', notes: [tr('Plantillas de issues')] },
   ];
   const nodes: WhiteboardContentInput['nodes'] = [];
   cols.forEach((c, i) => {
@@ -93,12 +94,12 @@ function brainstorm(): WhiteboardContentInput {
 /** Mapa mental de ejemplo: raíz con cuatro ramas repartidas a ambos lados. */
 function mindmap(): WhiteboardContentInput {
   const branches: [string, string[]][] = [
-    ['Objetivos', ['Lanzar la beta', 'Medir el uso']],
-    ['Tareas', ['Diseño', 'Desarrollo', 'Pruebas']],
-    ['Riesgos', ['Plazos ajustados']],
-    ['Ideas', ['Plantillas', 'Integraciones']],
+    [tr('Objetivos'), [tr('Lanzar la beta'), tr('Medir el uso')]],
+    [tr('Tareas'), [tr('Diseño'), tr('Desarrollo'), tr('Pruebas')]],
+    [tr('Riesgos'), [tr('Plazos ajustados')]],
+    [tr('Ideas'), [tr('Plantillas'), tr('Integraciones')]],
   ];
-  const nodes: BoardNode[] = [{ id: 'root', type: 'mindmap', position: { x: 0, y: 0 }, data: { text: 'Proyecto' } }];
+  const nodes: BoardNode[] = [{ id: 'root', type: 'mindmap', position: { x: 0, y: 0 }, data: { text: tr('Proyecto') } }];
   branches.forEach(([text, kids], i) => {
     const id = `b${i}`;
     nodes.push({ id, type: 'mindmap', position: { x: 0, y: 0 }, data: { text, mmParent: 'root', side: i % 2 ? 'left' : 'right', order: i } });
@@ -137,15 +138,15 @@ function samplePlan(title: string): GanttData {
   const m = thisMonday();
   const d = (n: number) => shiftDate(m, n);
   const rows: GanttRow[] = [
-    { id: 'g1', kind: 'group', name: 'Descubrimiento' },
-    { id: 't1', kind: 'task', group: 'g1', name: 'Entrevistas', start: d(0), end: d(4), progress: 100, color: 'blue', assignee: 'Ana' },
-    { id: 't2', kind: 'task', group: 'g1', name: 'Requisitos', start: d(5), end: d(11), progress: 60, color: 'blue', assignee: 'Luis' },
-    { id: 'h1', kind: 'milestone', group: 'g1', name: 'Alcance aprobado', date: d(11), color: 'purple' },
-    { id: 'g2', kind: 'group', name: 'Construcción' },
-    { id: 't3', kind: 'task', group: 'g2', name: 'Diseño', start: d(12), end: d(20), progress: 20, color: 'teal' },
-    { id: 't4', kind: 'task', group: 'g2', name: 'Desarrollo', start: d(19), end: d(39), progress: 0, color: 'green' },
-    { id: 't5', kind: 'task', group: 'g2', name: 'Pruebas', start: d(40), end: d(46), progress: 0, color: 'orange' },
-    { id: 'h2', kind: 'milestone', name: 'Lanzamiento', date: d(47), color: 'red' },
+    { id: 'g1', kind: 'group', name: tr('Descubrimiento') },
+    { id: 't1', kind: 'task', group: 'g1', name: tr('Entrevistas'), start: d(0), end: d(4), progress: 100, color: 'blue', assignee: 'Ana' },
+    { id: 't2', kind: 'task', group: 'g1', name: tr('Requisitos'), start: d(5), end: d(11), progress: 60, color: 'blue', assignee: 'Luis' },
+    { id: 'h1', kind: 'milestone', group: 'g1', name: tr('Alcance aprobado'), date: d(11), color: 'purple' },
+    { id: 'g2', kind: 'group', name: tr('Construcción') },
+    { id: 't3', kind: 'task', group: 'g2', name: tr('Diseño'), start: d(12), end: d(20), progress: 20, color: 'teal' },
+    { id: 't4', kind: 'task', group: 'g2', name: tr('Desarrollo'), start: d(19), end: d(39), progress: 0, color: 'green' },
+    { id: 't5', kind: 'task', group: 'g2', name: tr('Pruebas'), start: d(40), end: d(46), progress: 0, color: 'orange' },
+    { id: 'h2', kind: 'milestone', name: tr('Lanzamiento'), date: d(47), color: 'red' },
   ];
   return {
     title,
@@ -163,7 +164,7 @@ function samplePlan(title: string): GanttData {
 function gantt(): WhiteboardContentInput {
   return {
     version: 1,
-    nodes: [{ id: 'gantt', type: 'gantt', position: { x: 0, y: 0 }, width: 1040, height: 460, data: samplePlan('Plan del proyecto') }],
+    nodes: [{ id: 'gantt', type: 'gantt', position: { x: 0, y: 0 }, width: 1040, height: 460, data: samplePlan(tr('Plan del proyecto')) }],
     edges: [],
   };
 }
@@ -182,14 +183,15 @@ function projectPlan(): WhiteboardContentInput {
         width: 1200,
         height: 560,
         zIndex: -1,
-        data: { title: 'Planificación' },
+        data: { title: tr('Planificación') },
       },
-      { id: 'gantt', type: 'gantt', parentId: 'frame-plan', position: { x: 40, y: 48 }, width: 1120, height: 472, data: samplePlan('Calendario') },
+      { id: 'gantt', type: 'gantt', parentId: 'frame-plan', position: { x: 40, y: 48 }, width: 1120, height: 472, data: samplePlan(tr('Calendario')) },
     ],
     edges: flow.edges,
   };
 }
 
+/** Nombre y descripción en español: se traducen al mostrarlos con `tr()`. */
 export const TEMPLATES: WhiteboardTemplate[] = [
   { id: 'blank', name: 'En blanco', description: 'Un lienzo vacío.', build: () => undefined },
   { id: 'flowchart', name: 'Diagrama de flujo', description: 'Formas conectadas con una decisión.', build: flowchart },

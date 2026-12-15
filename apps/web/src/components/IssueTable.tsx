@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { daysUntil, formatDateOnly, formatRelative } from '../lib/format';
 import { Avatar } from './Avatar';
 import { IssueTypeIcon, PriorityIcon, StatusLozenge } from './icons';
+import { tr } from '../i18n';
 
 export type IssueSort = NonNullable<SearchQuery['sort']>;
 
@@ -44,26 +45,26 @@ export function IssueTable({ issues, sort, onSort, onOpen, selectedKey, showSpri
       <table className="table" style={{ minWidth: 1040 + (showSprint ? 140 : 0) + (showVersion ? 110 : 0) }}>
         <thead>
           <tr>
-            <Th width={44}>Tipo</Th>
+            <Th width={44}>{tr('Tipo')}</Th>
             <Th field="key" width={96}>
-              Clave
+              {tr('Clave')}
             </Th>
-            <Th>Resumen</Th>
+            <Th>{tr('Resumen')}</Th>
             <Th field="status" width={130}>
-              Estado
+              {tr('Estado')}
             </Th>
             <Th field="priority" width={64}>
-              Prior.
+              {tr('Prior.')}
             </Th>
-            <Th width={150}>Responsable</Th>
-            {showSprint && <Th width={140}>Sprint</Th>}
-            {showVersion && <Th width={110}>Versión</Th>}
-            <Th>Etiquetas</Th>
+            <Th width={150}>{tr('Responsable')}</Th>
+            {showSprint && <Th width={140}>{tr('Sprint')}</Th>}
+            {showVersion && <Th width={110}>{tr('Versión')}</Th>}
+            <Th>{tr('Etiquetas')}</Th>
             <Th field="due" width={110}>
-              Vence
+              {tr('Vence')}
             </Th>
             <Th field="updated" width={120}>
-              Actualizada
+              {tr('Actualizada')}
             </Th>
             {extra && <Th width={extra.width}>{extra.header}</Th>}
           </tr>
@@ -98,7 +99,7 @@ export function IssueTable({ issues, sort, onSort, onOpen, selectedKey, showSpri
               </td>
               <td>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                  <Avatar user={i.assignee} size={22} /> <span className="small">{i.assignee?.name ?? 'Sin asignar'}</span>
+                  <Avatar user={i.assignee} size={22} /> <span className="small">{i.assignee?.name ?? tr('Sin asignar')}</span>
                 </span>
               </td>
               {showSprint && (

@@ -22,6 +22,7 @@ import { useBoardConfig, useMe, useMoveIssue, useProject, useProjectIssues, useS
 import { useOpenCreateIssue } from '../../app/CreateIssueContext';
 import { ErrorMessage, Spinner } from '../../components/Misc';
 import { useToast } from '../../components/Toasts';
+import { tr } from '../../i18n';
 import { useSelectIssue } from '../issues/IssueDrawer';
 import { CompleteSprintModal } from '../sprints/SprintModals';
 import { parseDateOnly } from '../../lib/format';
@@ -51,26 +52,26 @@ export function BoardPage() {
     <div className={styles.page}>
       <div className={styles.header}>
         <div className="breadcrumbs">
-          <Link to="/projects">Projects</Link> / <Link to={`/projects/${projectKey}/board`}>{project?.name}</Link>
+          <Link to="/projects">{tr('Projects')}</Link> / <Link to={`/projects/${projectKey}/board`}>{project?.name}</Link>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <h1>{active ? active.name : `Board ${project?.key ?? ''}`}</h1>
+          <h1>{active ? active.name : tr('Board {key}', { key: project?.key ?? '' })}</h1>
           {active && <DaysLeft sprint={active} />}
           <div className="spacer" />
           {active && (
             <button className="btn btn-primary btn-sm" onClick={() => setCompleting(true)}>
-              Completar sprint
+              {tr('Completar sprint')}
             </button>
           )}
           <Link to={`/projects/${projectKey}/settings`} className="btn btn-subtle btn-sm">
-            <Settings size={15} /> Configurar board
+            <Settings size={15} /> {tr('Configurar board')}
           </Link>
         </div>
         {active?.goal && <p className={styles.goal}>{active.goal}</p>}
         {!active && (
           <p className={styles.notice}>
-            <Info size={15} /> No hay ningún sprint activo: se muestran todas las issues del proyecto.{' '}
-            <Link to={`/projects/${projectKey}/backlog`}>Planifica e inicia un sprint en el Backlog</Link>.
+            <Info size={15} /> {tr('No hay ningún sprint activo: se muestran todas las issues del proyecto.')}{' '}
+            <Link to={`/projects/${projectKey}/backlog`}>{tr('Planifica e inicia un sprint en el Backlog')}</Link>.
           </p>
         )}
         <QuickFilters issues={issues} value={filters} onChange={setFilters} />
@@ -86,7 +87,14 @@ function DaysLeft({ sprint }: { sprint: Sprint }) {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   const days = Math.round((parseDateOnly(sprint.endDate).getTime() - today.getTime()) / 86_400_000);
-  const text = days > 1 ? `Quedan ${days} días` : days === 1 ? 'Queda 1 día' : days === 0 ? 'Termina hoy' : `Terminó hace ${-days} días`;
+  const text =
+    days > 1
+      ? tr('Quedan {n} días', { n: days })
+      : days === 1
+        ? tr('Queda 1 día')
+        : days === 0
+          ? tr('Termina hoy')
+          : tr('Terminó hace {n} días', { n: -days });
   return (
     <span className="small muted" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
       <Clock size={14} /> {text}
@@ -245,8 +253,8 @@ function Board({
     <>
       {unmapped.length > 0 && (
         <div className={styles.notice}>
-          Hay estados sin columna ({unmapped.map((s) => s.name).join(', ')}): sus issues no aparecen en el board.{' '}
-          <Link to={`/projects/${projectKey}/settings`}>Configurar</Link>
+          {tr('Hay estados sin columna ({names}): sus issues no aparecen en el board.', { names: unmapped.map((s) => s.name).join(', ') })}{' '}
+          <Link to={`/projects/${projectKey}/settings`}>{tr('Configurar')}</Link>
         </div>
       )}
       <DndContext
@@ -275,7 +283,7 @@ function Board({
                 </SortableContext>
                 {col.position === Math.min(...config.columns.map((c) => c.position)) && (
                   <button className={styles.addCard} onClick={() => openCreate({ projectKey, statusId: columnStatuses.get(col.id)?.[0], sprintId })}>
-                    <Plus size={15} /> Crear issue
+                    <Plus size={15} /> {tr('Crear issue')}
                   </button>
                 )}
               </Column>
@@ -299,7 +307,7 @@ function Column({ column, id, count, disabled, children }: { column: BoardColumn
         <span className="truncate">{column.name}</span>
         <span className={styles.count}>
           {count}
-          {column.wipLimit != null && ` / máx. ${column.wipLimit}`}
+          {column.wipLimit != null && ` / ${tr('máx. {n}', { n: column.wipLimit })}`}
         </span>
       </header>
       <div ref={setNodeRef} className={`${styles.cards} ${isOver ? styles.over : ''}`}>

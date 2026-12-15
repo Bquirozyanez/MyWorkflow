@@ -8,10 +8,12 @@ import { EmptyState, ErrorMessage, Spinner } from '../../components/Misc';
 import { useToast } from '../../components/Toasts';
 import { formatDateOnly, parseDateOnly, toDateOnly } from '../../lib/format';
 import { addDays, diffDays, monthFmt, monthShort, quarterLabel, ticks, timelineRange } from '../../lib/timeline';
+import { tr } from '../../i18n';
 import { useSelectIssue } from '../issues/IssueDrawer';
 import styles from './Roadmap.module.css';
 
 type Scale = 'weeks' | 'months' | 'quarters';
+// Etiquetas en español: se traducen al pintar.
 const SCALES: { id: Scale; label: string; dayW: number }[] = [
   { id: 'weeks', label: 'Semanas', dayW: 30 },
   { id: 'months', label: 'Meses', dayW: 8 },
@@ -150,7 +152,7 @@ export function RoadmapPage() {
     try {
       const epic = await create.mutateAsync({ projectKey, type: 'epic', title });
       setNewTitle('');
-      toast.success(`${epic.key} creada`);
+      toast.success(tr('{key} creada', { key: epic.key }));
     } catch (e) {
       toast.error((e as Error).message);
     }
@@ -167,9 +169,9 @@ export function RoadmapPage() {
           className={styles.schedule}
           style={{ left: Math.max(0, range.today) * dayW }}
           onClick={() => save(issue, { s: range.today, e: range.today + DEFAULT_SPAN, partial: false })}
-          title="Le da 2 semanas a partir de hoy"
+          title={tr('Le da 2 semanas a partir de hoy')}
         >
-          <Plus size={12} style={{ verticalAlign: -2 }} /> Planificar
+          <Plus size={12} style={{ verticalAlign: -2 }} /> {tr('Planificar')}
         </button>
       );
     }
@@ -178,7 +180,7 @@ export function RoadmapPage() {
     const done = kids.filter((k) => k.status.category === 'done').length;
     const pct = kids.length ? done / kids.length : issue.status.category === 'done' ? 1 : 0;
     const colors = isEpic
-      ? { bg: '#ece5f9', fg: '#4b2a8a', fill: 'var(--type-epic)' }
+      ? { bg: 'var(--c-epic-soft)', fg: 'var(--c-epic-text)', fill: 'var(--type-epic)' }
       : issue.status.category === 'done'
         ? { bg: 'var(--cat-done-bg)', fg: 'var(--cat-done-fg)', fill: 'transparent' }
         : issue.status.category === 'in_progress'
@@ -186,7 +188,7 @@ export function RoadmapPage() {
           : { bg: 'var(--cat-todo-bg)', fg: 'var(--cat-todo-fg)', fill: 'transparent' };
     const left = sp.s * dayW;
     const w = Math.max(dayW, (sp.e - sp.s + 1) * dayW);
-    const label = `${issue.key} · ${formatDateOnly(dateAt(sp.s))} – ${formatDateOnly(dateAt(sp.e))}${sp.partial ? ' (falta una fecha)' : ''}`;
+    const label = `${issue.key} · ${formatDateOnly(dateAt(sp.s))} – ${formatDateOnly(dateAt(sp.e))}${sp.partial ? tr(' (falta una fecha)') : ''}`;
     return (
       <>
         <div
@@ -195,7 +197,7 @@ export function RoadmapPage() {
           title={label}
           role="button"
           tabIndex={0}
-          aria-label={`${issue.title}: ${label}. Flechas para mover un día; Mayús+flechas para cambiar el fin.`}
+          aria-label={tr('{title}: {label}. Flechas para mover un día; Mayús+flechas para cambiar el fin.', { title: issue.title, label })}
           onPointerDown={(e) => startDrag(e, issue, base, 'move')}
           onKeyDown={(e) => {
             if (e.key === 'Enter') return selectIssue(issue.key);
@@ -212,7 +214,7 @@ export function RoadmapPage() {
         </div>
         {isEpic && kids.length > 0 && (
           <div className={styles.afterBar} style={{ left: left + w }}>
-            {done}/{kids.length} hechas
+            {tr('{done}/{total} hechas', { done, total: kids.length })}
           </div>
         )}
       </>
@@ -235,38 +237,38 @@ export function RoadmapPage() {
   return (
     <div className={styles.page}>
       <div className="breadcrumbs">
-        <Link to="/projects">Projects</Link> / <Link to={`/projects/${projectKey}/board`}>{project?.name}</Link>
+        <Link to="/projects">{tr('Projects')}</Link> / <Link to={`/projects/${projectKey}/board`}>{project?.name}</Link>
       </div>
       <div className={styles.toolbar}>
-        <h1 style={{ margin: 0 }}>Roadmap</h1>
+        <h1 style={{ margin: 0 }}>{tr('Roadmap')}</h1>
         <div className="spacer" />
         <label className="small" style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
-          <input type="checkbox" checked={hideDone} onChange={(e) => setHideDone(e.target.checked)} /> Ocultar épicas hechas
+          <input type="checkbox" checked={hideDone} onChange={(e) => setHideDone(e.target.checked)} /> {tr('Ocultar épicas hechas')}
         </label>
         <button
           className="btn btn-subtle btn-sm"
           onClick={() => scroller.current && (scroller.current.scrollLeft = Math.max(0, range.today * dayW - scroller.current.clientWidth / 3))}
         >
-          Hoy
+          {tr('Hoy')}
         </button>
-        <div style={{ display: 'inline-flex', gap: 2 }} role="group" aria-label="Escala">
+        <div style={{ display: 'inline-flex', gap: 2 }} role="group" aria-label={tr('Escala')}>
           {SCALES.map((s) => (
             <button key={s.id} className={`btn btn-sm ${scale === s.id ? 'is-active' : 'btn-subtle'}`} onClick={() => setScale(s.id)} aria-pressed={scale === s.id}>
-              {s.label}
+              {tr(s.label)}
             </button>
           ))}
         </div>
       </div>
       {!epics.length && !(issues ?? []).some((i) => i.type === 'epic') && (
-        <EmptyState icon={<GanttChart size={40} />} title="Aún no hay épicas">
-          <p>Crea una épica abajo para empezar a planificar. Arrastra sus barras para mover fechas.</p>
+        <EmptyState icon={<GanttChart size={40} />} title={tr('Aún no hay épicas')}>
+          <p>{tr('Crea una épica abajo para empezar a planificar. Arrastra sus barras para mover fechas.')}</p>
         </EmptyState>
       )}
       <div className={styles.scroller} ref={scroller}>
         <div className={styles.grid} style={{ width: 320 + width }}>
           <div className={styles.header}>
             <div className={styles.headerRow}>
-              <div className={styles.headerLabel}>Épicas</div>
+              <div className={styles.headerLabel}>{tr('Épicas')}</div>
               <div className={styles.lane} style={{ width }}>
                 {ticks(range.start, range.days, scale === 'quarters' ? 'quarter' : 'month').map((t) => (
                   <div key={t.i} className={`${styles.tick} ${styles.tickMajor}`} style={{ left: t.i * dayW, width: t.len * dayW }}>
@@ -288,7 +290,7 @@ export function RoadmapPage() {
               </div>
             </div>
             <div className={styles.headerRow}>
-              <div className={styles.headerLabel}>Sprints</div>
+              <div className={styles.headerLabel}>{tr('Sprints')}</div>
               <div className={styles.lane} style={{ width }}>
                 {sprints
                   .filter((s): s is Sprint & { startDate: string; endDate: string } => !!s.startDate && !!s.endDate)
@@ -324,7 +326,7 @@ export function RoadmapPage() {
                           return n;
                         })
                       }
-                      aria-label={open ? 'Contraer' : 'Expandir'}
+                      aria-label={open ? tr('Contraer') : tr('Expandir')}
                       aria-expanded={open}
                     >
                       {open ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
@@ -334,7 +336,7 @@ export function RoadmapPage() {
                     <span className={`${styles.title} truncate`} onClick={() => selectIssue(epic.key)} title={epic.title}>
                       {epic.title}
                     </span>
-                    {!epic.startDate && !epic.dueDate && <span className={styles.noDates}>Sin fechas</span>}
+                    {!epic.startDate && !epic.dueDate && <span className={styles.noDates}>{tr('Sin fechas')}</span>}
                   </div>
                   <div className={styles.lane} style={{ width }}>
                     {background}
@@ -364,13 +366,13 @@ export function RoadmapPage() {
             <div className={styles.label}>
               <Plus size={15} style={{ color: 'var(--c-text-muted)', marginLeft: 4 }} />
               <input
-                placeholder="Crear épica (Enter)"
+                placeholder={tr('Crear épica (Enter)')}
                 value={newTitle}
                 onChange={(e) => setNewTitle(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && void createEpic()}
                 disabled={create.isPending}
                 maxLength={255}
-                aria-label="Título de la nueva épica"
+                aria-label={tr('Título de la nueva épica')}
               />
             </div>
             <div className={styles.lane} style={{ width }}>

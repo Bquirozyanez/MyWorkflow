@@ -39,6 +39,7 @@ import { ErrorMessage, Spinner } from '../../components/Misc';
 import { ConfirmDialog } from '../../components/Modal';
 import { RichTextEditor, RichTextView } from '../../components/RichText';
 import { useToast } from '../../components/Toasts';
+import { tr } from '../../i18n';
 import { formatDateTime, formatRelative } from '../../lib/format';
 import { Activity } from './Activity';
 import { IssuePicker } from './IssuePicker';
@@ -53,7 +54,7 @@ interface Props {
 export function IssueDetail({ issueKey, mode, onClose }: Props) {
   const { data: issue, isLoading, error } = useIssue(issueKey);
   if (isLoading) return <Spinner />;
-  if (error || !issue) return <ErrorMessage error={error ?? new Error('Issue no encontrada')} />;
+  if (error || !issue) return <ErrorMessage error={error ?? new Error(tr('Issue no encontrada'))} />;
   return <IssueDetailLoaded key={issue.id} issue={issue} mode={mode} onClose={onClose} />;
 }
 
@@ -80,13 +81,13 @@ function IssueDetailLoaded({ issue, mode, onClose }: { issue: IssueDetailT; mode
 
   const copyLink = () => {
     const url = `${window.location.origin}/browse/${issue.key}`;
-    void navigator.clipboard?.writeText(url).then(() => toast.success('Enlace copiado'));
+    void navigator.clipboard?.writeText(url).then(() => toast.success(tr('Enlace copiado')));
   };
 
   const doDelete = async () => {
     try {
       await del.mutateAsync(issue.key);
-      toast.success(`${issue.key} eliminada`);
+      toast.success(tr('{key} eliminada', { key: issue.key }));
       setConfirmDelete(false);
       if (mode === 'drawer') onClose?.();
       else navigate(`/projects/${issue.projectKey}/board`);
@@ -112,25 +113,25 @@ function IssueDetailLoaded({ issue, mode, onClose }: { issue: IssueDetailT; mode
           <Link to={`/browse/${issue.key}`}>{issue.key}</Link>
         </div>
         <div className="spacer" />
-        <button className="btn btn-subtle btn-icon btn-sm" onClick={copyLink} title="Copiar enlace">
+        <button className="btn btn-subtle btn-icon btn-sm" onClick={copyLink} title={tr('Copiar enlace')}>
           <Link2 size={16} />
         </button>
         {mode === 'drawer' && (
-          <Link className="btn btn-subtle btn-icon btn-sm" to={`/browse/${issue.key}`} title="Abrir en página completa">
+          <Link className="btn btn-subtle btn-icon btn-sm" to={`/browse/${issue.key}`} title={tr('Abrir en página completa')}>
             <Maximize2 size={15} />
           </Link>
         )}
         <Dropdown
           align="right"
           trigger={({ toggle }) => (
-            <button className="btn btn-subtle btn-icon btn-sm" onClick={toggle} title="Más acciones">
+            <button className="btn btn-subtle btn-icon btn-sm" onClick={toggle} title={tr('Más acciones')}>
               <Ellipsis size={16} />
             </button>
           )}
-          items={[{ key: 'del', label: <><Trash2 size={14} /> Eliminar</>, danger: true, onSelect: () => setConfirmDelete(true) }]}
+          items={[{ key: 'del', label: <><Trash2 size={14} /> {tr('Eliminar')}</>, danger: true, onSelect: () => setConfirmDelete(true) }]}
         />
         {onClose && (
-          <button className="btn btn-subtle btn-icon btn-sm" onClick={onClose} title="Cerrar">
+          <button className="btn btn-subtle btn-icon btn-sm" onClick={onClose} title={tr('Cerrar')}>
             <X size={17} />
           </button>
         )}
@@ -149,23 +150,23 @@ function IssueDetailLoaded({ issue, mode, onClose }: { issue: IssueDetailT; mode
           <StatusButton issue={issue} onChange={(statusId) => save({ statusId })} />
           <DetailsPanel issue={issue} save={save} />
           <div className={styles.timestamps}>
-            <div>Creada {formatDateTime(issue.createdAt)}</div>
-            <div>Actualizada {formatRelative(issue.updatedAt)}</div>
-            {issue.resolvedAt && <div>Resuelta {formatDateTime(issue.resolvedAt)}</div>}
+            <div>{tr('Creada {date}', { date: formatDateTime(issue.createdAt) })}</div>
+            <div>{tr('Actualizada {date}', { date: formatRelative(issue.updatedAt) })}</div>
+            {issue.resolvedAt && <div>{tr('Resuelta {date}', { date: formatDateTime(issue.resolvedAt) })}</div>}
           </div>
         </aside>
       </div>
 
       {confirmDelete && (
         <ConfirmDialog
-          title={`¿Eliminar ${issue.key}?`}
+          title={tr('¿Eliminar {key}?', { key: issue.key })}
           message={
             <p>
-              Se eliminará la issue con sus comentarios e historial
-              {issue.subtaskCount > 0 && <> y sus <strong>{issue.subtaskCount} subtareas</strong></>}. No se puede deshacer.
+              {tr('Se eliminará la issue con sus comentarios e historial')}
+              {issue.subtaskCount > 0 && <> {tr('y sus')} <strong>{tr('{n} subtareas', { n: issue.subtaskCount })}</strong></>}. {tr('No se puede deshacer.')}
             </p>
           }
-          confirmLabel="Eliminar"
+          confirmLabel={tr('Eliminar')}
           danger
           busy={del.isPending}
           onConfirm={doDelete}
@@ -215,7 +216,7 @@ function InlineTitle({ value, onSave }: { value: string; onSave: (v: string) => 
         setDraft(value);
         setEditing(true);
       }}
-      title="Haz clic para editar"
+      title={tr('Haz clic para editar')}
     >
       {value}
     </h1>
@@ -227,7 +228,7 @@ function Description({ issue, onSave }: { issue: IssueDetailT; onSave: (html: st
   const [draft, setDraft] = useState(issue.descriptionHtml);
   return (
     <section className={styles.section}>
-      <h3 className={styles.sectionTitle}>Descripción</h3>
+      <h3 className={styles.sectionTitle}>{tr('Descripción')}</h3>
       {editing ? (
         <>
           <RichTextEditor initialHtml={issue.descriptionHtml} onChange={setDraft} autoFocus minHeight={140} />
@@ -238,10 +239,10 @@ function Description({ issue, onSave }: { issue: IssueDetailT; onSave: (html: st
                 await onSave(draft).then(() => setEditing(false), () => {});
               }}
             >
-              Guardar
+              {tr('Guardar')}
             </button>
             <button className="btn btn-subtle btn-sm" onClick={() => setEditing(false)}>
-              Cancelar
+              {tr('Cancelar')}
             </button>
           </div>
         </>
@@ -254,7 +255,7 @@ function Description({ issue, onSave }: { issue: IssueDetailT; onSave: (html: st
             setEditing(true);
           }}
         >
-          <RichTextView html={issue.descriptionHtml} emptyText="Añade una descripción…" />
+          <RichTextView html={issue.descriptionHtml} emptyText={tr('Añade una descripción…')} />
         </div>
       )}
     </section>
@@ -288,16 +289,16 @@ function ChildIssues({ issue }: { issue: IssueDetailT }) {
   return (
     <section className={styles.section}>
       <div className={styles.sectionHeader}>
-        <h3 className={styles.sectionTitle}>{isEpic ? 'Issues de la épica' : 'Subtareas'}</h3>
+        <h3 className={styles.sectionTitle}>{isEpic ? tr('Issues de la épica') : tr('Subtareas')}</h3>
         <div className="spacer" />
-        <button className="btn btn-subtle btn-sm" onClick={() => setAdding(true)} title="Añadir">
-          <Plus size={15} /> {isEpic ? 'Añadir issue' : 'Crear subtarea'}
+        <button className="btn btn-subtle btn-sm" onClick={() => setAdding(true)} title={tr('Añadir')}>
+          <Plus size={15} /> {isEpic ? tr('Añadir issue') : tr('Crear subtarea')}
         </button>
       </div>
       {issue.children.length > 0 && (
-        <div className={styles.progress} title={`${done} de ${issue.children.length} hechas`}>
+        <div className={styles.progress} title={tr('{done} de {total} hechas', { done, total: issue.children.length })}>
           <div className={styles.progressBar} style={{ width: `${pct}%` }} />
-          <span className="small muted">{pct}% hecho</span>
+          <span className="small muted">{tr('{pct}% hecho', { pct })}</span>
         </div>
       )}
       <IssueRefList items={issue.children} />
@@ -307,7 +308,7 @@ function ChildIssues({ issue }: { issue: IssueDetailT }) {
             <select className="select select-sm" style={{ width: 120 }} value={childType} onChange={(e) => setChildType(e.target.value as IssueType)}>
               {(['story', 'task', 'bug'] as const).map((t) => (
                 <option key={t} value={t}>
-                  {ISSUE_TYPE_LABELS[t]}
+                  {tr(ISSUE_TYPE_LABELS[t])}
                 </option>
               ))}
             </select>
@@ -315,7 +316,7 @@ function ChildIssues({ issue }: { issue: IssueDetailT }) {
           <input
             className="input input-sm"
             autoFocus
-            placeholder="¿Qué hay que hacer?"
+            placeholder={tr('¿Qué hay que hacer?')}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             onKeyDown={(e) => {
@@ -324,10 +325,10 @@ function ChildIssues({ issue }: { issue: IssueDetailT }) {
             }}
           />
           <button className="btn btn-primary btn-sm" onClick={submit} disabled={create.isPending}>
-            Crear
+            {tr('Crear')}
           </button>
           <button className="btn btn-subtle btn-sm" onClick={() => setAdding(false)}>
-            Cancelar
+            {tr('Cancelar')}
           </button>
         </div>
       )}
@@ -350,7 +351,7 @@ function IssueRefList({ items, onRemove, labelFor }: { items: IssueRef[]; onRemo
           <div className="spacer" />
           <StatusLozenge name={it.status.name} category={it.status.category} />
           {onRemove && (
-            <button className="btn btn-subtle btn-icon btn-sm" onClick={() => onRemove(idx)} title="Quitar enlace">
+            <button className="btn btn-subtle btn-icon btn-sm" onClick={() => onRemove(idx)} title={tr('Quitar enlace')}>
               <X size={14} />
             </button>
           )}
@@ -399,15 +400,15 @@ function LinkedIssues({ issue }: { issue: IssueDetailT }) {
   return (
     <section className={styles.section}>
       <div className={styles.sectionHeader}>
-        <h3 className={styles.sectionTitle}>Issues enlazadas</h3>
+        <h3 className={styles.sectionTitle}>{tr('Issues enlazadas')}</h3>
         <div className="spacer" />
         <button className="btn btn-subtle btn-sm" onClick={() => setAdding(true)}>
-          <Plus size={15} /> Enlazar
+          <Plus size={15} /> {tr('Enlazar')}
         </button>
       </div>
       <IssueRefList
         items={issue.links.map((l) => l.issue)}
-        labelFor={(i) => LINK_LABELS[issue.links[i]!.type][issue.links[i]!.direction]}
+        labelFor={(i) => tr(LINK_LABELS[issue.links[i]!.type][issue.links[i]!.direction])}
         onRemove={(i) => remove.mutate(issue.links[i]!.id, { onError: (e) => toast.error(e.message) })}
       />
       {adding && (
@@ -415,16 +416,16 @@ function LinkedIssues({ issue }: { issue: IssueDetailT }) {
           <select className="select select-sm" style={{ width: 170 }} value={choice} onChange={(e) => setChoice(e.target.value as LinkChoice)}>
             {LINK_CHOICES.map((c) => (
               <option key={c.value} value={c.value}>
-                {c.label}
+                {tr(c.label)}
               </option>
             ))}
           </select>
           <IssuePicker value={target} onChange={setTarget} excludeIds={[issue.id]} />
           <button className="btn btn-primary btn-sm" onClick={submit} disabled={!target || add.isPending}>
-            Enlazar
+            {tr('Enlazar')}
           </button>
           <button className="btn btn-subtle btn-sm" onClick={() => setAdding(false)}>
-            Cancelar
+            {tr('Cancelar')}
           </button>
         </div>
       )}
@@ -444,14 +445,14 @@ function StatusButton({ issue, onChange }: { issue: IssueDetailT; onChange: (sta
           {issue.status.name} <ChevronDown size={15} />
         </button>
       )}
-      header="Cambiar estado"
+      header={tr('Cambiar estado')}
       items={(config?.statuses ?? [])
         .filter((s) => s.id !== issue.status.id)
         .map((s) => ({
           key: s.id,
           label: <StatusLozenge name={s.name} category={s.category} />,
           disabled: !allowed.has(s.id),
-          title: allowed.has(s.id) ? undefined : 'El workflow no permite esta transición',
+          title: allowed.has(s.id) ? undefined : tr('El workflow no permite esta transición'),
           onSelect: () => void onChange(s.id).catch(() => {}),
         }))}
     />
@@ -463,9 +464,9 @@ function SprintField({ issue, onChange }: { issue: IssueDetailT; onChange: (id: 
   if (issue.type === 'epic') return null;
   if (issue.type === 'subtask') {
     return (
-      <Field label="Sprint">
-        <span className={issue.sprint ? '' : 'muted'} title="Las subtareas siguen el sprint de su issue padre">
-          {issue.sprint?.name ?? 'Backlog'}
+      <Field label={tr('Sprint')}>
+        <span className={issue.sprint ? '' : 'muted'} title={tr('Las subtareas siguen el sprint de su issue padre')}>
+          {issue.sprint?.name ?? tr('Backlog')}
         </span>
       </Field>
     );
@@ -473,17 +474,17 @@ function SprintField({ issue, onChange }: { issue: IssueDetailT; onChange: (id: 
   const current = issue.sprint;
   const options = current && !sprints.some((s) => s.id === current.id) ? [current, ...sprints] : sprints;
   return (
-    <Field label="Sprint">
+    <Field label={tr('Sprint')}>
       <select
         className={`select select-sm ${styles.subtle}`}
         value={current?.id ?? ''}
         onChange={(e) => onChange(e.target.value ? Number(e.target.value) : null)}
       >
-        <option value="">Backlog</option>
+        <option value="">{tr('Backlog')}</option>
         {options.map((s) => (
           <option key={s.id} value={s.id} disabled={s.state === 'closed'}>
             {s.name}
-            {s.state === 'active' ? ' (activo)' : s.state === 'closed' ? ' (cerrado)' : ''}
+            {s.state === 'active' ? ` ${tr('(activo)')}` : s.state === 'closed' ? ` ${tr('(cerrado)')}` : ''}
           </option>
         ))}
       </select>
@@ -496,17 +497,17 @@ function VersionField({ issue, onChange }: { issue: IssueDetailT; onChange: (id:
   const current = issue.fixVersion;
   const options = versions.filter((v) => v.status !== 'archived' || v.id === current?.id);
   return (
-    <Field label="Versión">
+    <Field label={tr('Versión')}>
       <select
         className={`select select-sm ${styles.subtle}`}
         value={current?.id ?? ''}
         onChange={(e) => onChange(e.target.value ? Number(e.target.value) : null)}
       >
-        <option value="">Ninguna</option>
+        <option value="">{tr('Ninguna')}</option>
         {options.map((v) => (
           <option key={v.id} value={v.id} disabled={v.status === 'archived'}>
             {v.name}
-            {v.status === 'released' ? ' (publicada)' : v.status === 'archived' ? ' (archivada)' : ''}
+            {v.status === 'released' ? ` ${tr('(publicada)')}` : v.status === 'archived' ? ` ${tr('(archivada)')}` : ''}
           </option>
         ))}
       </select>
@@ -532,50 +533,50 @@ function DetailsPanel({ issue, save }: { issue: IssueDetailT; save: (p: UpdateIs
 
   return (
     <div className={styles.detailsBox}>
-      <div className={styles.detailsTitle}>Detalles</div>
+      <div className={styles.detailsTitle}>{tr('Detalles')}</div>
 
-      <Field label="Responsable">
+      <Field label={tr('Responsable')}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
           <Avatar user={issue.assignee} />
           <select className={`select select-sm ${styles.subtle}`} value={issue.assignee?.id ?? ''} onChange={(e) => quiet({ assigneeId: e.target.value ? Number(e.target.value) : null })}>
-            <option value="">Sin asignar</option>
+            <option value="">{tr('Sin asignar')}</option>
             {me && <option value={me.id}>{me.name}</option>}
           </select>
         </div>
         {me && issue.assignee?.id !== me.id && (
           <button className={styles.linkBtn} onClick={() => quiet({ assigneeId: me.id })}>
-            Asignarme
+            {tr('Asignarme')}
           </button>
         )}
       </Field>
 
-      <Field label="Prioridad">
+      <Field label={tr('Prioridad')}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
           <PriorityIcon priority={issue.priority} />
           <select className={`select select-sm ${styles.subtle}`} value={issue.priority} onChange={(e) => quiet({ priority: e.target.value as Priority })}>
             {PRIORITIES.map((p) => (
               <option key={p} value={p}>
-                {PRIORITY_LABELS[p]}
+                {tr(PRIORITY_LABELS[p])}
               </option>
             ))}
           </select>
         </div>
       </Field>
 
-      <Field label="Tipo">
+      <Field label={tr('Tipo')}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
           <IssueTypeIcon type={issue.type} />
           <select className={`select select-sm ${styles.subtle}`} value={issue.type} onChange={(e) => quiet({ type: e.target.value as IssueType })}>
             {ISSUE_TYPES.map((t) => (
               <option key={t} value={t}>
-                {ISSUE_TYPE_LABELS[t]}
+                {tr(ISSUE_TYPE_LABELS[t])}
               </option>
             ))}
           </select>
         </div>
       </Field>
 
-      <Field label="Etiquetas">
+      <Field label={tr('Etiquetas')}>
         {editingLabels ? (
           <LabelsInput
             value={labels}
@@ -599,19 +600,19 @@ function DetailsPanel({ issue, save }: { issue: IssueDetailT; save: (p: UpdateIs
               setEditingLabels(true);
             }}
           >
-            {issue.labels.length ? issue.labels.map((l) => <span key={l} className="chip">{l}</span>) : <span className="muted">Ninguna</span>}
+            {issue.labels.length ? issue.labels.map((l) => <span key={l} className="chip">{l}</span>) : <span className="muted">{tr('Ninguna')}</span>}
           </div>
         )}
       </Field>
 
       {issue.type !== 'epic' && (
-        <Field label={issue.type === 'subtask' ? 'Padre' : 'Épica'}>
+        <Field label={issue.type === 'subtask' ? tr('Padre') : tr('Épica')}>
           <select
             className={`select select-sm ${styles.subtle}`}
             value={issue.parent?.id ?? ''}
             onChange={(e) => quiet({ parentId: e.target.value ? Number(e.target.value) : null })}
           >
-            {issue.type !== 'subtask' && <option value="">Sin épica</option>}
+            {issue.type !== 'subtask' && <option value="">{tr('Sin épica')}</option>}
             {parentOptions.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.key} · {p.title}
@@ -624,14 +625,14 @@ function DetailsPanel({ issue, save }: { issue: IssueDetailT; save: (p: UpdateIs
       <SprintField issue={issue} onChange={(sprintId) => quiet({ sprintId })} />
       <VersionField issue={issue} onChange={(fixVersionId) => quiet({ fixVersionId })} />
 
-      <Field label="Story points">
+      <Field label={tr('Story points')}>
         <input
           className={`input input-sm ${styles.subtle}`}
           type="number"
           min={0}
           step={0.5}
           value={points}
-          placeholder="Ninguno"
+          placeholder={tr('Ninguno')}
           onChange={(e) => setPoints(e.target.value)}
           onBlur={() => {
             const v = points === '' ? null : Number(points);
@@ -641,17 +642,17 @@ function DetailsPanel({ issue, save }: { issue: IssueDetailT; save: (p: UpdateIs
         />
       </Field>
 
-      <Field label="Fecha de inicio">
+      <Field label={tr('Fecha de inicio')}>
         <input className={`input input-sm ${styles.subtle}`} type="date" value={issue.startDate ?? ''} onChange={(e) => quiet({ startDate: e.target.value || null })} />
       </Field>
-      <Field label="Fecha límite">
+      <Field label={tr('Fecha límite')}>
         <input className={`input input-sm ${styles.subtle}`} type="date" value={issue.dueDate ?? ''} onChange={(e) => quiet({ dueDate: e.target.value || null })} />
       </Field>
 
-      <Field label="Informador">
+      <Field label={tr('Informador')}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
           <Avatar user={issue.reporter} />
-          {issue.reporter?.name ?? 'Nadie'}
+          {issue.reporter?.name ?? tr('Nadie')}
         </div>
       </Field>
     </div>

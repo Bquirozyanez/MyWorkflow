@@ -1,11 +1,12 @@
 import { Loader2 } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { tr } from '../i18n';
 
-export function Spinner({ label = 'Cargando…' }: { label?: string }) {
+export function Spinner({ label }: { label?: string }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: 24, color: 'var(--c-text-subtle)' }}>
       <Loader2 size={18} style={{ animation: 'mw-spin 1s linear infinite' }} />
-      {label}
+      {label ?? tr('Cargando…')}
       <style>{'@keyframes mw-spin { to { transform: rotate(360deg) } }'}</style>
     </div>
   );
@@ -22,6 +23,6 @@ export function EmptyState({ icon, title, children }: { icon?: ReactNode; title:
 }
 
 export function ErrorMessage({ error }: { error: unknown }) {
-  const msg = error instanceof Error ? error.message : 'Algo salió mal';
+  const msg = error instanceof Error ? error.message : tr('Algo salió mal');
   return <div style={{ padding: 16, color: 'var(--c-danger)' }}>{msg}</div>;
 }

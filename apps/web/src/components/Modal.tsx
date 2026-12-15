@@ -2,6 +2,7 @@ import { X } from 'lucide-react';
 import { useEffect, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import styles from './Modal.module.css';
+import { tr } from '../i18n';
 
 interface ModalProps {
   title: ReactNode;
@@ -23,7 +24,7 @@ export function Modal({ title, onClose, children, footer, width = 560 }: ModalPr
       <div className={styles.modal} style={{ width }} role="dialog" aria-modal="true">
         <div className={styles.header}>
           <h2>{title}</h2>
-          <button className="btn btn-subtle btn-icon" onClick={onClose} aria-label="Cerrar">
+          <button className="btn btn-subtle btn-icon" onClick={onClose} aria-label={tr('Cerrar')}>
             <X size={18} />
           </button>
         </div>
@@ -45,7 +46,7 @@ interface ConfirmProps {
   busy?: boolean;
 }
 
-export function ConfirmDialog({ title, message, confirmLabel = 'Confirmar', danger, onConfirm, onCancel, busy }: ConfirmProps) {
+export function ConfirmDialog({ title, message, confirmLabel, danger, onConfirm, onCancel, busy }: ConfirmProps) {
   return (
     <Modal
       title={title}
@@ -54,10 +55,10 @@ export function ConfirmDialog({ title, message, confirmLabel = 'Confirmar', dang
       footer={
         <>
           <button className="btn btn-subtle" onClick={onCancel}>
-            Cancelar
+            {tr('Cancelar')}
           </button>
           <button className={`btn ${danger ? 'btn-danger' : 'btn-primary'}`} onClick={onConfirm} disabled={busy} autoFocus>
-            {confirmLabel}
+            {confirmLabel ?? tr('Confirmar')}
           </button>
         </>
       }

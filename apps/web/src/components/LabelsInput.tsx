@@ -2,6 +2,7 @@ import { X } from 'lucide-react';
 import { useId, useState, type KeyboardEvent } from 'react';
 import { useLabels } from '../api/hooks';
 import styles from './LabelsInput.module.css';
+import { tr } from '../i18n';
 
 interface Props {
   value: string[];
@@ -36,7 +37,7 @@ export function LabelsInput({ value, onChange, autoFocus, onBlur }: Props) {
       {value.map((l) => (
         <span key={l} className="chip">
           {l}
-          <button type="button" className={styles.remove} onClick={() => onChange(value.filter((x) => x !== l))} aria-label={`Quitar ${l}`}>
+          <button type="button" className={styles.remove} onClick={() => onChange(value.filter((x) => x !== l))} aria-label={tr('Quitar {label}', { label: l })}>
             <X size={12} />
           </button>
         </span>
@@ -45,7 +46,7 @@ export function LabelsInput({ value, onChange, autoFocus, onBlur }: Props) {
         className={styles.input}
         value={text}
         list={listId}
-        placeholder={value.length ? '' : 'Añadir etiqueta…'}
+        placeholder={value.length ? '' : tr('Añadir etiqueta…')}
         onChange={(e) => {
           const v = e.target.value;
           // Elegir una sugerencia del datalist (no teclear) la añade directamente.

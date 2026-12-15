@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import styles from './Charts.module.css';
+import { locale, tr } from '../../i18n';
 
 /*
  * Gráficos SVG propios (sin librerías). Criterios: marcas finas, líneas de 2px, columnas de como
@@ -45,7 +46,7 @@ export function niceTicks(max: number, target = 4): number[] {
   return ticks;
 }
 
-export const fmtNum = (n: number) => (Number.isInteger(n) ? String(n) : n.toLocaleString('es', { maximumFractionDigits: 1 }));
+export const fmtNum = (n: number) => (Number.isInteger(n) ? String(n) : n.toLocaleString(locale(), { maximumFractionDigits: 1 }));
 
 export function Legend({ series }: { series: (SeriesDef & { kind?: 'line' | 'box' })[] }) {
   if (series.length < 2) return null;
@@ -405,7 +406,7 @@ export function CategoryProgress({ counts, height = 8, title }: { counts: { todo
   ].filter((p) => p.n > 0);
   return (
     <div
-      title={title ?? `${counts.done} hechas · ${counts.in_progress} en curso · ${counts.todo} por hacer`}
+      title={title ?? tr('{done} hechas · {inProgress} en curso · {todo} por hacer', { done: counts.done, inProgress: counts.in_progress, todo: counts.todo })}
       style={{ display: 'flex', gap: 2, height, borderRadius: height / 2, overflow: 'hidden', background: total ? undefined : 'var(--c-surface-2)' }}
     >
       {parts.map((p) => (

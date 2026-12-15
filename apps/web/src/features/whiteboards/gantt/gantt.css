@@ -1,7 +1,7 @@
 /* ---- Carta Gantt (lienzo y pantalla completa) */
 .gantt {
   --gantt-row: 34px;
-  --gantt-line: #e6eaf0;
+  --gantt-line: var(--c-border);
   position: relative;
   display: flex;
   flex-direction: column;
@@ -172,7 +172,7 @@
 }
 .gantt-tick-weekend {
   color: var(--c-text-muted);
-  background: #f6f8fb;
+  background: var(--c-surface-2);
 }
 .gantt-tick-today {
   color: #fff;
@@ -209,7 +209,7 @@
 }
 .gantt-sprint.is-active {
   background: var(--c-primary-soft);
-  border-color: #9dbbf0;
+  border-color: var(--c-primary-border);
   color: var(--c-text);
 }
 .gantt-release {
@@ -220,7 +220,7 @@
   gap: 3px;
   transform: translateX(-5px);
   font-size: 11px;
-  color: #6b47c9;
+  color: var(--c-epic-text);
   white-space: nowrap;
   pointer-events: auto;
 }
@@ -245,7 +245,7 @@
   position: absolute;
   top: 0;
   bottom: 0;
-  background: #f6f8fb;
+  background: var(--c-surface-2);
 }
 .gantt-gridline {
   position: absolute;
@@ -257,7 +257,7 @@
   position: absolute;
   top: 0;
   bottom: 0;
-  border-left: 1px dashed #a991e2;
+  border-left: 1px dashed var(--c-epic-line);
 }
 .gantt-today {
   position: absolute;
@@ -278,10 +278,10 @@
 }
 .gantt-row:hover .gantt-table,
 .gantt-row:focus-within .gantt-table {
-  background: #f7f9fc;
+  background: var(--c-surface-2);
 }
 .gantt-row-group .gantt-table {
-  background: #fafbfd;
+  background: var(--c-surface-2);
 }
 .gantt-row.is-link-target:hover {
   background: var(--c-primary-soft);
@@ -553,7 +553,7 @@
   top: 12px;
   height: 10px;
   border-radius: 2px;
-  background: #c3cad6;
+  background: var(--c-line);
   z-index: 3;
 }
 .gantt-summary::before,
@@ -562,20 +562,20 @@
   position: absolute;
   top: 6px;
   border: 5px solid transparent;
-  border-top-color: #5d6878;
+  border-top-color: var(--c-line-strong);
 }
 .gantt-summary::before {
   left: 0;
-  border-left-color: #5d6878;
+  border-left-color: var(--c-line-strong);
 }
 .gantt-summary::after {
   right: 0;
-  border-right-color: #5d6878;
+  border-right-color: var(--c-line-strong);
 }
 .gantt-summary-fill {
   height: 100%;
   border-radius: 2px;
-  background: #5d6878;
+  background: var(--c-line-strong);
 }
 .gantt-schedule {
   position: absolute;
@@ -609,7 +609,7 @@
 }
 .gantt-dep-line {
   fill: none;
-  stroke: #5d6878;
+  stroke: var(--c-line-strong);
   stroke-width: 1.5;
 }
 .gantt-dep.is-late .gantt-dep-line {

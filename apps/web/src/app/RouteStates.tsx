@@ -1,11 +1,12 @@
 import { isRouteErrorResponse, useRouteError } from 'react-router';
 import { EmptyState } from '../components/Misc';
+import { tr } from '../i18n';
 
 export function NotFound() {
   return (
     <div className="page">
-      <EmptyState title="Página no encontrada">
-        <p>La dirección no existe.</p>
+      <EmptyState title={tr('Página no encontrada')}>
+        <p>{tr('La dirección no existe.')}</p>
       </EmptyState>
     </div>
   );
@@ -17,10 +18,10 @@ export function RouteError() {
   const msg = isRouteErrorResponse(err) ? `${err.status} ${err.statusText}` : err instanceof Error ? err.message : String(err);
   return (
     <div className="page">
-      <EmptyState title="Algo salió mal">
+      <EmptyState title={tr('Algo salió mal')}>
         <p className="mono small">{msg}</p>
         <button className="btn btn-primary" onClick={() => window.location.reload()}>
-          Recargar
+          {tr('Recargar')}
         </button>
       </EmptyState>
     </div>

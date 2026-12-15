@@ -146,7 +146,7 @@
 }
 .sprintActive {
   background: var(--c-primary-soft);
-  border-color: #c4d4f6;
+  border-color: var(--c-primary-border);
   color: var(--c-primary-text);
 }
 .gridLine {
@@ -160,7 +160,7 @@
   position: absolute;
   top: 0;
   bottom: 0;
-  background: #f8f9fc;
+  background: var(--c-surface-2);
   pointer-events: none;
 }
 .today {

@@ -59,7 +59,7 @@
 }
 .over {
   border-color: var(--c-primary);
-  background: rgba(37, 99, 201, 0.05);
+  background: var(--c-selection-bg);
 }
 
 .row {
@@ -105,8 +105,8 @@
   font-size: 11px;
   font-weight: 600;
   text-transform: uppercase;
-  color: #5b3fa8;
-  background: #ece6fa;
+  color: var(--c-epic-text);
+  background: var(--c-epic-soft);
   border-radius: 3px;
   padding: 1px 6px;
   max-width: 180px;

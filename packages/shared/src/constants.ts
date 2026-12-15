@@ -111,3 +111,10 @@ export const WHITEBOARD_NODE_TYPES = ['shape', 'sticky', 'text', 'frame', 'mindm
 export type WhiteboardNodeType = (typeof WHITEBOARD_NODE_TYPES)[number];
 /** Tamaño máximo del contenido serializado de una pizarra. */
 export const WHITEBOARD_MAX_BYTES = 5 * 1024 * 1024;
+
+// ---- Ajustes del usuario (menú del perfil)
+/** 'default' = español con los términos del tracker en inglés (como siempre); 'es' = todo en español. */
+export const LANGUAGES = ['default', 'es', 'en'] as const;
+export type Language = (typeof LANGUAGES)[number];
+export const THEMES = ['light', 'dark'] as const;
+export type Theme = (typeof THEMES)[number];

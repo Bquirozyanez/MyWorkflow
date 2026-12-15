@@ -19,6 +19,7 @@ import { IssueTable } from '../../components/IssueTable';
 import { EmptyState, ErrorMessage, Spinner } from '../../components/Misc';
 import { Modal } from '../../components/Modal';
 import { useToast } from '../../components/Toasts';
+import { tr } from '../../i18n';
 import { ExportCsvButton } from '../transfer/ExportCsvButton';
 import { DEFAULT_SORT, decodeQuery, describeQuery, encodeQuery, normalizeQuery, sameQuery } from './query';
 import styles from './Filters.module.css';
@@ -29,7 +30,7 @@ export function FilterSearchPage() {
   const id = filterId ? Number(filterId) : undefined;
   const { data: saved, isLoading, error } = useFilter(id);
   if (id && isLoading) return <Spinner />;
-  if (id && (error || !saved)) return <ErrorMessage error={error ?? new Error('Filtro no encontrado')} />;
+  if (id && (error || !saved)) return <ErrorMessage error={error ?? new Error(tr('Filtro no encontrado'))} />;
   return <SearchView key={saved?.id ?? 'new'} saved={saved} />;
 }
 
@@ -62,7 +63,7 @@ function SearchView({ saved }: { saved?: SavedFilter }) {
       { id: saved.id, query },
       {
         onSuccess: () => {
-          toast.success('Filtro guardado');
+          toast.success(tr('Filtro guardado'));
           setParams({}, { replace: true });
         },
         onError: (e) => toast.error(e.message),
@@ -72,37 +73,37 @@ function SearchView({ saved }: { saved?: SavedFilter }) {
   return (
     <div className="page" style={{ maxWidth: 'none' }}>
       <div className="breadcrumbs">
-        <Link to="/filters">Filters</Link>
+        <Link to="/filters">{tr('Filters')}</Link>
       </div>
       <div className="page-header">
         <h1 style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          {saved ? saved.name : 'Buscar issues'}
+          {saved ? saved.name : tr('Buscar issues')}
           {saved && (
             <button
               className={`${styles.star} ${saved.isFavorite ? styles.starOn : ''}`}
-              aria-label={saved.isFavorite ? 'Quitar de favoritos' : 'Marcar como favorito'}
+              aria-label={saved.isFavorite ? tr('Quitar de favoritos') : tr('Marcar como favorito')}
               aria-pressed={saved.isFavorite}
               onClick={() => m.update.mutate({ id: saved.id, isFavorite: !saved.isFavorite })}
             >
               <Star size={18} fill={saved.isFavorite ? 'currentColor' : 'none'} />
             </button>
           )}
-          {dirty && <span className="lozenge lozenge-todo">Editado</span>}
+          {dirty && <span className="lozenge lozenge-todo">{tr('Editado')}</span>}
         </h1>
         <div className="spacer" />
         <ExportCsvButton query={query} small={false} />
         {saved && dirty && (
           <>
             <button className="btn btn-subtle" onClick={() => setParams({}, { replace: true })}>
-              Descartar cambios
+              {tr('Descartar cambios')}
             </button>
             <button className="btn btn-primary" onClick={save} disabled={m.update.isPending}>
-              Guardar
+              {tr('Guardar')}
             </button>
           </>
         )}
         <button className={`btn ${saved ? '' : 'btn-primary'}`} onClick={() => setSaveAs(true)}>
-          Guardar como…
+          {tr('Guardar como…')}
         </button>
       </div>
       {saved?.description && <p className="muted" style={{ marginTop: -8 }}>{saved.description}</p>}
@@ -114,8 +115,8 @@ function SearchView({ saved }: { saved?: SavedFilter }) {
       ) : error ? (
         <ErrorMessage error={error} />
       ) : !issues?.length ? (
-        <EmptyState icon={<Search size={36} />} title="Ninguna issue coincide">
-          <p>Prueba a quitar algún criterio.</p>
+        <EmptyState icon={<Search size={36} />} title={tr('Ninguna issue coincide')}>
+          <p>{tr('Prueba a quitar algún criterio.')}</p>
         </EmptyState>
       ) : (
         <div style={{ opacity: isFetching ? 0.6 : 1, transition: 'opacity .15s' }}>
@@ -130,12 +131,13 @@ function SearchView({ saved }: { saved?: SavedFilter }) {
         </div>
       )}
       <p className="small muted" style={{ marginTop: 8 }}>
-        {issues?.length ?? 0} issues{issues?.length === 500 && !query.limit ? ' (se muestran las 500 primeras)' : ''}
+        {tr('{n} issues', { n: issues?.length ?? 0 })}
+        {issues?.length === 500 && !query.limit ? ` ${tr('(se muestran las 500 primeras)')}` : ''}
       </p>
 
       {saveAs && (
         <SaveAsModal
-          initialName={saved ? `${saved.name} (copia)` : ''}
+          initialName={saved ? tr('{name} (copia)', { name: saved.name }) : ''}
           query={query}
           onClose={() => setSaveAs(false)}
           onSaved={(f) => navigate(`/filters/${f.id}`)}
@@ -154,7 +156,7 @@ function MultiSelect<V extends string | number>({
   options,
   value,
   onChange,
-  emptyText = 'Sin opciones',
+  emptyText,
 }: {
   label: string;
   options: Opt<V>[];
@@ -187,7 +189,7 @@ function MultiSelect<V extends string | number>({
               ),
               onSelect: () => onChange(selected.includes(o.value) ? selected.filter((x) => x !== o.value) : [...selected, o.value]),
             }))
-          : [{ key: 'none', label: emptyText, disabled: true, onSelect: () => {} }]
+          : [{ key: 'none', label: emptyText ?? tr('Sin opciones'), disabled: true, onSelect: () => {} }]
       }
     />
   );
@@ -216,6 +218,7 @@ function Popover({ trigger, children }: { trigger: (p: { toggle: () => void }) =
 }
 
 type Range = { from?: string; to?: string };
+/** En español; se traducen con tr() al pintarlos. */
 const DUE_PRESET_LABELS = { overdue: 'Vencidas', thisWeek: 'Esta semana', none: 'Sin fecha límite' } as const;
 
 function DatesFilter({ query, patch }: { query: SearchQuery; patch: (p: Partial<SearchQuery>) => void }) {
@@ -228,7 +231,7 @@ function DatesFilter({ query, patch }: { query: SearchQuery; patch: (p: Partial<
         <input
           className="input input-sm"
           type="date"
-          aria-label={`${label}: desde`}
+          aria-label={tr('{label}: desde', { label })}
           value={r.from ?? ''}
           onChange={(e) => patch({ [field]: { ...r, from: e.target.value || undefined } })}
         />
@@ -236,7 +239,7 @@ function DatesFilter({ query, patch }: { query: SearchQuery; patch: (p: Partial<
         <input
           className="input input-sm"
           type="date"
-          aria-label={`${label}: hasta`}
+          aria-label={tr('{label}: hasta', { label })}
           value={r.to ?? ''}
           min={r.from}
           onChange={(e) => patch({ [field]: { ...r, to: e.target.value || undefined } })}
@@ -248,15 +251,15 @@ function DatesFilter({ query, patch }: { query: SearchQuery; patch: (p: Partial<
     <Popover
       trigger={({ toggle }) => (
         <button className={`btn btn-sm ${count ? 'is-active' : ''}`} onClick={toggle}>
-          <CalendarRange size={14} /> Fechas{count ? ` (${count})` : ''} <ChevronDown size={14} />
+          <CalendarRange size={14} /> {tr('Fechas')}{count ? ` (${count})` : ''} <ChevronDown size={14} />
         </button>
       )}
     >
-      {row('Creada', 'created')}
-      {row('Actualizada', 'updated')}
-      {row('Vence', 'due')}
+      {row(tr('Creada'), 'created')}
+      {row(tr('Actualizada'), 'updated')}
+      {row(tr('Vence'), 'due')}
       <div className={styles.dateRow}>
-        <span className={styles.dateLabel}>Atajo</span>
+        <span className={styles.dateLabel}>{tr('Atajo')}</span>
         <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
           {DUE_PRESETS.map((p) => (
             <button
@@ -264,13 +267,13 @@ function DatesFilter({ query, patch }: { query: SearchQuery; patch: (p: Partial<
               className={`btn btn-sm ${query.duePreset === p ? 'is-active' : 'btn-subtle'}`}
               onClick={() => patch({ duePreset: query.duePreset === p ? undefined : p })}
             >
-              {DUE_PRESET_LABELS[p]}
+              {tr(DUE_PRESET_LABELS[p])}
             </button>
           ))}
         </div>
       </div>
       <p className="small muted" style={{ margin: '6px 0 0' }}>
-        La semana va de lunes a domingo. «Vencidas» solo incluye issues sin terminar.
+        {tr('La semana va de lunes a domingo. «Vencidas» solo incluye issues sin terminar.')}
       </p>
     </Popover>
   );
@@ -301,17 +304,17 @@ function Criteria({ query, patch, onClear }: { query: SearchQuery; patch: (p: Pa
   const statusOptions: Opt<string>[] = [
     ...STATUS_CATEGORIES.map((c) => ({
       value: `cat:${c}`,
-      text: `Categoría ${STATUS_CATEGORY_LABELS[c]}`,
-      label: <span className={`lozenge lozenge-${c}`}>Cualquier «{STATUS_CATEGORY_LABELS[c]}»</span>,
+      text: tr('Categoría {name}', { name: tr(STATUS_CATEGORY_LABELS[c]) }),
+      label: <span className={`lozenge lozenge-${c}`}>{tr('Cualquier «{name}»', { name: tr(STATUS_CATEGORY_LABELS[c]) })}</span>,
     })),
     ...statusNames.map((s) => ({ value: s.name, text: s.name, label: <span className={`lozenge lozenge-${s.category}`}>{s.name}</span> })),
   ];
 
   const sprintOptions: Opt<string | number>[] = [
-    { value: 'active', label: 'Sprint activo', text: 'activo' },
-    { value: 'future', label: 'Sprints futuros', text: 'futuros' },
-    { value: 'closed', label: 'Sprints cerrados', text: 'cerrados' },
-    { value: 'backlog', label: 'Backlog (sin sprint)', text: 'backlog' },
+    { value: 'active', label: tr('Sprint activo'), text: tr('activo') },
+    { value: 'future', label: tr('Sprints futuros'), text: tr('futuros') },
+    { value: 'closed', label: tr('Sprints cerrados'), text: tr('cerrados') },
+    { value: 'backlog', label: tr('Backlog (sin sprint)'), text: 'backlog' },
     ...sprints.map((s) => ({ value: s.id, label: s.name, text: s.name })),
   ];
 
@@ -321,24 +324,24 @@ function Criteria({ query, patch, onClear }: { query: SearchQuery; patch: (p: Pa
     <div className={styles.criteria}>
       <div className={styles.textBox}>
         <Search size={15} />
-        <input className="input input-sm" placeholder="Buscar texto o clave" value={text} onChange={(e) => setText(e.target.value)} />
+        <input className="input input-sm" placeholder={tr('Buscar texto o clave')} value={text} onChange={(e) => setText(e.target.value)} />
       </div>
       <MultiSelect
-        label="Proyecto"
-        options={projects.map((p) => ({ value: p.key, text: p.key, label: `${p.name} (${p.key})${p.archivedAt ? ' · archivado' : ''}` }))}
+        label={tr('Proyecto')}
+        options={projects.map((p) => ({ value: p.key, text: p.key, label: `${p.name} (${p.key})${p.archivedAt ? ` · ${tr('archivado')}` : ''}` }))}
         value={query.projectKeys}
         onChange={(v) =>
           patch({ projectKeys: v, sprint: query.sprint?.filter((s) => typeof s !== 'number'), versions: query.versions?.filter((s) => s === 'none') })
         }
       />
       <MultiSelect
-        label="Tipo"
-        options={ISSUE_TYPES.map((t) => ({ value: t, text: ISSUE_TYPE_LABELS[t], label: <><IssueTypeIcon type={t} /> {ISSUE_TYPE_LABELS[t]}</> }))}
+        label={tr('Tipo')}
+        options={ISSUE_TYPES.map((t) => ({ value: t, text: tr(ISSUE_TYPE_LABELS[t]), label: <><IssueTypeIcon type={t} /> {tr(ISSUE_TYPE_LABELS[t])}</> }))}
         value={query.types}
         onChange={(v) => patch({ types: v })}
       />
       <MultiSelect
-        label="Estado"
+        label={tr('Estado')}
         options={statusOptions}
         value={statusValue}
         onChange={(v) =>
@@ -349,49 +352,49 @@ function Criteria({ query, patch, onClear }: { query: SearchQuery; patch: (p: Pa
         }
       />
       <MultiSelect
-        label="Prioridad"
-        options={PRIORITIES.map((p) => ({ value: p, text: PRIORITY_LABELS[p], label: <><PriorityIcon priority={p} /> {PRIORITY_LABELS[p]}</> }))}
+        label={tr('Prioridad')}
+        options={PRIORITIES.map((p) => ({ value: p, text: tr(PRIORITY_LABELS[p]), label: <><PriorityIcon priority={p} /> {tr(PRIORITY_LABELS[p])}</> }))}
         value={query.priorities}
         onChange={(v) => patch({ priorities: v })}
       />
       <MultiSelect<string | number>
-        label="Responsable"
+        label={tr('Responsable')}
         options={[
-          { value: 'me', label: `Yo${me ? ` (${me.name})` : ''}`, text: 'yo' },
-          { value: 'unassigned', label: 'Sin asignar', text: 'sin asignar' },
+          { value: 'me', label: `${tr('Yo')}${me ? ` (${me.name})` : ''}`, text: tr('yo') },
+          { value: 'unassigned', label: tr('Sin asignar'), text: tr('sin asignar') },
           ...users.filter((u) => u.id !== me?.id).map((u) => ({ value: u.id, label: u.name, text: u.name })),
         ]}
         value={query.assignee}
         onChange={(v) => patch({ assignee: v as SearchQuery['assignee'] })}
       />
       <MultiSelect<string | number>
-        label="Sprint"
+        label={tr('Sprint')}
         options={sprintOptions}
         value={query.sprint}
         onChange={(v) => patch({ sprint: v as SearchQuery['sprint'] })}
       />
       <MultiSelect<string | number>
-        label="Versión"
+        label={tr('Versión')}
         options={[
-          { value: 'none', label: 'Sin versión', text: 'sin versión' },
-          ...versions.map((v) => ({ value: v.id, label: `${v.name}${v.status === 'released' ? ' (publicada)' : v.status === 'archived' ? ' (archivada)' : ''}`, text: v.name })),
+          { value: 'none', label: tr('Sin versión'), text: tr('sin versión') },
+          ...versions.map((v) => ({ value: v.id, label: `${v.name}${v.status === 'released' ? ` ${tr('(publicada)')}` : v.status === 'archived' ? ` ${tr('(archivada)')}` : ''}`, text: v.name })),
         ]}
         value={query.versions}
         onChange={(v) => patch({ versions: v as SearchQuery['versions'] })}
-        emptyText="Elige un proyecto"
+        emptyText={tr('Elige un proyecto')}
       />
       <MultiSelect
-        label="Etiqueta"
+        label={tr('Etiqueta')}
         options={labels.map((l) => ({ value: l, label: l, text: l }))}
         value={query.labels}
         onChange={(v) => patch({ labels: v })}
-        emptyText="No hay etiquetas"
+        emptyText={tr('No hay etiquetas')}
       />
       <MultiSelect
-        label="Story points"
+        label={tr('Story points')}
         options={[
-          { value: 'yes', label: 'Con story points', text: 'con' },
-          { value: 'no', label: 'Sin estimar', text: 'sin estimar' },
+          { value: 'yes', label: tr('Con story points'), text: tr('con') },
+          { value: 'no', label: tr('Sin estimar'), text: tr('sin estimar') },
         ]}
         value={query.estimated == null ? [] : [query.estimated ? 'yes' : 'no']}
         onChange={(v) => {
@@ -403,7 +406,7 @@ function Criteria({ query, patch, onClear }: { query: SearchQuery; patch: (p: Pa
       <DatesFilter query={query} patch={patch} />
       {any && (
         <button className="btn btn-subtle btn-sm" onClick={onClear}>
-          <X size={14} /> Limpiar
+          <X size={14} /> {tr('Limpiar')}
         </button>
       )}
       {any && <div className={styles.summary}>{describeQuery(query)}</div>}
@@ -429,12 +432,12 @@ function SaveAsModal({
   const [isFavorite, setFavorite] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const submit = () => {
-    if (!name.trim()) return setError('El nombre es obligatorio');
+    if (!name.trim()) return setError(tr('El nombre es obligatorio'));
     m.create.mutate(
       { name: name.trim(), description, query, isFavorite },
       {
         onSuccess: (f) => {
-          toast.success(`Filtro «${f.name}» guardado`);
+          toast.success(tr('Filtro «{name}» guardado', { name: f.name }));
           onSaved(f);
         },
         onError: (e) => setError(e.message),
@@ -443,16 +446,16 @@ function SaveAsModal({
   };
   return (
     <Modal
-      title="Guardar filtro"
+      title={tr('Guardar filtro')}
       onClose={onClose}
       width={460}
       footer={
         <>
           <button className="btn btn-subtle" onClick={onClose}>
-            Cancelar
+            {tr('Cancelar')}
           </button>
           <button className="btn btn-primary" onClick={submit} disabled={m.create.isPending}>
-            Guardar
+            {tr('Guardar')}
           </button>
         </>
       }
@@ -464,17 +467,17 @@ function SaveAsModal({
         }}
       >
         <div className="field">
-          <label className="required">Nombre</label>
+          <label className="required">{tr('Nombre')}</label>
           <input className="input" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} autoFocus />
         </div>
         <div className="field">
-          <label>Descripción</label>
+          <label>{tr('Descripción')}</label>
           <textarea className="textarea" rows={2} value={description} onChange={(e) => setDescription(e.target.value)} maxLength={500} />
         </div>
         <label className="small" style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-          <input type="checkbox" checked={isFavorite} onChange={(e) => setFavorite(e.target.checked)} /> Marcar como favorito
+          <input type="checkbox" checked={isFavorite} onChange={(e) => setFavorite(e.target.checked)} /> {tr('Marcar como favorito')}
         </label>
-        <p className="small muted">{describeQuery(query) || 'Todas las issues'}</p>
+        <p className="small muted">{describeQuery(query) || tr('Todas las issues')}</p>
         {error && <div className="field-error">{error}</div>}
         <button type="submit" hidden />
       </form>

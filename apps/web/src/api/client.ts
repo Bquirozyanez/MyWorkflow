@@ -1,4 +1,5 @@
 import type { ApiError } from '@myworkflow/shared';
+import { getLanguage } from '../i18n';
 
 export class HttpError extends Error {
   constructor(
@@ -13,7 +14,8 @@ export class HttpError extends Error {
 async function request<T>(method: string, url: string, body?: unknown): Promise<T> {
   const res = await fetch(`/api${url}`, {
     method,
-    headers: body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
+    // X-MW-Lang: el servidor traduce sus mensajes de error al idioma de la interfaz.
+    headers: { 'X-MW-Lang': getLanguage(), ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}) },
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
   if (res.status === 204) return undefined as T;

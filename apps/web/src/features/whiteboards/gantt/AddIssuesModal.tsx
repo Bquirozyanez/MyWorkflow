@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useFilters, useProjects, useSearch } from '../../../api/hooks';
 import { IssueTypeIcon, StatusLozenge } from '../../../components/icons';
 import { Modal } from '../../../components/Modal';
+import { tr } from '../../../i18n';
 import type { GanttSync } from './ganttModel';
 
 type Source = 'search' | 'project' | 'filter';
@@ -72,22 +73,22 @@ export function AddIssuesModal({
 
   return (
     <Modal
-      title="Añadir issues a la carta"
+      title={tr('Añadir issues a la carta')}
       onClose={onClose}
       width={600}
       footer={
         <>
           <button className="btn btn-subtle" onClick={onClose}>
-            Cancelar
+            {tr('Cancelar')}
           </button>
           <button className="btn btn-primary" onClick={submit} disabled={!count && !(keepSynced && source !== 'search' && query)}>
-            {count ? `Añadir ${count} ${count === 1 ? 'issue' : 'issues'}` : 'Añadir'}
+            {count ? (count === 1 ? tr('Añadir {n} issue', { n: count }) : tr('Añadir {n} issues', { n: count })) : tr('Añadir')}
           </button>
         </>
       }
     >
       <div className="gantt-modal">
-        <div className="gantt-seg" role="radiogroup" aria-label="Origen">
+        <div className="gantt-seg" role="radiogroup" aria-label={tr('Origen')}>
           {(
             [
               ['search', 'Buscar'],
@@ -96,7 +97,7 @@ export function AddIssuesModal({
             ] as const
           ).map(([id, label]) => (
             <button key={id} role="radio" aria-checked={source === id} className={`btn btn-sm ${source === id ? 'is-active' : 'btn-subtle'}`} onClick={() => setSource(id)}>
-              {label}
+              {tr(label)}
             </button>
           ))}
         </div>
@@ -104,12 +105,12 @@ export function AddIssuesModal({
         {source === 'search' && (
           <div className="wb-panel-search">
             <Search size={14} />
-            <input className="input" placeholder="Buscar por clave o texto" value={text} onChange={(e) => setText(e.target.value)} autoFocus />
+            <input className="input" placeholder={tr('Buscar por clave o texto')} value={text} onChange={(e) => setText(e.target.value)} autoFocus />
           </div>
         )}
         {source === 'project' && (
           <div className="gantt-modal-row">
-            <select className="select" value={projectKey} onChange={(e) => setProjectKey(e.target.value)} aria-label="Proyecto">
+            <select className="select" value={projectKey} onChange={(e) => setProjectKey(e.target.value)} aria-label={tr('Proyecto')}>
               {projects?.map((p) => (
                 <option key={p.id} value={p.key}>
                   {p.name} ({p.key})
@@ -117,13 +118,13 @@ export function AddIssuesModal({
               ))}
             </select>
             <label className="small gantt-check">
-              <input type="checkbox" checked={epicsOnly} onChange={(e) => setEpicsOnly(e.target.checked)} /> Solo épicas
+              <input type="checkbox" checked={epicsOnly} onChange={(e) => setEpicsOnly(e.target.checked)} /> {tr('Solo épicas')}
             </label>
           </div>
         )}
         {source === 'filter' && (
-          <select className="select" value={filterId} onChange={(e) => setFilterId(e.target.value ? Number(e.target.value) : '')} aria-label="Filtro">
-            <option value="">Elige un filtro…</option>
+          <select className="select" value={filterId} onChange={(e) => setFilterId(e.target.value ? Number(e.target.value) : '')} aria-label={tr('Filtro')}>
+            <option value="">{tr('Elige un filtro…')}</option>
             {filters?.map((f) => (
               <option key={f.id} value={f.id}>
                 {f.name}
@@ -157,18 +158,20 @@ export function AddIssuesModal({
                     <span className="wb-panel-item-text">
                       <span className="wb-panel-key">{i.key}</span> {i.title}
                     </span>
-                    {already ? <span className="small muted">Ya está</span> : <StatusLozenge name={i.status.name} category={i.status.category} />}
+                    {already ? <span className="small muted">{tr('Ya está')}</span> : <StatusLozenge name={i.status.name} category={i.status.category} />}
                   </label>
                 </li>
               );
             })}
-          {query && results && !results.length && <li className="wb-panel-empty">Sin resultados</li>}
+          {query && results && !results.length && <li className="wb-panel-empty">{tr('Sin resultados')}</li>}
         </ul>
 
         {source !== 'search' && (
           <label className="small gantt-check">
-            <input type="checkbox" checked={keepSynced} onChange={(e) => setKeepSynced(e.target.checked)} /> Mantener sincronizada: las issues
-            nuevas {source === 'project' ? 'del proyecto' : 'del filtro'} se añadirán solas
+            <input type="checkbox" checked={keepSynced} onChange={(e) => setKeepSynced(e.target.checked)} />{' '}
+            {source === 'project'
+              ? tr('Mantener sincronizada: las issues nuevas del proyecto se añadirán solas')
+              : tr('Mantener sincronizada: las issues nuevas del filtro se añadirán solas')}
           </label>
         )}
       </div>

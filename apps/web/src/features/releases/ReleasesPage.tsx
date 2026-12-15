@@ -8,11 +8,13 @@ import { Dropdown } from '../../components/Dropdown';
 import { ConfirmDialog } from '../../components/Modal';
 import { EmptyState, ErrorMessage, Spinner } from '../../components/Misc';
 import { useToast } from '../../components/Toasts';
+import { tr } from '../../i18n';
 import { formatDateOnly, todayDateOnly } from '../../lib/format';
 import styles from './Releases.module.css';
 import { ReleaseModal, VersionFormModal } from './VersionModals';
 
 type Tab = VersionStatus | 'all';
+/** Etiquetas en español; se traducen con tr() al pintarlas. */
 const TABS: { id: Tab; label: string }[] = [
   { id: 'unreleased', label: 'Sin publicar' },
   { id: 'released', label: 'Publicadas' },
@@ -22,7 +24,7 @@ const TABS: { id: Tab; label: string }[] = [
 
 export const versionLozenge = (s: VersionStatus) => (
   <span className={`lozenge ${s === 'released' ? 'lozenge-done' : s === 'unreleased' ? 'lozenge-in_progress' : 'lozenge-todo'}`}>
-    {VERSION_STATUS_LABELS[s]}
+    {tr(VERSION_STATUS_LABELS[s])}
   </span>
 );
 
@@ -55,19 +57,19 @@ export function ReleasesPage() {
   return (
     <div className="page" style={{ maxWidth: 1200 }}>
       <div className="breadcrumbs">
-        <Link to="/projects">Projects</Link> / <Link to={`/projects/${projectKey}/board`}>{project?.name}</Link>
+        <Link to="/projects">{tr('Projects')}</Link> / <Link to={`/projects/${projectKey}/board`}>{project?.name}</Link>
       </div>
       <div className="page-header">
-        <h1>Releases</h1>
+        <h1>{tr('Releases')}</h1>
         <div className="spacer" />
         <button className="btn btn-primary" onClick={() => setEditing('new')}>
-          <Plus size={16} /> Crear versión
+          <Plus size={16} /> {tr('Crear versión')}
         </button>
       </div>
       <div className={styles.tabs} role="tablist">
         {TABS.map((t) => (
           <button key={t.id} role="tab" aria-selected={tab === t.id} className={`btn btn-sm ${tab === t.id ? 'is-active' : 'btn-subtle'}`} onClick={() => setTab(t.id)}>
-            {t.label} <span className="muted">{count(t.id)}</span>
+            {tr(t.label)} <span className="muted">{count(t.id)}</span>
           </button>
         ))}
       </div>
@@ -76,20 +78,20 @@ export function ReleasesPage() {
       ) : error ? (
         <ErrorMessage error={error} />
       ) : !shown.length ? (
-        <EmptyState icon={<Package size={40} />} title={versions?.length ? 'No hay versiones en esta vista' : 'Aún no hay versiones'}>
-          <p>Agrupa issues en versiones para planificar entregas y seguir su progreso.</p>
+        <EmptyState icon={<Package size={40} />} title={versions?.length ? tr('No hay versiones en esta vista') : tr('Aún no hay versiones')}>
+          <p>{tr('Agrupa issues en versiones para planificar entregas y seguir su progreso.')}</p>
         </EmptyState>
       ) : (
         <div className="card" style={{ overflow: 'auto' }}>
           <table className="table" style={{ minWidth: 900 }}>
             <thead>
               <tr>
-                <th>Versión</th>
-                <th style={{ width: 120 }}>Estado</th>
-                <th style={{ width: 220 }}>Progreso</th>
-                <th style={{ width: 120 }}>Inicio</th>
-                <th style={{ width: 150 }}>Publicación</th>
-                <th>Descripción</th>
+                <th>{tr('Versión')}</th>
+                <th style={{ width: 120 }}>{tr('Estado')}</th>
+                <th style={{ width: 220 }}>{tr('Progreso')}</th>
+                <th style={{ width: 120 }}>{tr('Inicio')}</th>
+                <th style={{ width: 150 }}>{tr('Publicación')}</th>
+                <th>{tr('Descripción')}</th>
                 <th style={{ width: 48 }} />
               </tr>
             </thead>
@@ -105,7 +107,7 @@ export function ReleasesPage() {
                     <td className={styles.progressCell}>
                       <CategoryProgress counts={v.counts} />
                       <div className="small muted" style={{ marginTop: 4 }}>
-                        {total ? `${v.counts.done} de ${total} hechas` : 'Sin issues'}
+                        {total ? tr('{done} de {total} hechas', { done: v.counts.done, total }) : tr('Sin issues')}
                       </div>
                     </td>
                     <td className="small" style={{ whiteSpace: 'nowrap' }}>
@@ -113,7 +115,7 @@ export function ReleasesPage() {
                     </td>
                     <td className="small" style={{ whiteSpace: 'nowrap' }}>
                       {isOverdue(v) ? (
-                        <span className={styles.overdue} title="La fecha de publicación ha pasado y quedan issues sin terminar">
+                        <span className={styles.overdue} title={tr('La fecha de publicación ha pasado y quedan issues sin terminar')}>
                           <AlertTriangle size={14} /> {formatDateOnly(v.releaseDate)}
                         </span>
                       ) : (
@@ -129,20 +131,26 @@ export function ReleasesPage() {
                       <Dropdown
                         align="right"
                         trigger={({ toggle }) => (
-                          <button className="btn btn-subtle btn-icon btn-sm" onClick={toggle} aria-label={`Acciones de ${v.name}`}>
+                          <button className="btn btn-subtle btn-icon btn-sm" onClick={toggle} aria-label={tr('Acciones de {name}', { name: v.name })}>
                             <MoreHorizontal size={16} />
                           </button>
                         )}
                         items={[
-                          { key: 'edit', label: 'Editar', onSelect: () => setEditing(v) },
-                          ...(v.status === 'unreleased' ? [{ key: 'release', label: 'Publicar', onSelect: () => setReleasing(v) }] : []),
+                          { key: 'edit', label: tr('Editar'), onSelect: () => setEditing(v) },
+                          ...(v.status === 'unreleased' ? [{ key: 'release', label: tr('Publicar'), onSelect: () => setReleasing(v) }] : []),
                           ...(v.status === 'released'
-                            ? [{ key: 'unrelease', label: 'Deshacer publicación', onSelect: () => setStatus(v, 'unreleased', `${v.name} vuelve a estar sin publicar`) }]
+                            ? [
+                                {
+                                  key: 'unrelease',
+                                  label: tr('Deshacer publicación'),
+                                  onSelect: () => setStatus(v, 'unreleased', tr('{name} vuelve a estar sin publicar', { name: v.name })),
+                                },
+                              ]
                             : []),
                           v.status === 'archived'
-                            ? { key: 'restore', label: 'Desarchivar', onSelect: () => setStatus(v, 'unreleased', `${v.name} desarchivada`) }
-                            : { key: 'archive', label: 'Archivar', onSelect: () => setStatus(v, 'archived', `${v.name} archivada`) },
-                          { key: 'delete', label: 'Eliminar', danger: true, onSelect: () => setDeleting(v) },
+                            ? { key: 'restore', label: tr('Desarchivar'), onSelect: () => setStatus(v, 'unreleased', tr('{name} desarchivada', { name: v.name })) }
+                            : { key: 'archive', label: tr('Archivar'), onSelect: () => setStatus(v, 'archived', tr('{name} archivada', { name: v.name })) },
+                          { key: 'delete', label: tr('Eliminar'), danger: true, onSelect: () => setDeleting(v) },
                         ]}
                       />
                     </td>
@@ -157,21 +165,22 @@ export function ReleasesPage() {
       {releasing && <ReleaseModal projectKey={projectKey} version={releasing} onClose={() => setReleasing(null)} />}
       {deleting && (
         <ConfirmDialog
-          title={`Eliminar ${deleting.name}`}
+          title={tr('Eliminar {name}', { name: deleting.name })}
           danger
-          confirmLabel="Eliminar"
+          confirmLabel={tr('Eliminar')}
           busy={m.remove.isPending}
           message={
             <p>
-              Las issues de esta versión se quedarán sin versión (el cambio queda en su historial). Las issues no se borran. Esta acción no se puede
-              deshacer.
+              {tr(
+                'Las issues de esta versión se quedarán sin versión (el cambio queda en su historial). Las issues no se borran. Esta acción no se puede deshacer.'
+              )}
             </p>
           }
           onCancel={() => setDeleting(null)}
           onConfirm={async () => {
             try {
               await m.remove.mutateAsync(deleting.id);
-              toast.success(`${deleting.name} eliminada`);
+              toast.success(tr('{name} eliminada', { name: deleting.name }));
             } catch (e) {
               toast.error((e as Error).message);
             }

@@ -9,6 +9,7 @@ import {
 } from '@xyflow/react';
 import { ArrowLeftRight, ArrowRight, CornerDownRight, Minus, Spline, Trash2, Type } from 'lucide-react';
 import { memo, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { tr } from '../../../i18n';
 import { useBoard } from '../BoardContext';
 import type { BoardEdge, ConnectorArrow, ConnectorData, ConnectorRouting } from '../model';
 import { CONNECTOR_COLOR, CONNECTOR_SELECTED } from '../palette';
@@ -63,14 +64,14 @@ export const ConnectorEdge = memo(function ConnectorEdge(props: EdgeProps<BoardE
         </EdgeLabelRenderer>
       )}
       <EdgeToolbar edgeId={id} x={labelX} y={labelY - (hasLabel ? 22 : 14)} alignY="bottom" isVisible={selected && !editing}>
-        <div className="wb-toolbar" role="toolbar" aria-label="Opciones del conector">
+        <div className="wb-toolbar" role="toolbar" aria-label={tr('Opciones del conector')}>
           <ToolbarGroup<ConnectorRouting>
             value={routing}
             onChange={(v) => updateEdgeData(id, { routing: v })}
             options={[
-              { value: 'orthogonal', label: 'En ángulo', icon: <CornerDownRight size={15} /> },
-              { value: 'straight', label: 'Recto', icon: <Minus size={15} style={{ transform: 'rotate(-45deg)' }} /> },
-              { value: 'curved', label: 'Curvo', icon: <Spline size={15} /> },
+              { value: 'orthogonal', label: tr('En ángulo'), icon: <CornerDownRight size={15} /> },
+              { value: 'straight', label: tr('Recto'), icon: <Minus size={15} style={{ transform: 'rotate(-45deg)' }} /> },
+              { value: 'curved', label: tr('Curvo'), icon: <Spline size={15} /> },
             ]}
           />
           <span className="wb-toolbar-sep" />
@@ -78,25 +79,25 @@ export const ConnectorEdge = memo(function ConnectorEdge(props: EdgeProps<BoardE
             value={data.arrow ?? 'end'}
             onChange={(v) => updateEdgeData(id, { arrow: v })}
             options={[
-              { value: 'end', label: 'Flecha al final', icon: <ArrowRight size={15} /> },
-              { value: 'both', label: 'Flecha en ambos extremos', icon: <ArrowLeftRight size={15} /> },
-              { value: 'none', label: 'Sin flechas', icon: <Minus size={15} /> },
+              { value: 'end', label: tr('Flecha al final'), icon: <ArrowRight size={15} /> },
+              { value: 'both', label: tr('Flecha en ambos extremos'), icon: <ArrowLeftRight size={15} /> },
+              { value: 'none', label: tr('Sin flechas'), icon: <Minus size={15} /> },
             ]}
           />
           <span className="wb-toolbar-sep" />
           <button
             className={`wb-tb-btn ${data.dashed ? 'wb-tb-on' : ''}`}
             onClick={() => updateEdgeData(id, { dashed: !data.dashed })}
-            title="Línea discontinua"
+            title={tr('Línea discontinua')}
             aria-pressed={!!data.dashed}
           >
             <DashedIcon />
           </button>
-          <button className="wb-tb-btn" onClick={() => setEditing(true)} title="Etiqueta">
+          <button className="wb-tb-btn" onClick={() => setEditing(true)} title={tr('Etiqueta')}>
             <Type size={15} />
           </button>
           <span className="wb-toolbar-sep" />
-          <button className="wb-tb-btn" onClick={() => deleteEdge(id)} title="Eliminar conector">
+          <button className="wb-tb-btn" onClick={() => deleteEdge(id)} title={tr('Eliminar conector')}>
             <Trash2 size={15} />
           </button>
         </div>
@@ -134,7 +135,7 @@ function LabelInput({ value, onDone }: { value: string; onDone: (v: string) => v
         e.stopPropagation();
         if (e.key === 'Enter' || e.key === 'Escape') (e.target as HTMLInputElement).blur();
       }}
-      aria-label="Etiqueta del conector"
+      aria-label={tr('Etiqueta del conector')}
     />
   );
 }

@@ -5,6 +5,11 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { RouterProvider } from 'react-router';
 import { router } from './app/router';
+import { SettingsProvider } from './app/settings';
+import { applyTheme, storedTheme } from './app/theme';
+
+// Tema recordado antes de pintar nada (evita un destello del tema claro).
+applyTheme(storedTheme());
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -15,7 +20,9 @@ const queryClient = new QueryClient({
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
+      <SettingsProvider>
+        <RouterProvider router={router} />
+      </SettingsProvider>
     </QueryClientProvider>
   </StrictMode>
 );

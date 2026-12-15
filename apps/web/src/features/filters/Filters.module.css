@@ -15,7 +15,7 @@
 }
 .starOn,
 .starOn:hover {
-  color: #d99a00;
+  color: var(--c-star);
 }
 
 .criteria {

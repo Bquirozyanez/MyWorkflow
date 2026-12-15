@@ -4,8 +4,10 @@ import { Link } from 'react-router';
 import { useDashboardMutations, useFilters, useProjects } from '../../api/hooks';
 import { Modal } from '../../components/Modal';
 import { useToast } from '../../components/Toasts';
+import { tr } from '../../i18n';
 import styles from './Dashboards.module.css';
 
+// Descripciones en español: se traducen al pintar.
 const DESCRIPTIONS: Record<GadgetType, string> = {
   filterResults: 'Lista de las issues de un filtro guardado.',
   distribution: 'Cuántas issues de un filtro hay por estado, tipo, responsable…',
@@ -38,8 +40,8 @@ export function GadgetModal({ dashboardId, columns, gadget, onClose }: Props) {
 
   const submit = async () => {
     setError(null);
-    if (needsFilter && !filterId) return setError('Elige un filtro');
-    if (type === 'sprintBurndown' && !config.projectKey) return setError('Elige un proyecto');
+    if (needsFilter && !filterId) return setError(tr('Elige un filtro'));
+    if (type === 'sprintBurndown' && !config.projectKey) return setError(tr('Elige un proyecto'));
     const clean: GadgetConfig =
       type === 'filterResults'
         ? { limit: config.limit ?? 10 }
@@ -61,7 +63,7 @@ export function GadgetModal({ dashboardId, columns, gadget, onClose }: Props) {
           config: clean,
           column,
         });
-      toast.success(gadget ? 'Widget actualizado' : 'Widget añadido');
+      toast.success(gadget ? tr('Widget actualizado') : tr('Widget añadido'));
       onClose();
     } catch (e) {
       setError((e as Error).message);
@@ -70,28 +72,28 @@ export function GadgetModal({ dashboardId, columns, gadget, onClose }: Props) {
 
   return (
     <Modal
-      title={gadget ? 'Configurar widget' : 'Añadir widget'}
+      title={gadget ? tr('Configurar widget') : tr('Añadir widget')}
       onClose={onClose}
       width={560}
       footer={
         <>
           <button className="btn btn-subtle" onClick={onClose}>
-            Cancelar
+            {tr('Cancelar')}
           </button>
           <button className="btn btn-primary" onClick={submit} disabled={m.addGadget.isPending || m.updateGadget.isPending}>
-            {gadget ? 'Guardar' : 'Añadir'}
+            {gadget ? tr('Guardar') : tr('Añadir')}
           </button>
         </>
       }
     >
       {!gadget && (
         <div className="field">
-          <label>Tipo</label>
+          <label>{tr('Tipo')}</label>
           <div className={styles.typeGrid}>
             {GADGET_TYPES.map((t) => (
               <button key={t} type="button" className={`${styles.typeOption} ${type === t ? styles.typeOptionActive : ''}`} onClick={() => setType(t)} aria-pressed={type === t}>
-                <strong style={{ display: 'block', fontSize: 13 }}>{GADGET_TYPE_LABELS[t]}</strong>
-                <span className="small muted">{DESCRIPTIONS[t]}</span>
+                <strong style={{ display: 'block', fontSize: 13 }}>{tr(GADGET_TYPE_LABELS[t])}</strong>
+                <span className="small muted">{tr(DESCRIPTIONS[t])}</span>
               </button>
             ))}
           </div>
@@ -99,10 +101,10 @@ export function GadgetModal({ dashboardId, columns, gadget, onClose }: Props) {
       )}
       {needsFilter && (
         <div className="field">
-          <label className="required">Filtro</label>
+          <label className="required">{tr('Filtro')}</label>
           {filters.length ? (
             <select className="select" value={filterId} onChange={(e) => setFilterId(e.target.value)}>
-              <option value="">Elige un filtro guardado…</option>
+              <option value="">{tr('Elige un filtro guardado…')}</option>
               {filters.map((f) => (
                 <option key={f.id} value={f.id}>
                   {f.name}
@@ -111,14 +113,14 @@ export function GadgetModal({ dashboardId, columns, gadget, onClose }: Props) {
             </select>
           ) : (
             <p className="small muted" style={{ margin: 0 }}>
-              No tienes filtros guardados. <Link to="/filters/search">Crea uno en Filters</Link>.
+              {tr('No tienes filtros guardados.')} <Link to="/filters/search">{tr('Crea uno en Filters')}</Link>.
             </p>
           )}
         </div>
       )}
       {type === 'filterResults' && (
         <div className="field">
-          <label>Número de filas</label>
+          <label>{tr('Número de filas')}</label>
           <select className="select" value={config.limit ?? 10} onChange={(e) => set({ limit: Number(e.target.value) })}>
             {[5, 10, 15, 20, 30, 50].map((n) => (
               <option key={n} value={n}>
@@ -130,11 +132,11 @@ export function GadgetModal({ dashboardId, columns, gadget, onClose }: Props) {
       )}
       {type === 'distribution' && (
         <div className="field">
-          <label>Agrupar por</label>
+          <label>{tr('Agrupar por')}</label>
           <select className="select" value={config.groupBy ?? 'status'} onChange={(e) => set({ groupBy: e.target.value as GadgetConfig['groupBy'] })}>
             {GROUP_BY_FIELDS.map((f) => (
               <option key={f} value={f}>
-                {GROUP_BY_LABELS[f]}
+                {tr(GROUP_BY_LABELS[f])}
               </option>
             ))}
           </select>
@@ -142,11 +144,11 @@ export function GadgetModal({ dashboardId, columns, gadget, onClose }: Props) {
       )}
       {type === 'createdResolved' && (
         <div className="field">
-          <label>Periodo</label>
+          <label>{tr('Periodo')}</label>
           <select className="select" value={config.days ?? 30} onChange={(e) => set({ days: Number(e.target.value) })}>
             {[7, 14, 30, 60, 90, 180].map((n) => (
               <option key={n} value={n}>
-                Últimos {n} días
+                {tr('Últimos {n} días', { n })}
               </option>
             ))}
           </select>
@@ -155,9 +157,9 @@ export function GadgetModal({ dashboardId, columns, gadget, onClose }: Props) {
       {type === 'sprintBurndown' && (
         <div className="row">
           <div className="field">
-            <label className="required">Proyecto</label>
+            <label className="required">{tr('Proyecto')}</label>
             <select className="select" value={config.projectKey ?? ''} onChange={(e) => set({ projectKey: e.target.value || undefined })}>
-              <option value="">Elige un proyecto…</option>
+              <option value="">{tr('Elige un proyecto…')}</option>
               {projects.map((p) => (
                 <option key={p.key} value={p.key}>
                   {p.name} ({p.key})
@@ -166,22 +168,22 @@ export function GadgetModal({ dashboardId, columns, gadget, onClose }: Props) {
             </select>
           </div>
           <div className="field">
-            <label>Unidad</label>
+            <label>{tr('Unidad')}</label>
             <select className="select" value={config.unit ?? 'points'} onChange={(e) => set({ unit: e.target.value as 'points' | 'count' })}>
-              <option value="points">Story points</option>
-              <option value="count">Nº de issues</option>
+              <option value="points">{tr('Story points')}</option>
+              <option value="count">{tr('Nº de issues')}</option>
             </select>
           </div>
         </div>
       )}
       <div className="row">
         <div className="field">
-          <label>Título</label>
-          <input className="input" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={80} placeholder="Automático" />
+          <label>{tr('Título')}</label>
+          <input className="input" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={80} placeholder={tr('Automático')} />
         </div>
         {!gadget && columns > 1 && (
           <div className="field">
-            <label>Columna</label>
+            <label>{tr('Columna')}</label>
             <select className="select" value={column} onChange={(e) => setColumn(Number(e.target.value))}>
               {Array.from({ length: columns }, (_, i) => (
                 <option key={i} value={i}>

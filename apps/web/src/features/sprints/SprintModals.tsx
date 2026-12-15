@@ -3,10 +3,10 @@ import { useMemo, useState } from 'react';
 import { useBacklog, useSprintMutations } from '../../api/hooks';
 import { Modal } from '../../components/Modal';
 import { useToast } from '../../components/Toasts';
+import { tr } from '../../i18n';
 import { addDaysDateOnly, todayDateOnly } from '../../lib/format';
 
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
-
+/** Duraciones (etiquetas en español: se traducen con tr() al pintar). */
 const DURATIONS = [
   { value: '1', label: '1 semana' },
   { value: '2', label: '2 semanas' },
@@ -42,13 +42,13 @@ export function SprintFormModal({ sprint, projectKey, mode, onClose }: { sprint:
 
   const submit = async () => {
     setError(null);
-    if (!name.trim()) return setError('El nombre es obligatorio');
-    if (mode === 'start' && (!startDate || !endDate)) return setError('Indica las fechas de inicio y fin');
-    if (startDate && endDate && endDate < startDate) return setError('La fecha de fin no puede ser anterior a la de inicio');
+    if (!name.trim()) return setError(tr('El nombre es obligatorio'));
+    if (mode === 'start' && (!startDate || !endDate)) return setError(tr('Indica las fechas de inicio y fin'));
+    if (startDate && endDate && endDate < startDate) return setError(tr('La fecha de fin no puede ser anterior a la de inicio'));
     try {
       if (mode === 'start') {
         await m.start.mutateAsync({ id: sprint.id, name: name.trim(), goal, startDate, endDate });
-        toast.success(`${name.trim()} iniciado`);
+        toast.success(tr('{name} iniciado', { name: name.trim() }));
       } else {
         await m.update.mutateAsync({
           id: sprint.id,
@@ -56,7 +56,7 @@ export function SprintFormModal({ sprint, projectKey, mode, onClose }: { sprint:
           goal,
           ...(closed ? {} : { startDate: startDate || null, endDate: endDate || null }),
         });
-        toast.success('Sprint actualizado');
+        toast.success(tr('Sprint actualizado'));
       }
       onClose();
     } catch (e) {
@@ -66,48 +66,48 @@ export function SprintFormModal({ sprint, projectKey, mode, onClose }: { sprint:
 
   return (
     <Modal
-      title={mode === 'start' ? 'Iniciar sprint' : 'Editar sprint'}
+      title={mode === 'start' ? tr('Iniciar sprint') : tr('Editar sprint')}
       onClose={onClose}
       width={500}
       footer={
         <>
           <button className="btn btn-subtle" onClick={onClose}>
-            Cancelar
+            {tr('Cancelar')}
           </button>
           <button className="btn btn-primary" onClick={submit} disabled={m.start.isPending || m.update.isPending}>
-            {mode === 'start' ? 'Iniciar' : 'Guardar'}
+            {mode === 'start' ? tr('Iniciar') : tr('Guardar')}
           </button>
         </>
       }
     >
       {mode === 'start' && (
         <p className="muted" style={{ marginTop: 0 }}>
-          {sprint.issueCount} {sprint.issueCount === 1 ? 'issue entra' : 'issues entran'} en este sprint.
+          {sprint.issueCount === 1 ? tr('1 issue entra en este sprint.') : tr('{n} issues entran en este sprint.', { n: sprint.issueCount })}
         </p>
       )}
       <div className="field">
-        <label className="required">Nombre del sprint</label>
+        <label className="required">{tr('Nombre del sprint')}</label>
         <input className="input" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} autoFocus />
       </div>
       {!closed && (
         <>
           <div className="field">
-            <label>Duración</label>
+            <label>{tr('Duración')}</label>
             <select className="select" value={duration} onChange={(e) => changeDuration(e.target.value)}>
               {DURATIONS.map((d) => (
                 <option key={d.value} value={d.value}>
-                  {d.label}
+                  {tr(d.label)}
                 </option>
               ))}
             </select>
           </div>
           <div className="row">
             <div className="field">
-              <label className={mode === 'start' ? 'required' : ''}>Fecha de inicio</label>
+              <label className={mode === 'start' ? 'required' : ''}>{tr('Fecha de inicio')}</label>
               <input className="input" type="date" value={startDate} onChange={(e) => changeStart(e.target.value)} />
             </div>
             <div className="field">
-              <label className={mode === 'start' ? 'required' : ''}>Fecha de fin</label>
+              <label className={mode === 'start' ? 'required' : ''}>{tr('Fecha de fin')}</label>
               <input
                 className="input"
                 type="date"
@@ -121,7 +121,7 @@ export function SprintFormModal({ sprint, projectKey, mode, onClose }: { sprint:
         </>
       )}
       <div className="field">
-        <label>Objetivo del sprint</label>
+        <label>{tr('Objetivo del sprint')}</label>
         <textarea className="textarea" rows={3} value={goal} onChange={(e) => setGoal(e.target.value)} maxLength={2000} />
       </div>
       {error && <div className="field-error">{error}</div>}
@@ -150,10 +150,13 @@ export function CompleteSprintModal({ sprint, projectKey, onClose }: { sprint: S
     setError(null);
     try {
       const res = await m.complete.mutateAsync({ id: sprint.id, moveOpenTo: target });
-      toast.success(
-        `${sprint.name} completado: ${plural(res.completedCount, 'issue hecha', 'issues hechas')}` +
-          (res.movedCount ? `, ${plural(res.movedCount, 'movida', 'movidas')} a ${res.movedTo?.name ?? 'el backlog'}` : '')
-      );
+      const doneText = res.completedCount === 1 ? tr('1 issue hecha') : tr('{n} issues hechas', { n: res.completedCount });
+      let msg = tr('{name} completado: {done}', { name: sprint.name, done: doneText });
+      if (res.movedCount) {
+        const to = res.movedTo?.name ?? tr('el backlog');
+        msg += res.movedCount === 1 ? tr(', 1 movida a {to}', { to }) : tr(', {n} movidas a {to}', { n: res.movedCount, to });
+      }
+      toast.success(msg);
       onClose();
     } catch (e) {
       setError((e as Error).message);
@@ -162,33 +165,33 @@ export function CompleteSprintModal({ sprint, projectKey, onClose }: { sprint: S
 
   return (
     <Modal
-      title={`Completar ${sprint.name}`}
+      title={tr('Completar {name}', { name: sprint.name })}
       onClose={onClose}
       width={480}
       footer={
         <>
           <button className="btn btn-subtle" onClick={onClose}>
-            Cancelar
+            {tr('Cancelar')}
           </button>
           <button className="btn btn-primary" onClick={submit} disabled={m.complete.isPending}>
-            Completar sprint
+            {tr('Completar sprint')}
           </button>
         </>
       }
     >
       <p style={{ marginTop: 0 }}>
-        Este sprint tiene <strong>{done}</strong> {done === 1 ? 'issue hecha' : 'issues hechas'} y <strong>{open}</strong>{' '}
-        {open === 1 ? 'issue sin terminar' : 'issues sin terminar'}.
+        {tr('Este sprint tiene')} <strong>{done}</strong> {done === 1 ? tr('issue hecha') : tr('issues hechas')} {tr('y')}{' '}
+        <strong>{open}</strong> {open === 1 ? tr('issue sin terminar') : tr('issues sin terminar')}.
       </p>
       {open > 0 && (
         <div className="field">
-          <label>Mover las issues sin terminar a</label>
+          <label>{tr('Mover las issues sin terminar a')}</label>
           <select className="select" value={target} onChange={(e) => setTarget(e.target.value as CompleteSprintTarget)}>
-            <option value="backlog">Backlog</option>
+            <option value="backlog">{tr('Backlog')}</option>
             {nextSprint && <option value="next">{nextSprint.name}</option>}
-            <option value="new">Nuevo sprint</option>
+            <option value="new">{tr('Nuevo sprint')}</option>
           </select>
-          <span className="field-hint">Sus subtareas las acompañan. Las issues hechas quedan registradas en este sprint.</span>
+          <span className="field-hint">{tr('Sus subtareas las acompañan. Las issues hechas quedan registradas en este sprint.')}</span>
         </div>
       )}
       {error && <div className="field-error">{error}</div>}

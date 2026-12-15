@@ -4,6 +4,7 @@ import DOMPurify from 'dompurify';
 import { Bold, Code, Heading3, Italic, List, ListOrdered, Quote, SquareCode, Strikethrough } from 'lucide-react';
 import { useMemo } from 'react';
 import styles from './RichText.module.css';
+import { tr } from '../i18n';
 
 /** Muestra HTML guardado, siempre saneado. */
 export function RichTextView({ html, emptyText }: { html: string; emptyText?: string }) {
@@ -56,16 +57,16 @@ function Toolbar({ editor }: { editor: Editor }) {
   });
   const chain = () => editor.chain().focus();
   const items = [
-    { icon: Bold, label: 'Negrita', active: state.bold, run: () => chain().toggleBold().run() },
-    { icon: Italic, label: 'Cursiva', active: state.italic, run: () => chain().toggleItalic().run() },
-    { icon: Strikethrough, label: 'Tachado', active: state.strike, run: () => chain().toggleStrike().run() },
-    { icon: Code, label: 'Código', active: state.code, run: () => chain().toggleCode().run() },
+    { icon: Bold, label: tr('Negrita'), active: state.bold, run: () => chain().toggleBold().run() },
+    { icon: Italic, label: tr('Cursiva'), active: state.italic, run: () => chain().toggleItalic().run() },
+    { icon: Strikethrough, label: tr('Tachado'), active: state.strike, run: () => chain().toggleStrike().run() },
+    { icon: Code, label: tr('Código'), active: state.code, run: () => chain().toggleCode().run() },
     { sep: true },
-    { icon: Heading3, label: 'Título', active: state.h3, run: () => chain().toggleHeading({ level: 3 }).run() },
-    { icon: List, label: 'Lista', active: state.bullet, run: () => chain().toggleBulletList().run() },
-    { icon: ListOrdered, label: 'Lista numerada', active: state.ordered, run: () => chain().toggleOrderedList().run() },
-    { icon: Quote, label: 'Cita', active: state.quote, run: () => chain().toggleBlockquote().run() },
-    { icon: SquareCode, label: 'Bloque de código', active: state.codeBlock, run: () => chain().toggleCodeBlock().run() },
+    { icon: Heading3, label: tr('Título'), active: state.h3, run: () => chain().toggleHeading({ level: 3 }).run() },
+    { icon: List, label: tr('Lista'), active: state.bullet, run: () => chain().toggleBulletList().run() },
+    { icon: ListOrdered, label: tr('Lista numerada'), active: state.ordered, run: () => chain().toggleOrderedList().run() },
+    { icon: Quote, label: tr('Cita'), active: state.quote, run: () => chain().toggleBlockquote().run() },
+    { icon: SquareCode, label: tr('Bloque de código'), active: state.codeBlock, run: () => chain().toggleCodeBlock().run() },
   ] as const;
   return (
     <div className={styles.toolbar}>

@@ -2,7 +2,8 @@
  * Utilidades de líneas de tiempo compartidas por Roadmap y la carta Gantt de las pizarras.
  * Los días se cuentan como índices enteros desde el inicio del rango visible (fecha local).
  */
-import { parseDateOnly, toDateOnly } from './format';
+import { tr } from '../i18n';
+import { dtf, parseDateOnly, toDateOnly } from './format';
 
 export const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 export const diffDays = (a: Date, b: Date) => Math.round((b.getTime() - a.getTime()) / 86_400_000);
@@ -11,9 +12,9 @@ export const shiftDate = (d: string, n: number) => toDateOnly(addDays(parseDateO
 /** Días entre dos fechas 'YYYY-MM-DD' (b − a). */
 export const daysBetween = (a: string, b: string) => diffDays(parseDateOnly(a), parseDateOnly(b));
 
-export const monthFmt = new Intl.DateTimeFormat('es', { month: 'short', year: 'numeric' });
-export const monthShort = new Intl.DateTimeFormat('es', { month: 'short' });
-export const weekdayNarrow = new Intl.DateTimeFormat('es', { weekday: 'narrow' });
+export const monthFmt = dtf({ month: 'short', year: 'numeric' });
+export const monthShort = dtf({ month: 'short' });
+export const weekdayNarrow = dtf({ weekday: 'narrow' });
 
 export type TickUnit = 'day' | 'week' | 'month' | 'quarter' | 'year';
 
@@ -46,7 +47,7 @@ export function ticks(start: Date, days: number, unit: TickUnit): Tick[] {
   return out;
 }
 
-export const quarterLabel = (d: Date) => `T${Math.floor(d.getMonth() / 3) + 1} ${d.getFullYear()}`;
+export const quarterLabel = (d: Date) => tr('T{q} {year}', { q: Math.floor(d.getMonth() / 3) + 1, year: d.getFullYear() });
 export const isWeekend = (d: Date) => d.getDay() === 0 || d.getDay() === 6;
 
 /**

@@ -7,9 +7,11 @@ import { Avatar } from '../../components/Avatar';
 import { IssueTypeIcon, PriorityIcon, StatusLozenge } from '../../components/icons';
 import { EmptyState, ErrorMessage, Spinner } from '../../components/Misc';
 import { ProjectAvatar } from '../../components/ProjectAvatar';
+import { tr } from '../../i18n';
 import { addDaysDateOnly, daysUntil, formatDateOnly, formatRelative, todayDateOnly } from '../../lib/format';
 import styles from './YourWork.module.css';
 
+/** Pestañas (etiquetas en español: se traducen con tr() al pintar). */
 const TABS = [
   { id: 'assigned', label: 'Asignado a mí' },
   { id: 'recent', label: 'Visto recientemente' },
@@ -25,11 +27,11 @@ export function YourWorkPage() {
 
   return (
     <div className="page">
-      <h1 style={{ marginBottom: 20 }}>Your work</h1>
+      <h1 style={{ marginBottom: 20 }}>{tr('Your work')}</h1>
 
       {recentProjects.length > 0 && (
         <>
-          <h2 style={{ marginBottom: 10 }}>Proyectos</h2>
+          <h2 style={{ marginBottom: 10 }}>{tr('Proyectos')}</h2>
           <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginBottom: 28 }}>
             {recentProjects.map((p) => (
               <Link key={p.id} to={`/projects/${p.key}/board`} className={`card ${styles.project}`}>
@@ -38,7 +40,7 @@ export function YourWorkPage() {
                   <div className="truncate" style={{ fontWeight: 600 }}>
                     {p.name}
                   </div>
-                  <div className="small muted">{p.issueCount} issues</div>
+                  <div className="small muted">{tr('{n} issues', { n: p.issueCount })}</div>
                 </div>
               </Link>
             ))}
@@ -55,7 +57,7 @@ export function YourWorkPage() {
             className={`${styles.tab} ${tab === t.id ? styles.tabActive : ''}`}
             onClick={() => setParams(t.id === 'assigned' ? {} : { tab: t.id }, { replace: true })}
           >
-            {t.label}
+            {tr(t.label)}
           </button>
         ))}
       </div>
@@ -80,13 +82,13 @@ function AssignedTab() {
   return (
     <>
       {open.data?.length ? (
-        <IssueGroup title="Abiertas" issues={open.data} />
+        <IssueGroup title={tr('Abiertas')} issues={open.data} />
       ) : (
-        <EmptyState icon={<CircleCheck size={36} />} title="Nada pendiente">
-          <p>No tienes issues abiertas asignadas.</p>
+        <EmptyState icon={<CircleCheck size={36} />} title={tr('Nada pendiente')}>
+          <p>{tr('No tienes issues abiertas asignadas.')}</p>
         </EmptyState>
       )}
-      {!!done.data?.length && <IssueGroup title="Completadas en los últimos 7 días" issues={done.data} />}
+      {!!done.data?.length && <IssueGroup title={tr('Completadas en los últimos 7 días')} issues={done.data} />}
     </>
   );
 }
@@ -97,11 +99,11 @@ function RecentTab() {
   if (error) return <ErrorMessage error={error} />;
   if (!data?.length)
     return (
-      <EmptyState icon={<History size={36} />} title="Aún no has abierto ninguna issue">
-        <p>Las issues que abras aparecerán aquí.</p>
+      <EmptyState icon={<History size={36} />} title={tr('Aún no has abierto ninguna issue')}>
+        <p>{tr('Las issues que abras aparecerán aquí.')}</p>
       </EmptyState>
     );
-  return <IssueGroup issues={data} aside={(i) => `Vista ${formatRelative((i as (typeof data)[number]).viewedAt)}`} />;
+  return <IssueGroup issues={data} aside={(i) => tr('Vista {when}', { when: formatRelative((i as (typeof data)[number]).viewedAt) })} />;
 }
 
 function DueTab() {
@@ -113,15 +115,15 @@ function DueTab() {
   const thisWeek = (week.data ?? []).filter((i) => i.dueDate && i.dueDate >= today);
   if (!overdue.data?.length && !thisWeek.length)
     return (
-      <EmptyState icon={<CalendarClock size={36} />} title="Nada vence esta semana">
-        <p>Ninguna issue abierta tiene fecha límite entre el lunes y el domingo.</p>
+      <EmptyState icon={<CalendarClock size={36} />} title={tr('Nada vence esta semana')}>
+        <p>{tr('Ninguna issue abierta tiene fecha límite entre el lunes y el domingo.')}</p>
       </EmptyState>
     );
   return (
     <>
-      {!!overdue.data?.length && <IssueGroup title="Vencidas" danger issues={overdue.data} />}
-      {thisWeek.length > 0 && <IssueGroup title="Esta semana" issues={thisWeek} />}
-      <p className="small muted">Incluye todas las issues abiertas con fecha límite, estén asignadas a quien estén.</p>
+      {!!overdue.data?.length && <IssueGroup title={tr('Vencidas')} danger issues={overdue.data} />}
+      {thisWeek.length > 0 && <IssueGroup title={tr('Esta semana')} issues={thisWeek} />}
+      <p className="small muted">{tr('Incluye todas las issues abiertas con fecha límite, estén asignadas a quien estén.')}</p>
     </>
   );
 }

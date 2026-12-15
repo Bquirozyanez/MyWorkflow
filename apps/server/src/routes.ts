@@ -4,6 +4,7 @@ import { z } from 'zod';
 import type { DB } from './db/connection';
 import { DEFAULT_USER_ID, type Ctx } from './lib/context';
 import { todayLocal } from './lib/dates';
+import { langOf } from './lib/i18n';
 import { getBacklog } from './modules/backlog/service';
 import * as dashboards from './modules/dashboards/service';
 import * as filters from './modules/filters/service';
@@ -25,13 +26,15 @@ const includeArchivedQuery = z.object({ includeArchived: z.enum(['0', '1', 'true
 
 export function registerRoutes(app: FastifyInstance, db: DB) {
   // Único punto donde se decide el usuario actual (sin login de momento).
-  const ctx = (_req: FastifyRequest): Ctx => ({ db, userId: DEFAULT_USER_ID });
+  const ctx = (req: FastifyRequest): Ctx => ({ db, userId: DEFAULT_USER_ID, lang: langOf(req) });
   const projectIdOf = (key: string) => projects.getProjectRowByKey(db, key).id;
 
   app.get('/api/health', async () => ({ ok: true }));
 
   // ---- Usuarios
   app.get('/api/me', async (req) => users.getUser(db, ctx(req).userId));
+  app.get('/api/me/settings', async (req) => users.getSettings(db, ctx(req).userId));
+  app.patch('/api/me/settings', async (req) => users.updateSettings(db, ctx(req).userId, req.body as object));
   app.get('/api/users', async () => users.listUsers(db));
 
   // ---- Proyectos

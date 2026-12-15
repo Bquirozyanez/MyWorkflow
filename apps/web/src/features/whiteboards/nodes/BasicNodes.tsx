@@ -1,5 +1,6 @@
 import type { NodeProps } from '@xyflow/react';
 import { memo } from 'react';
+import { tr } from '../../../i18n';
 import { useBoard } from '../BoardContext';
 import { DEFAULT_SIZE, MIN_SIZE, type BoardNode, type FrameData, type ShapeData, type ShapeKind, type StickyData, type TextData } from '../model';
 import { FONT_SIZES, SHAPE_COLORS, STICKY_COLORS } from '../palette';
@@ -95,7 +96,7 @@ export const StickyNode = memo(function StickyNode({ id, data, selected, width, 
         <EditableText
           nodeId={id}
           value={d.text}
-          placeholder="Escribe una idea…"
+          placeholder={tr('Escribe una idea…')}
           style={{ fontSize: FONT_SIZES[d.fontSize] ?? 14 }}
           onCommit={(text) => updateNodeData(id, { text })}
         />
@@ -114,7 +115,7 @@ export const TextNode = memo(function TextNode({ id, data, selected, width, heig
       <EditableText
         nodeId={id}
         value={d.text}
-        placeholder="Texto"
+        placeholder={tr('Texto')}
         style={{ fontSize: FONT_SIZES[d.fontSize] ?? 14, fontWeight: d.bold ? 650 : 400 }}
         onCommit={(text) => updateNodeData(id, { text })}
       />
@@ -135,7 +136,7 @@ export const FrameNode = memo(function FrameNode({ id, data, selected, width, he
     <div className={`wb-frame ${selected ? 'wb-frame-selected' : ''}`} style={{ width: width ?? 640, height: height ?? 400 }}>
       <Resizer selected={selected} minWidth={MIN_SIZE.frame!.width} minHeight={MIN_SIZE.frame!.height} />
       <div className="wb-frame-title" onDoubleClick={() => setEditingId(id)}>
-        <EditableText nodeId={id} value={d.title} placeholder="Marco" singleLine onCommit={(title) => updateNodeData(id, { title })} />
+        <EditableText nodeId={id} value={d.title} placeholder={tr('Marco')} singleLine onCommit={(title) => updateNodeData(id, { title })} />
       </div>
       <div className="wb-frame-body" />
     </div>

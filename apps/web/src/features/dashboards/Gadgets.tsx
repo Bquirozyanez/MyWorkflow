@@ -13,7 +13,8 @@ import { BarList, EmptyChart, fmtNum, Legend, TimeChart, type TimeSeries } from 
 import { IssueTypeIcon, StatusLozenge } from '../../components/icons';
 import { ErrorMessage, Spinner } from '../../components/Misc';
 import { useToast } from '../../components/Toasts';
-import { parseDateOnly } from '../../lib/format';
+import { tr } from '../../i18n';
+import { parseDateOnly, dtf } from '../../lib/format';
 import { BurndownChart } from '../reports/BurndownChart';
 import { ExportCsvButton } from '../transfer/ExportCsvButton';
 import styles from './Dashboards.module.css';
@@ -21,8 +22,8 @@ import styles from './Dashboards.module.css';
 /** Título visible de un widget: el suyo, o el nombre del filtro / proyecto. */
 export function gadgetTitle(g: Gadget): string {
   if (g.title) return g.title;
-  if (g.type === 'sprintBurndown') return `Burndown · ${g.config.projectKey ?? ''}`;
-  return g.filter ? `${GADGET_TYPE_LABELS[g.type]}: ${g.filter.name}` : GADGET_TYPE_LABELS[g.type];
+  if (g.type === 'sprintBurndown') return tr('Burndown · {project}', { project: g.config.projectKey ?? '' });
+  return g.filter ? `${tr(GADGET_TYPE_LABELS[g.type])}: ${g.filter.name}` : tr(GADGET_TYPE_LABELS[g.type]);
 }
 
 export function GadgetBody({ gadget }: { gadget: Gadget }) {
@@ -49,11 +50,11 @@ function MissingFilter({ gadget }: { gadget: Gadget }) {
   return (
     <div>
       <div className={styles.warning}>
-        <AlertTriangle size={14} style={{ verticalAlign: -2 }} /> El filtro de este widget se ha borrado. Elige otro para seguir viéndolo.
+        <AlertTriangle size={14} style={{ verticalAlign: -2 }} /> {tr('El filtro de este widget se ha borrado. Elige otro para seguir viéndolo.')}
       </div>
       <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
-        <select className="select select-sm" value={filterId} onChange={(e) => setFilterId(e.target.value)} aria-label="Filtro">
-          <option value="">Elige un filtro…</option>
+        <select className="select select-sm" value={filterId} onChange={(e) => setFilterId(e.target.value)} aria-label={tr('Filtro')}>
+          <option value="">{tr('Elige un filtro…')}</option>
           {filters.map((f) => (
             <option key={f.id} value={f.id}>
               {f.name}
@@ -71,7 +72,7 @@ function MissingFilter({ gadget }: { gadget: Gadget }) {
             }
           }}
         >
-          Usar
+          {tr('Usar')}
         </button>
       </div>
     </div>
@@ -89,7 +90,7 @@ function FilterResults({ gadget }: { gadget: Gadget }) {
   const shown = (data ?? []).slice(0, limit);
   return (
     <div>
-      {!shown.length && <p className="muted small">Ninguna issue coincide con el filtro.</p>}
+      {!shown.length && <p className="muted small">{tr('Ninguna issue coincide con el filtro.')}</p>}
       {shown.map((i) => (
         <div key={i.id} className={styles.resultRow} onClick={() => navigate(`/browse/${i.key}`)}>
           <IssueTypeIcon type={i.type} size={14} />
@@ -101,10 +102,10 @@ function FilterResults({ gadget }: { gadget: Gadget }) {
         </div>
       ))}
       <div className={styles.footer}>
-        <span>{(data?.length ?? 0) > limit ? `Primeras ${limit}` : `${shown.length} issues`}</span>
+        <span>{(data?.length ?? 0) > limit ? tr('Primeras {n}', { n: limit }) : tr('{n} issues', { n: shown.length })}</span>
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
           <ExportCsvButton query={gadget.filter!.query} />
-          <Link to={filterLink(gadget)}>Ver todas</Link>
+          <Link to={filterLink(gadget)}>{tr('Ver todas')}</Link>
         </span>
       </div>
     </div>
@@ -120,8 +121,8 @@ function Counter({ gadget }: { gadget: Gadget }) {
     <div>
       <div className={styles.hero}>{n >= 2000 ? '2000+' : n}</div>
       <div className={styles.footer}>
-        <span>{n === 1 ? 'issue' : 'issues'} en «{gadget.filter!.name}»</span>
-        <Link to={filterLink(gadget)}>Ver</Link>
+        <span>{tr(n === 1 ? 'issue en «{filter}»' : 'issues en «{filter}»', { filter: gadget.filter!.name })}</span>
+        <Link to={filterLink(gadget)}>{tr('Ver')}</Link>
       </div>
     </div>
   );
@@ -137,7 +138,7 @@ function Distribution({ gadget }: { gadget: Gadget }) {
   return (
     <div>
       {!items.length ? (
-        <EmptyChart height={100}>Ninguna issue coincide con el filtro.</EmptyChart>
+        <EmptyChart height={100}>{tr('Ninguna issue coincide con el filtro.')}</EmptyChart>
       ) : (
         <BarList
           total={total}
@@ -148,7 +149,7 @@ function Distribution({ gadget }: { gadget: Gadget }) {
               groupBy === 'status' && b.category ? (
                 <StatusLozenge name={b.label} category={b.category} />
               ) : groupBy === 'category' ? (
-                <span className={`lozenge lozenge-${b.key}`}>{STATUS_CATEGORY_LABELS[b.key as 'todo'] ?? b.label}</span>
+                <span className={`lozenge lozenge-${b.key}`}>{STATUS_CATEGORY_LABELS[b.key as 'todo'] ? tr(STATUS_CATEGORY_LABELS[b.key as 'todo']) : b.label}</span>
               ) : (
                 <span className="truncate">{b.label}</span>
               ),
@@ -157,16 +158,16 @@ function Distribution({ gadget }: { gadget: Gadget }) {
       )}
       <div className={styles.footer}>
         <span>
-          Por {GROUP_BY_LABELS[groupBy].toLowerCase()} · {total} {groupBy === 'label' ? 'etiquetas asignadas' : 'issues'}
+          {tr('Por {field}', { field: tr(GROUP_BY_LABELS[groupBy]).toLowerCase() })} · {tr(groupBy === 'label' ? '{n} etiquetas asignadas' : '{n} issues', { n: total })}
         </span>
-        <Link to={filterLink(gadget)}>Ver</Link>
+        <Link to={filterLink(gadget)}>{tr('Ver')}</Link>
       </div>
     </div>
   );
 }
 
-const dayFmt = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'short' });
-const dayLongFmt = new Intl.DateTimeFormat('es', { weekday: 'short', day: 'numeric', month: 'short' });
+const dayFmt = dtf({ day: 'numeric', month: 'short' });
+const dayLongFmt = dtf({ weekday: 'short', day: 'numeric', month: 'short' });
 
 function CreatedResolved({ gadget }: { gadget: Gadget }) {
   const days = gadget.config.days ?? 30;
@@ -174,8 +175,8 @@ function CreatedResolved({ gadget }: { gadget: Gadget }) {
   const chart = useMemo(() => {
     const pts = (data ?? []).map((d) => ({ x: parseDateOnly(d.date).getTime(), created: d.created, resolved: d.resolved }));
     const series: TimeSeries[] = [
-      { id: 'created', label: 'Creadas', color: 'var(--series-1)', points: pts.map((p) => ({ x: p.x, y: p.created })) },
-      { id: 'resolved', label: 'Resueltas', color: 'var(--series-2)', points: pts.map((p) => ({ x: p.x, y: p.resolved })) },
+      { id: 'created', label: tr('Creadas'), color: 'var(--series-1)', points: pts.map((p) => ({ x: p.x, y: p.created })) },
+      { id: 'resolved', label: tr('Resueltas'), color: 'var(--series-2)', points: pts.map((p) => ({ x: p.x, y: p.resolved })) },
     ];
     const every = Math.max(1, Math.ceil(pts.length / 5));
     return {
@@ -188,7 +189,7 @@ function CreatedResolved({ gadget }: { gadget: Gadget }) {
   }, [data]);
   if (isLoading) return <Spinner />;
   if (error) return <ErrorMessage error={error} />;
-  if (!chart.xs.length) return <EmptyChart height={120}>Sin datos</EmptyChart>;
+  if (!chart.xs.length) return <EmptyChart height={120}>{tr('Sin datos')}</EmptyChart>;
   return (
     <div>
       <Legend series={chart.series} />
@@ -200,13 +201,13 @@ function CreatedResolved({ gadget }: { gadget: Gadget }) {
         xTicks={chart.ticks}
         snapXs={chart.xs}
         formatX={(x) => dayLongFmt.format(x)}
-        ariaLabel={`Issues creadas y resueltas por día en los últimos ${days} días`}
+        ariaLabel={tr('Issues creadas y resueltas por día en los últimos {n} días', { n: days })}
       />
       <div className={styles.footer}>
         <span>
-          Últimos {days} días: <strong>{chart.created}</strong> creadas · <strong>{chart.resolved}</strong> resueltas
+          {tr('Últimos {n} días:', { n: days })} <strong>{chart.created}</strong> {tr('creadas')} · <strong>{chart.resolved}</strong> {tr('resueltas')}
         </span>
-        <Link to={filterLink(gadget)}>Ver</Link>
+        <Link to={filterLink(gadget)}>{tr('Ver')}</Link>
       </div>
     </div>
   );
@@ -218,9 +219,9 @@ function SprintBurndown({ gadget }: { gadget: Gadget }) {
   const { data: sprints, isLoading } = useSprints(projectKey);
   const active = sprints?.find((s) => s.state === 'active');
   const { data: report, error } = useBurndown(active?.id, unit);
-  if (!projectKey) return <p className="muted small">Configura un proyecto.</p>;
+  if (!projectKey) return <p className="muted small">{tr('Configura un proyecto.')}</p>;
   if (isLoading) return <Spinner />;
-  if (!active) return <EmptyChart height={120}>No hay ningún sprint activo en {projectKey}.</EmptyChart>;
+  if (!active) return <EmptyChart height={120}>{tr('No hay ningún sprint activo en {project}.', { project: projectKey })}</EmptyChart>;
   if (error) return <ErrorMessage error={error} />;
   if (!report) return <Spinner />;
   const last = report.series.at(-1);
@@ -229,9 +230,10 @@ function SprintBurndown({ gadget }: { gadget: Gadget }) {
       <BurndownChart report={report} height={200} compact />
       <div className={styles.footer}>
         <span>
-          {active.name}: quedan <strong>{fmtNum(last?.remaining ?? 0)}</strong> de {fmtNum(last?.scope ?? 0)} {unit === 'points' ? 'puntos' : 'issues'}
+          {active.name}: <strong>{fmtNum(last?.remaining ?? 0)}</strong>{' '}
+          {tr(unit === 'points' ? 'de {total} puntos pendientes' : 'de {total} issues pendientes', { total: fmtNum(last?.scope ?? 0) })}
         </span>
-        <Link to={`/projects/${projectKey}/reports`}>Reports</Link>
+        <Link to={`/projects/${projectKey}/reports`}>{tr('Reports')}</Link>
       </div>
     </div>
   );

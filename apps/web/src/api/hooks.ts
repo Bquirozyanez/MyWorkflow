@@ -47,6 +47,8 @@ import type {
   UpdateIssueInput,
   UpdateProjectInput,
   User,
+  UserSettings,
+  UpdateUserSettingsInput,
   CreateWhiteboardInput,
   UpdateWhiteboardInput,
   Whiteboard,
@@ -81,6 +83,16 @@ export const keys = {
 };
 
 // ---- Consultas ---------------------------------------------------------------
+
+/** Ajustes del usuario (idioma y tema). */
+export const useSettings = () => useQuery({ queryKey: ['me', 'settings'], queryFn: () => api.get<UserSettings>('/me/settings'), staleTime: Infinity });
+export function useUpdateSettings() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: UpdateUserSettingsInput) => api.patch<UserSettings>('/me/settings', input),
+    onSuccess: (s) => qc.setQueryData(['me', 'settings'], s),
+  });
+}
 
 export const useMe = () => useQuery({ queryKey: keys.me, queryFn: () => api.get<User>('/me'), staleTime: Infinity });
 export const useUsers = () => useQuery({ queryKey: keys.users, queryFn: () => api.get<User[]>('/users') });

@@ -14,6 +14,7 @@ import {
 import { z } from 'zod';
 import type { DB } from '../../db/connection';
 import { badRequest, conflict, notFound } from '../../lib/errors';
+import type { Lang } from '../../lib/i18n';
 
 interface StatusRow {
   id: number;
@@ -69,12 +70,20 @@ export const DEFAULT_WORKFLOW: { name: string; category: StatusCategory }[] = [
   { name: 'Hecho', category: 'done' },
 ];
 
-export function createDefaultWorkflow(db: DB, projectId: number) {
+/** El mismo workflow en inglés (proyectos creados con la interfaz en inglés). */
+export const DEFAULT_WORKFLOW_EN: { name: string; category: StatusCategory }[] = [
+  { name: 'To Do', category: 'todo' },
+  { name: 'In Progress', category: 'in_progress' },
+  { name: 'In Review', category: 'in_progress' },
+  { name: 'Done', category: 'done' },
+];
+
+export function createDefaultWorkflow(db: DB, projectId: number, lang?: Lang) {
   const insCol = db.prepare('INSERT INTO board_columns (project_id, name, position) VALUES (?, ?, ?)');
   const insStatus = db.prepare(
     'INSERT INTO statuses (project_id, name, category, position, column_id) VALUES (?, ?, ?, ?, ?)'
   );
-  DEFAULT_WORKFLOW.forEach((s, i) => {
+  (lang === 'en' ? DEFAULT_WORKFLOW_EN : DEFAULT_WORKFLOW).forEach((s, i) => {
     const col = insCol.run(projectId, s.name, i);
     insStatus.run(projectId, s.name, s.category, i, col.lastInsertRowid);
   });

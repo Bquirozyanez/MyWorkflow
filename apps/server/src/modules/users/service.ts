@@ -1,6 +1,6 @@
-import type { User } from '@myworkflow/shared';
+import { updateUserSettingsSchema, type UpdateUserSettingsInput, type User, type UserSettings } from '@myworkflow/shared';
 import type { DB } from '../../db/connection';
-import { notFound } from '../../lib/errors';
+import { badRequest, notFound } from '../../lib/errors';
 
 interface UserRow {
   id: number;
@@ -42,4 +42,27 @@ export function findUser(db: DB, id: number | null): User | null {
   if (id == null) return null;
   const row = db.prepare('SELECT * FROM users WHERE id = ?').get(id) as UserRow | undefined;
   return row ? mapUser(row) : null;
+}
+
+export function getSettings(db: DB, id: number): UserSettings {
+  const row = db
+    .prepare('SELECT language, theme, first_name AS firstName, last_name AS lastName FROM users WHERE id = ?')
+    .get(id) as UserSettings | undefined;
+  if (!row) throw notFound('Usuario');
+  return { language: row.language, theme: row.theme, firstName: row.firstName, lastName: row.lastName };
+}
+
+/**
+ * Cambia idioma, tema y/o nombre y apellido; devuelve los ajustes completos. El nombre completo
+ * (`users.name`, el que se ve en toda la app) se recalcula a partir de nombre y apellido.
+ */
+export function updateSettings(db: DB, id: number, input: UpdateUserSettingsInput): UserSettings {
+  const data = updateUserSettingsSchema.parse(input);
+  const next = { ...getSettings(db, id), ...data };
+  const name = [next.firstName, next.lastName].filter(Boolean).join(' ');
+  if (!name) throw badRequest('El nombre es obligatorio');
+  db.prepare(
+    "UPDATE users SET language = ?, theme = ?, first_name = ?, last_name = ?, name = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?"
+  ).run(next.language, next.theme, next.firstName, next.lastName, name, id);
+  return next;
 }

@@ -59,7 +59,7 @@
   transition: opacity 0.15s;
 }
 .overLimit {
-  background: #fbe9e8;
+  background: var(--c-danger-soft);
 }
 .disabled {
   opacity: 0.45;
@@ -95,7 +95,7 @@
   transition: background 0.12s;
 }
 .over {
-  background: rgba(36, 87, 197, 0.06);
+  background: var(--c-selection-bg);
 }
 .card {
   background: var(--c-surface);
@@ -109,7 +109,7 @@
   user-select: none;
 }
 .card:hover {
-  background: #fbfcfe;
+  background: var(--c-surface);
   box-shadow: var(--shadow), 0 0 0 1px rgba(16, 30, 60, 0.08);
 }
 .selected {
@@ -142,7 +142,7 @@
   font-weight: 600;
   padding: 1px 6px;
   border-radius: 3px;
-  background: #efe7fb;
+  background: var(--c-epic-soft);
   color: var(--type-epic);
   text-transform: uppercase;
 }

@@ -27,6 +27,7 @@ import { useSearch, useWhiteboard, useWhiteboardMutations } from '../../api/hook
 import { Dropdown } from '../../components/Dropdown';
 import { ErrorMessage, Spinner } from '../../components/Misc';
 import { useToast } from '../../components/Toasts';
+import { tr } from '../../i18n';
 import { IssueDrawer, useSelectIssue } from '../issues/IssueDrawer';
 import { BoardContext, type BoardApi } from './BoardContext';
 import { ConnectorEdge } from './edges/ConnectorEdge';
@@ -77,7 +78,7 @@ export function WhiteboardPage() {
   }, [refetch]);
 
   if (isLoading) return <Spinner />;
-  if (error || !data) return <ErrorMessage error={error ?? new Error('Whiteboard no encontrado')} />;
+  if (error || !data) return <ErrorMessage error={error ?? new Error(tr('Whiteboard no encontrado'))} />;
   return (
     <ReactFlowProvider key={`${id}-${loadToken}`}>
       <Board board={data} onReload={reload} ganttId={params.nodeId} />
@@ -467,7 +468,7 @@ function Board({ board, onReload, ganttId }: { board: Whiteboard; onReload: () =
   // ---- Exportar PNG
   const exportPng = useCallback(async () => {
     const ns = latest.current.nodes;
-    if (!ns.length) return toast.error('El whiteboard está vacío');
+    if (!ns.length) return toast.error(tr('El whiteboard está vacío'));
     const bounds = getNodesBounds(ns.filter((n) => !n.parentId));
     // Margen generoso: los títulos de los marcos quedan por encima de su caja.
     const pad = 56;
@@ -492,7 +493,7 @@ function Board({ board, onReload, ganttId }: { board: Whiteboard; onReload: () =
       a.download = `${board.name.replace(/[\\/:*?"<>|]+/g, '-').trim() || 'whiteboard'}.png`;
       a.click();
     } catch (e) {
-      toast.error(`No se pudo exportar: ${(e as Error).message}`);
+      toast.error(tr('No se pudo exportar: {error}', { error: (e as Error).message }));
     }
   }, [board.name, toast]);
 
@@ -508,16 +509,16 @@ function Board({ board, onReload, ganttId }: { board: Whiteboard; onReload: () =
     <BoardContext.Provider value={api}>
       <div className="wb-page">
         <header className="wb-header">
-          <Link to="/whiteboards" className="btn btn-subtle btn-icon btn-sm" aria-label="Volver a Whiteboards" title="Whiteboards">
+          <Link to="/whiteboards" className="btn btn-subtle btn-icon btn-sm" aria-label={tr('Volver a Whiteboards')} title={tr('Whiteboards')}>
             <ArrowLeft size={16} />
           </Link>
-          <button className="wb-title" onClick={() => setRenaming(true)} title="Renombrar">
+          <button className="wb-title" onClick={() => setRenaming(true)} title={tr('Renombrar')}>
             {board.name}
           </button>
           <button
             className={`btn btn-subtle btn-icon btn-sm ${board.isFavorite ? 'wb-star-on' : 'wb-star'}`}
             onClick={() => m.update.mutate({ id: board.id, isFavorite: !board.isFavorite })}
-            aria-label={board.isFavorite ? 'Quitar de favoritos' : 'Marcar como favorito'}
+            aria-label={board.isFavorite ? tr('Quitar de favoritos') : tr('Marcar como favorito')}
             aria-pressed={board.isFavorite}
           >
             <Star size={16} fill={board.isFavorite ? 'currentColor' : 'none'} />
@@ -525,20 +526,20 @@ function Board({ board, onReload, ganttId }: { board: Whiteboard; onReload: () =
           <SaveIndicator status={autosave.status} />
           <div className="spacer" />
           <button className="btn btn-sm" onClick={() => void exportPng()}>
-            <Download size={14} /> Exportar PNG
+            <Download size={14} /> {tr('Exportar PNG')}
           </button>
           <Dropdown
             align="right"
             trigger={({ toggle }) => (
-              <button className="btn btn-subtle btn-icon btn-sm" onClick={toggle} aria-label="Más acciones">
+              <button className="btn btn-subtle btn-icon btn-sm" onClick={toggle} aria-label={tr('Más acciones')}>
                 <Ellipsis size={16} />
               </button>
             )}
             items={[
-              { key: 'rename', label: 'Renombrar', onSelect: () => setRenaming(true) },
+              { key: 'rename', label: tr('Renombrar'), onSelect: () => setRenaming(true) },
               {
                 key: 'dup',
-                label: 'Duplicar whiteboard',
+                label: tr('Duplicar whiteboard'),
                 onSelect: async () => {
                   await autosave.save();
                   const copy = await m.duplicate.mutateAsync(board.id);
@@ -551,23 +552,23 @@ function Board({ board, onReload, ganttId }: { board: Whiteboard; onReload: () =
         {autosave.status === 'conflict' && (
           <div className="wb-banner wb-banner-warn" role="alert">
             <AlertTriangle size={16} />
-            <span>Este whiteboard se guardó desde otra ventana. Tus últimos cambios no se han guardado.</span>
+            <span>{tr('Este whiteboard se guardó desde otra ventana. Tus últimos cambios no se han guardado.')}</span>
             <div className="spacer" />
             <button className="btn btn-sm" onClick={() => void reload()}>
-              Cargar la versión guardada
+              {tr('Cargar la versión guardada')}
             </button>
             <button className="btn btn-sm btn-primary" onClick={overwrite}>
-              Sobrescribir con la mía
+              {tr('Sobrescribir con la mía')}
             </button>
           </div>
         )}
         {autosave.status === 'error' && (
           <div className="wb-banner wb-banner-error" role="alert">
             <CloudOff size={16} />
-            <span>No se pudo guardar: {autosave.lastError}</span>
+            <span>{tr('No se pudo guardar: {error}', { error: autosave.lastError ?? '' })}</span>
             <div className="spacer" />
             <button className="btn btn-sm" onClick={() => void autosave.save()}>
-              Reintentar
+              {tr('Reintentar')}
             </button>
           </div>
         )}
@@ -622,9 +623,9 @@ function Board({ board, onReload, ganttId }: { board: Whiteboard; onReload: () =
                 nodesDraggable={tool.kind === 'select'}
                 elementsSelectable={tool.kind === 'select'}
                 proOptions={{ hideAttribution: true }}
-                aria-label="Lienzo del whiteboard"
+                aria-label={tr('Lienzo del whiteboard')}
               >
-                <Background variant={BackgroundVariant.Dots} gap={24} size={1.4} color="#cdd4df" />
+                <Background variant={BackgroundVariant.Dots} gap={24} size={1.4} color="var(--c-canvas-dot)" />
                 <HelperLinesLayer lines={lines} />
                 <SelectionToolbar
                   selected={selectedNodes}
@@ -645,11 +646,11 @@ function Board({ board, onReload, ganttId }: { board: Whiteboard; onReload: () =
                   zoomable
                   position="bottom-right"
                   className="wb-minimap"
-                  nodeColor={(n) => previewColors(n.type ?? 'shape', (n.data as { color?: string }).color).fill}
-                  nodeStrokeColor={(n) => previewColors(n.type ?? 'shape', (n.data as { color?: string }).color).stroke}
+                  nodeColor={(n) => minimapColors(n).fill}
+                  nodeStrokeColor={(n) => minimapColors(n).stroke}
                   nodeBorderRadius={2}
-                  maskColor="rgba(240, 243, 248, 0.7)"
-                  ariaLabel="Minimapa"
+                  maskColor="var(--c-minimap-mask)"
+                  ariaLabel={tr('Minimapa')}
                 />
                 <ZoomControls />
               </ReactFlow>
@@ -667,8 +668,8 @@ function Board({ board, onReload, ganttId }: { board: Whiteboard; onReload: () =
               />
               {nodes.length === 0 && (
                 <div className="wb-empty-hint">
-                  Elige una herramienta a la izquierda y haz clic en el lienzo. <kbd>R</kbd> forma · <kbd>N</kbd> nota · <kbd>T</kbd> texto ·{' '}
-                  <kbd>F</kbd> marco · <kbd>M</kbd> mapa mental · <kbd>I</kbd> issues
+                  {tr('Elige una herramienta a la izquierda y haz clic en el lienzo.')} <kbd>R</kbd> {tr('forma')} · <kbd>N</kbd> {tr('nota')} ·{' '}
+                  <kbd>T</kbd> {tr('texto')} · <kbd>F</kbd> {tr('marco')} · <kbd>M</kbd> {tr('mapa mental')} · <kbd>I</kbd> {tr('issues')}
                 </div>
               )}
               {ganttId && (
@@ -697,18 +698,18 @@ function SaveIndicator({ status }: { status: SaveStatus }) {
   if (status === 'saving' || status === 'dirty')
     return (
       <span className="wb-save" aria-live="polite">
-        <Loader2 size={13} className="wb-spin" /> Guardando…
+        <Loader2 size={13} className="wb-spin" /> {tr('Guardando…')}
       </span>
     );
   if (status === 'saved')
     return (
       <span className="wb-save" aria-live="polite">
-        <Check size={13} /> Guardado
+        <Check size={13} /> {tr('Guardado')}
       </span>
     );
   return (
     <span className="wb-save wb-save-bad" aria-live="polite">
-      <CloudOff size={13} /> Sin guardar
+      <CloudOff size={13} /> {tr('Sin guardar')}
     </span>
   );
 }
@@ -732,17 +733,17 @@ function ZoomControls() {
   const { zoomIn, zoomOut, fitView, zoomTo } = useReactFlow();
   const { zoom } = useViewport();
   return (
-    <div className="wb-zoom" role="toolbar" aria-label="Zoom">
-      <button className="wb-tb-btn" onClick={() => void zoomOut({ duration: 150 })} title="Alejar" aria-label="Alejar">
+    <div className="wb-zoom" role="toolbar" aria-label={tr('Zoom')}>
+      <button className="wb-tb-btn" onClick={() => void zoomOut({ duration: 150 })} title={tr('Alejar')} aria-label={tr('Alejar')}>
         <Minus size={15} />
       </button>
-      <button className="wb-zoom-value" onClick={() => void zoomTo(1, { duration: 150 })} title="Zoom al 100 %">
+      <button className="wb-zoom-value" onClick={() => void zoomTo(1, { duration: 150 })} title={tr('Zoom al 100 %')}>
         {Math.round(zoom * 100)} %
       </button>
-      <button className="wb-tb-btn" onClick={() => void zoomIn({ duration: 150 })} title="Acercar" aria-label="Acercar">
+      <button className="wb-tb-btn" onClick={() => void zoomIn({ duration: 150 })} title={tr('Acercar')} aria-label={tr('Acercar')}>
         <Plus size={15} />
       </button>
-      <button className="wb-tb-btn" onClick={() => void fitView({ padding: 0.2, duration: 200, maxZoom: 1.5 })} title="Ver todo" aria-label="Ver todo">
+      <button className="wb-tb-btn" onClick={() => void fitView({ padding: 0.2, duration: 200, maxZoom: 1.5 })} title={tr('Ver todo')} aria-label={tr('Ver todo')}>
         <Maximize size={15} />
       </button>
     </div>
@@ -765,9 +766,9 @@ function GanttFullscreen({
     return (
       <div className="wb-gantt-full">
         <div className="wb-gantt-missing">
-          <p>Esta carta Gantt ya no está en el whiteboard.</p>
+          <p>{tr('Esta carta Gantt ya no está en el whiteboard.')}</p>
           <button className="btn btn-primary" onClick={onClose}>
-            Volver al lienzo
+            {tr('Volver al lienzo')}
           </button>
         </div>
       </div>
@@ -777,4 +778,12 @@ function GanttFullscreen({
       <GanttChart data={node.data} onChange={onChange} issues={issues} mode="full" onClose={onClose} />
     </div>
   );
+}
+
+/** Colores del minimapa: el contenido con color propio conserva el suyo; marcos, tarjetas y Gantt siguen al tema. */
+function minimapColors(n: { type?: string; data: Record<string, unknown> }): { fill: string; stroke: string } {
+  if (n.type === 'frame') return { fill: 'var(--c-surface-2)', stroke: 'var(--c-border-strong)' };
+  if (n.type === 'issueCard' || n.type === 'gantt') return { fill: 'var(--c-surface)', stroke: 'var(--c-border-strong)' };
+  if (n.type === 'mindmap') return { fill: 'var(--c-surface)', stroke: 'var(--c-primary)' };
+  return previewColors(n.type ?? 'shape', (n.data as { color?: string }).color);
 }

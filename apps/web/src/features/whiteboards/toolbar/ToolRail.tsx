@@ -1,5 +1,6 @@
 import { Frame, GanttChart, Hand, MousePointer2, Network, Redo2, Shapes, StickyNote, Ticket, Type, Undo2 } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { tr } from '../../../i18n';
 import { shapePath } from '../nodes/BasicNodes';
 import { SHAPE_KINDS, SHAPE_LABELS, type ShapeKind } from '../model';
 import { STICKY_COLOR_KEYS, STICKY_COLORS, type StickyColor } from '../palette';
@@ -42,18 +43,18 @@ export function ToolRail({ tool, onTool, lastShape, lastSticky, canUndo, canRedo
   }, [flyout]);
 
   return (
-    <div className="wb-rail" ref={ref} role="toolbar" aria-label="Herramientas" aria-orientation="vertical">
-      <RailButton active={tool.kind === 'select'} label="Seleccionar" shortcut="V" onClick={() => onTool({ kind: 'select' })}>
+    <div className="wb-rail" ref={ref} role="toolbar" aria-label={tr('Herramientas')} aria-orientation="vertical">
+      <RailButton active={tool.kind === 'select'} label={tr('Seleccionar')} shortcut="V" onClick={() => onTool({ kind: 'select' })}>
         <MousePointer2 size={18} />
       </RailButton>
-      <RailButton active={tool.kind === 'hand'} label="Mover el lienzo" shortcut="H" onClick={() => onTool({ kind: 'hand' })}>
+      <RailButton active={tool.kind === 'hand'} label={tr('Mover el lienzo')} shortcut="H" onClick={() => onTool({ kind: 'hand' })}>
         <Hand size={18} />
       </RailButton>
       <span className="wb-rail-sep" />
       <div className="wb-rail-group">
         <RailButton
           active={tool.kind === 'shape'}
-          label="Forma"
+          label={tr('Forma')}
           shortcut="R"
           onClick={() => {
             onTool({ kind: 'shape', shape: lastShape });
@@ -63,14 +64,14 @@ export function ToolRail({ tool, onTool, lastShape, lastSticky, canUndo, canRedo
           <Shapes size={18} />
         </RailButton>
         {flyout === 'shape' && (
-          <div className="wb-flyout" role="menu" aria-label="Formas">
+          <div className="wb-flyout" role="menu" aria-label={tr('Formas')}>
             {SHAPE_KINDS.map((k) => (
               <button
                 key={k}
                 role="menuitemradio"
                 aria-checked={tool.kind === 'shape' && tool.shape === k}
                 className={`wb-flyout-item ${tool.kind === 'shape' && tool.shape === k ? 'wb-tb-on' : ''}`}
-                title={SHAPE_LABELS[k]}
+                title={tr(SHAPE_LABELS[k])}
                 onClick={() => {
                   onTool({ kind: 'shape', shape: k });
                   setFlyout(null);
@@ -85,7 +86,7 @@ export function ToolRail({ tool, onTool, lastShape, lastSticky, canUndo, canRedo
       <div className="wb-rail-group">
         <RailButton
           active={tool.kind === 'sticky'}
-          label="Nota adhesiva"
+          label={tr('Nota adhesiva')}
           shortcut="N"
           onClick={() => {
             onTool({ kind: 'sticky', color: lastSticky });
@@ -95,7 +96,7 @@ export function ToolRail({ tool, onTool, lastShape, lastSticky, canUndo, canRedo
           <StickyNote size={18} />
         </RailButton>
         {flyout === 'sticky' && (
-          <div className="wb-flyout wb-flyout-colors" role="menu" aria-label="Color de la nota">
+          <div className="wb-flyout wb-flyout-colors" role="menu" aria-label={tr('Color de la nota')}>
             {STICKY_COLOR_KEYS.map((c) => (
               <button
                 key={c}
@@ -103,7 +104,7 @@ export function ToolRail({ tool, onTool, lastShape, lastSticky, canUndo, canRedo
                 aria-checked={tool.kind === 'sticky' && tool.color === c}
                 className={`wb-swatch wb-swatch-lg ${tool.kind === 'sticky' && tool.color === c ? 'wb-swatch-on' : ''}`}
                 style={{ background: STICKY_COLORS[c].fill }}
-                title={STICKY_COLORS[c].label}
+                title={tr(STICKY_COLORS[c].label)}
                 onClick={() => {
                   onTool({ kind: 'sticky', color: c });
                   setFlyout(null);
@@ -113,27 +114,27 @@ export function ToolRail({ tool, onTool, lastShape, lastSticky, canUndo, canRedo
           </div>
         )}
       </div>
-      <RailButton active={tool.kind === 'text'} label="Texto" shortcut="T" onClick={() => onTool({ kind: 'text' })}>
+      <RailButton active={tool.kind === 'text'} label={tr('Texto')} shortcut="T" onClick={() => onTool({ kind: 'text' })}>
         <Type size={18} />
       </RailButton>
-      <RailButton active={tool.kind === 'frame'} label="Marco" shortcut="F" onClick={() => onTool({ kind: 'frame' })}>
+      <RailButton active={tool.kind === 'frame'} label={tr('Marco')} shortcut="F" onClick={() => onTool({ kind: 'frame' })}>
         <Frame size={18} />
       </RailButton>
-      <RailButton active={tool.kind === 'mindmap'} label="Mapa mental" shortcut="M" onClick={() => onTool({ kind: 'mindmap' })}>
+      <RailButton active={tool.kind === 'mindmap'} label={tr('Mapa mental')} shortcut="M" onClick={() => onTool({ kind: 'mindmap' })}>
         <Network size={18} />
       </RailButton>
-      <RailButton active={tool.kind === 'gantt'} label="Carta Gantt" shortcut="G" onClick={() => onTool({ kind: 'gantt' })}>
+      <RailButton active={tool.kind === 'gantt'} label={tr('Carta Gantt')} shortcut="G" onClick={() => onTool({ kind: 'gantt' })}>
         <GanttChart size={18} />
       </RailButton>
-      <RailButton active={issuesOpen} label="Issues" shortcut="I" onClick={onToggleIssues}>
+      <RailButton active={issuesOpen} label={tr('Issues')} shortcut="I" onClick={onToggleIssues}>
         <Ticket size={18} />
       </RailButton>
       {extra}
       <span className="wb-rail-sep" />
-      <RailButton label="Deshacer" shortcut={`${mod}Z`} onClick={onUndo} disabled={!canUndo}>
+      <RailButton label={tr('Deshacer')} shortcut={`${mod}Z`} onClick={onUndo} disabled={!canUndo}>
         <Undo2 size={18} />
       </RailButton>
-      <RailButton label="Rehacer" shortcut={`${mod}⇧Z`} onClick={onRedo} disabled={!canRedo}>
+      <RailButton label={tr('Rehacer')} shortcut={`${mod}⇧Z`} onClick={onRedo} disabled={!canRedo}>
         <Redo2 size={18} />
       </RailButton>
     </div>

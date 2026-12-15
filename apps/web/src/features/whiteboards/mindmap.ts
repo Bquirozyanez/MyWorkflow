@@ -3,6 +3,7 @@
  * de React Flow, que es para los marcos). La raíz es el que no tiene padre. La posición de los
  * descendientes la calcula siempre `layoutMindmaps` (árbol horizontal a ambos lados de la raíz).
  */
+import { tr } from '../../i18n';
 import { makeNode, newId, type BoardEdge, type BoardNode } from './model';
 
 export type MindmapSide = 'left' | 'right';
@@ -226,7 +227,7 @@ export function addMindmapNode(
 }
 
 /** Nodo raíz nuevo (herramienta Mapa mental). */
-export function makeMindmapRoot(at: { x: number; y: number }, text = 'Tema central'): BoardNode {
+export function makeMindmapRoot(at: { x: number; y: number }, text = tr('Tema central')): BoardNode {
   const n = makeNode('mindmap', at, { text });
   delete n.width;
   delete n.height;

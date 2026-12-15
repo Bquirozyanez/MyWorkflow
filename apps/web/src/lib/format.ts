@@ -1,6 +1,23 @@
-const dateFmt = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'short', year: 'numeric' });
-const dateTimeFmt = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-const rtf = new Intl.RelativeTimeFormat('es', { numeric: 'auto' });
+import { locale, tr } from '../i18n';
+
+/**
+ * Formateador de fechas en el idioma de la interfaz. Se crea al usarlo (no al cargar el módulo) y
+ * se guarda por idioma: así cambia al cambiar el idioma sin recargar.
+ */
+const cache = new Map<string, Intl.DateTimeFormat>();
+export function dtf(options: Intl.DateTimeFormatOptions): { format: (d: Date | number) => string } {
+  return {
+    format: (d) => {
+      const key = `${locale()}|${JSON.stringify(options)}`;
+      let f = cache.get(key);
+      if (!f) cache.set(key, (f = new Intl.DateTimeFormat(locale(), options)));
+      return f.format(d);
+    },
+  };
+}
+const dateFmt = dtf({ day: 'numeric', month: 'short', year: 'numeric' });
+const dateTimeFmt = dtf({ day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+const rtf = { format: (v: number, u: Intl.RelativeTimeFormatUnit) => new Intl.RelativeTimeFormat(locale(), { numeric: 'auto' }).format(v, u) };
 
 /** 'YYYY-MM-DD' → Date local a medianoche (sin desfase de zona horaria). */
 export function parseDateOnly(d: string): Date {
@@ -25,7 +42,7 @@ export function formatRelative(iso: string | null | undefined): string {
   if (!d) return '';
   const diff = (d.getTime() - Date.now()) / 1000;
   const abs = Math.abs(diff);
-  if (abs < 45) return 'hace un momento';
+  if (abs < 45) return tr('hace un momento');
   if (abs < 3600) return rtf.format(Math.round(diff / 60), 'minute');
   if (abs < 86400) return rtf.format(Math.round(diff / 3600), 'hour');
   if (abs < 86400 * 7) return rtf.format(Math.round(diff / 86400), 'day');
@@ -71,7 +88,7 @@ export function addDaysDateOnly(d: string, days: number): string {
   x.setDate(x.getDate() + days);
   return toDateOnly(x);
 }
-const shortFmt = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'short' });
+const shortFmt = dtf({ day: 'numeric', month: 'short' });
 /** "1 dic – 14 dic" */
 export function formatDateRange(from: string | null, to: string | null): string {
   if (!from && !to) return '';

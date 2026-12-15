@@ -6,12 +6,14 @@ import { useProject, useSearch, useVersion } from '../../api/hooks';
 import { CategoryProgress, fmtNum } from '../../components/charts/Charts';
 import { IssueTable } from '../../components/IssueTable';
 import { ErrorMessage, Spinner } from '../../components/Misc';
+import { tr } from '../../i18n';
 import { daysUntil, formatDateOnly, formatDateTime } from '../../lib/format';
 import { useSelectIssue } from '../issues/IssueDrawer';
 import styles from './Releases.module.css';
 import { isOverdue, versionLozenge } from './ReleasesPage';
 import { ReleaseModal, VersionFormModal } from './VersionModals';
 
+/** Títulos en español; se traducen con tr() al pintarlos. */
 const GROUPS: { category: StatusCategory; title: string }[] = [
   { category: 'todo', title: 'Por hacer' },
   { category: 'in_progress', title: 'En curso' },
@@ -30,7 +32,7 @@ export function VersionPage() {
   const [releasing, setReleasing] = useState(false);
 
   if (isLoading) return <Spinner />;
-  if (error || !version) return <ErrorMessage error={error ?? new Error('Versión no encontrada')} />;
+  if (error || !version) return <ErrorMessage error={error ?? new Error(tr('Versión no encontrada'))} />;
 
   const total = version.counts.todo + version.counts.in_progress + version.counts.done;
   const totalPoints = version.points.todo + version.points.in_progress + version.points.done;
@@ -40,19 +42,19 @@ export function VersionPage() {
   return (
     <div className="page" style={{ maxWidth: 1200 }}>
       <div className="breadcrumbs">
-        <Link to="/projects">Projects</Link> / <Link to={`/projects/${projectKey}/board`}>{project?.name}</Link> /{' '}
-        <Link to={`/projects/${projectKey}/releases`}>Releases</Link>
+        <Link to="/projects">{tr('Projects')}</Link> / <Link to={`/projects/${projectKey}/board`}>{project?.name}</Link> /{' '}
+        <Link to={`/projects/${projectKey}/releases`}>{tr('Releases')}</Link>
       </div>
       <div className="page-header">
         <h1>{version.name}</h1>
         {versionLozenge(version.status)}
         <div className="spacer" />
         <button className="btn btn-subtle" onClick={() => setEditing(true)}>
-          Editar
+          {tr('Editar')}
         </button>
         {version.status === 'unreleased' && (
           <button className="btn btn-primary" onClick={() => setReleasing(true)}>
-            Publicar
+            {tr('Publicar')}
           </button>
         )}
       </div>
@@ -61,32 +63,34 @@ export function VersionPage() {
         <div className={styles.warning} role="alert">
           <AlertTriangle size={18} style={{ flex: 'none' }} />
           <div>
-            La fecha de publicación ({formatDateOnly(version.releaseDate)}) ya ha pasado y quedan {version.counts.todo + version.counts.in_progress} issues
-            sin terminar. Cambia la fecha o mueve esas issues a otra versión.
+            {tr(
+              'La fecha de publicación ({date}) ya ha pasado y quedan {n} issues sin terminar. Cambia la fecha o mueve esas issues a otra versión.',
+              { date: formatDateOnly(version.releaseDate), n: version.counts.todo + version.counts.in_progress }
+            )}
           </div>
         </div>
       )}
       <div className={styles.summary}>
         <div className={`card ${styles.stat}`}>
-          <div className="small muted">Issues hechas</div>
+          <div className="small muted">{tr('Issues hechas')}</div>
           <div className={styles.statValue}>
-            {version.counts.done} <span className="muted small">de {total}</span>
+            {version.counts.done} <span className="muted small">{tr('de {total}', { total })}</span>
           </div>
         </div>
         <div className={`card ${styles.stat}`}>
-          <div className="small muted">Story points hechos</div>
+          <div className="small muted">{tr('Story points hechos')}</div>
           <div className={styles.statValue}>
-            {fmtNum(version.points.done)} <span className="muted small">de {fmtNum(totalPoints)}</span>
+            {fmtNum(version.points.done)} <span className="muted small">{tr('de {total}', { total: fmtNum(totalPoints) })}</span>
           </div>
         </div>
         <div className={`card ${styles.stat}`}>
-          <div className="small muted">Inicio</div>
+          <div className="small muted">{tr('Inicio')}</div>
           <div className={styles.statValue} style={{ fontSize: 16, marginTop: 6 }}>
             {formatDateOnly(version.startDate) || '—'}
           </div>
         </div>
         <div className={`card ${styles.stat}`}>
-          <div className="small muted">{version.status === 'released' ? 'Publicada' : 'Publicación prevista'}</div>
+          <div className="small muted">{version.status === 'released' ? tr('Publicada') : tr('Publicación prevista')}</div>
           <div className={styles.statValue} style={{ fontSize: 16, marginTop: 6 }}>
             {version.status === 'released' && version.releasedAt
               ? formatDateOnly(version.releaseDate) || formatDateTime(version.releasedAt)
@@ -94,14 +98,18 @@ export function VersionPage() {
           </div>
           {version.status === 'unreleased' && days !== null && (
             <div className="small" style={{ color: days < 0 ? 'var(--c-danger)' : 'var(--c-text-subtle)' }}>
-              {days === 0 ? 'hoy' : days > 0 ? `faltan ${days} días` : `hace ${-days} días`}
+              {days === 0 ? tr('hoy') : days > 0 ? tr('faltan {n} días', { n: days }) : tr('hace {n} días', { n: -days })}
             </div>
           )}
         </div>
       </div>
       <CategoryProgress counts={version.counts} height={10} />
       <div className="small muted" style={{ marginTop: 6 }}>
-        {version.counts.done} hechas · {version.counts.in_progress} en curso · {version.counts.todo} por hacer
+        {tr('{done} hechas · {inProgress} en curso · {todo} por hacer', {
+          done: version.counts.done,
+          inProgress: version.counts.in_progress,
+          todo: version.counts.todo,
+        })}
       </div>
 
       {GROUPS.map((g) => {
@@ -110,14 +118,14 @@ export function VersionPage() {
         return (
           <section key={g.category}>
             <h3 className={styles.groupTitle}>
-              <span className={`lozenge lozenge-${g.category}`}>{g.title}</span>
+              <span className={`lozenge lozenge-${g.category}`}>{tr(g.title)}</span>
               <span className="muted small">{list.length}</span>
             </h3>
             <IssueTable issues={list} onOpen={(i) => selectIssue(i.key)} selectedKey={params.get('selectedIssue')} showSprint />
           </section>
         );
       })}
-      {!total && <p className="muted">Esta versión aún no tiene issues. Asígnala desde el detalle de una issue (campo «Versión»).</p>}
+      {!total && <p className="muted">{tr('Esta versión aún no tiene issues. Asígnala desde el detalle de una issue (campo «Versión»).')}</p>}
 
       {editing && <VersionFormModal projectKey={projectKey} version={version} onClose={() => setEditing(false)} />}
       {releasing && <ReleaseModal projectKey={projectKey} version={version} onClose={() => setReleasing(false)} />}
