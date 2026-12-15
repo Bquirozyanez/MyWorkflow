@@ -1,4 +1,5 @@
 /** Operaciones puras sobre los elementos de la pizarra (sin React). */
+import { descendants } from './mindmap';
 import { absolutePosition, FRAME_Z, newId, nodeSize, sortForFlow, type BoardEdge, type BoardNode } from './model';
 
 type Pt = { x: number; y: number };
@@ -20,6 +21,8 @@ export function reparent(nodes: BoardNode[], onlyIds?: Set<string>): BoardNode[]
   let changed = false;
   const next = nodes.map((n) => {
     if (n.type === 'frame' || (onlyIds && !onlyIds.has(n.id))) return n;
+    // Los nodos de un mapa mental que no son raíz van con su raíz (lo resuelve layoutMindmaps).
+    if (n.type === 'mindmap' && n.data.mmParent) return n;
     const box = absBox(n, byId);
     const cx = box.x + box.w / 2;
     const cy = box.y + box.h / 2;
@@ -164,6 +167,7 @@ const CLIPBOARD_KEY = 'mw-whiteboard-clipboard';
 export function copySelection(nodes: BoardNode[], edges: BoardEdge[], store = true): ClipboardData | null {
   const byId = new Map(nodes.map((n) => [n.id, n]));
   const selected = new Set(nodes.filter((n) => n.selected).map((n) => n.id));
+  for (const n of nodes) if (n.type === 'mindmap' && n.selected) for (const d of descendants(nodes, n.id)) selected.add(d);
   for (const n of nodes) if (n.parentId && selected.has(n.parentId)) selected.add(n.id);
   if (!selected.size) return null;
   const picked = nodes
@@ -214,8 +218,16 @@ export function pasteInto(
   for (const n of clip.nodes) map.set(n.id, newId(n.type === 'frame' ? 'f' : 'n'));
   const pasted = clip.nodes.map((n) => {
     const parentId = n.parentId ? map.get(n.parentId) : undefined;
+    // Mapa mental: el padre copiado pasa al nuevo id; si no se copió, el nodo es una raíz nueva.
+    let data = n.data;
+    if (n.type === 'mindmap' && typeof data.mmParent === 'string') {
+      const { mmParent, ...rest } = data;
+      const mapped = map.get(mmParent as string);
+      data = mapped ? { ...rest, mmParent: mapped } : rest;
+    }
     return {
       ...n,
+      data,
       id: map.get(n.id)!,
       selected: true,
       position: parentId ? n.position : { x: n.position.x + offset.x, y: n.position.y + offset.y },

@@ -1,4 +1,6 @@
 import type { WhiteboardContentInput } from '@myworkflow/shared';
+import { layoutMindmaps } from './mindmap';
+import type { BoardNode } from './model';
 
 export interface WhiteboardTemplate {
   id: string;
@@ -83,8 +85,44 @@ function brainstorm(): WhiteboardContentInput {
   return { version: 1, nodes, edges: [] };
 }
 
+/** Mapa mental de ejemplo: raíz con cuatro ramas repartidas a ambos lados. */
+function mindmap(): WhiteboardContentInput {
+  const branches: [string, string[]][] = [
+    ['Objetivos', ['Lanzar la beta', 'Medir el uso']],
+    ['Tareas', ['Diseño', 'Desarrollo', 'Pruebas']],
+    ['Riesgos', ['Plazos ajustados']],
+    ['Ideas', ['Plantillas', 'Integraciones']],
+  ];
+  const nodes: BoardNode[] = [{ id: 'root', type: 'mindmap', position: { x: 0, y: 0 }, data: { text: 'Proyecto' } }];
+  branches.forEach(([text, kids], i) => {
+    const id = `b${i}`;
+    nodes.push({ id, type: 'mindmap', position: { x: 0, y: 0 }, data: { text, mmParent: 'root', side: i % 2 ? 'left' : 'right', order: i } });
+    kids.forEach((k, j) => nodes.push({ id: `${id}k${j}`, type: 'mindmap', position: { x: 0, y: 0 }, data: { text: k, mmParent: id, order: j } }));
+  });
+  // Tamaños aproximados para la primera disposición (el lienzo la recalcula al medir).
+  const sized = nodes.map((n) => {
+    const d = n.data as { text: string; mmParent?: string };
+    const depth = !d.mmParent ? 0 : d.mmParent === 'root' ? 1 : 2;
+    const w = Math.min(260, d.text.length * (depth === 0 ? 10 : 8) + (depth === 2 ? 14 : 34));
+    return { ...n, measured: { width: w, height: depth === 0 ? 48 : depth === 1 ? 36 : 26 } };
+  });
+  return {
+    version: 1,
+    nodes: layoutMindmaps(sized).map((n) => ({
+      id: n.id,
+      type: 'mindmap' as const,
+      position: n.position,
+      width: n.measured!.width,
+      height: n.measured!.height,
+      data: n.data,
+    })),
+    edges: [],
+  };
+}
+
 export const TEMPLATES: WhiteboardTemplate[] = [
   { id: 'blank', name: 'En blanco', description: 'Un lienzo vacío.', build: () => undefined },
   { id: 'flowchart', name: 'Diagrama de flujo', description: 'Formas conectadas con una decisión.', build: flowchart },
   { id: 'brainstorm', name: 'Lluvia de ideas', description: 'Marcos con notas adhesivas.', build: brainstorm },
+  { id: 'mindmap', name: 'Mapa mental', description: 'Tema central con ramas (Tab y Enter).', build: mindmap },
 ];

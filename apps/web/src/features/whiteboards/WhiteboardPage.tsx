@@ -1,4 +1,4 @@
-import type { Whiteboard } from '@myworkflow/shared';
+import type { Issue, Whiteboard } from '@myworkflow/shared';
 import {
   Background,
   BackgroundVariant,
@@ -15,20 +15,25 @@ import {
   type Connection,
   type EdgeChangeset,
   type NodeChangeset,
+  type OnBeforeDelete,
   type OnConnectEnd,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { toPng } from 'html-to-image';
 import { AlertTriangle, ArrowLeft, Check, CloudOff, Download, Ellipsis, Loader2, Maximize, Minus, Plus, Star } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent as ReactDragEvent, type MouseEvent as ReactMouseEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
-import { useWhiteboard, useWhiteboardMutations } from '../../api/hooks';
+import { useSearch, useWhiteboard, useWhiteboardMutations } from '../../api/hooks';
 import { Dropdown } from '../../components/Dropdown';
 import { ErrorMessage, Spinner } from '../../components/Misc';
 import { useToast } from '../../components/Toasts';
+import { IssueDrawer, useSelectIssue } from '../issues/IssueDrawer';
 import { BoardContext, type BoardApi } from './BoardContext';
 import { ConnectorEdge } from './edges/ConnectorEdge';
+import { ConvertToIssueModal, ISSUE_DND_TYPE, IssuesPanel } from './IssuesPanel';
+import { addMindmapNode, descendants, layoutMindmaps, makeMindmapRoot, mindmapEdges } from './mindmap';
 import {
+  autoSized,
   contentSignature,
   fromContent,
   GRID,
@@ -43,6 +48,8 @@ import {
   type ShapeKind,
 } from './model';
 import { FrameNode, ShapeNode, StickyNode, TextNode } from './nodes/BasicNodes';
+import { BoardIssuesContext, IssueCardNode, type IssueCardData } from './nodes/IssueCardNode';
+import { MindMapNode, MindmapEdge } from './nodes/MindMapNode';
 import { align, copySelection, distribute, pasteInto, readClipboard, reorder, reparent, snapToNeighbours, type HelperLines } from './ops';
 import { CONNECTOR_COLOR, CONNECTOR_SELECTED, previewColors, type StickyColor } from './palette';
 import { SelectionToolbar } from './toolbar/SelectionToolbar';
@@ -52,8 +59,8 @@ import { useHistory } from './useHistory';
 import { RenameWhiteboardModal } from './WhiteboardsPage';
 import './whiteboard.css';
 
-const nodeTypes = { shape: ShapeNode, sticky: StickyNode, text: TextNode, frame: FrameNode };
-const edgeTypes = { connector: ConnectorEdge };
+const nodeTypes = { shape: ShapeNode, sticky: StickyNode, text: TextNode, frame: FrameNode, mindmap: MindMapNode, issueCard: IssueCardNode };
+const edgeTypes = { connector: ConnectorEdge, mindmap: MindmapEdge };
 
 export function WhiteboardPage() {
   const id = Number(useParams().whiteboardId);
@@ -90,11 +97,14 @@ const isTyping = (t: EventTarget | null) =>
   t instanceof HTMLElement && (t.isContentEditable || t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT');
 
 /** Tipos que se editan con doble clic o Enter. */
-const EDITABLE = new Set(['shape', 'sticky', 'text', 'frame']);
+const EDITABLE = new Set(['shape', 'sticky', 'text', 'frame', 'mindmap']);
+
+/** Después de cualquier cambio estructural: tamaños automáticos y disposición de los mapas mentales. */
+const settle = (nodes: BoardNode[]) => layoutMindmaps(nodes.some((n) => autoSized(n) !== n) ? nodes.map(autoSized) : nodes);
 
 function Board({ board, onReload }: { board: Whiteboard; onReload: () => Promise<void> }) {
   const initial = useMemo(() => fromContent(board.content), []); // eslint-disable-line react-hooks/exhaustive-deps
-  const [nodes, setNodes] = useState<BoardNode[]>(initial.nodes);
+  const [nodes, setNodes] = useState<BoardNode[]>(() => settle(initial.nodes));
   const [edges, setEdges] = useState<BoardEdge[]>(initial.edges);
   const [tool, setTool] = useState<Tool>({ kind: 'select' });
   const [lastShape, setLastShape] = useState<ShapeKind>('process');
@@ -104,6 +114,9 @@ function Board({ board, onReload }: { board: Whiteboard; onReload: () => Promise
   const [busy, setBusy] = useState(false);
   const [viewportTick, setViewportTick] = useState(0);
   const [renaming, setRenaming] = useState(false);
+  const [issuesOpen, setIssuesOpen] = useState(false);
+  const [converting, setConverting] = useState<{ id: string; text: string } | null>(null);
+  const selectIssue = useSelectIssue();
   const rf = useReactFlow<BoardNode, BoardEdge>();
   const toast = useToast();
   const navigate = useNavigate();
@@ -129,11 +142,21 @@ function Board({ board, onReload }: { board: Whiteboard; onReload: () => Promise
     () => ({
       editingId,
       setEditingId,
-      updateNodeData: (id, patch) => setNodes((nds) => nds.map((n) => (n.id === id ? { ...n, data: { ...n.data, ...patch } } : n))),
+      updateNodeData: (id, patch) => setNodes((nds) => settle(nds.map((n) => (n.id === id ? { ...n, data: { ...n.data, ...patch } } : n)))),
       updateEdgeData: (id, patch) => setEdges((eds) => eds.map((e) => (e.id === id ? { ...e, data: { ...e.data, ...patch } } : e))),
       deleteEdge: (id) => setEdges((eds) => eds.filter((e) => e.id !== id)),
+      deleteNode: (id) => {
+        setNodes((nds) => settle(nds.filter((n) => n.id !== id)));
+        setEdges((eds) => eds.filter((e) => e.source !== id && e.target !== id));
+      },
+      addMindmap: (fromId, relation) => {
+        const id = newId('m');
+        setNodes((nds) => addMindmapNode(nds, fromId, relation, id)?.nodes ?? nds);
+        setEditingId(id);
+      },
+      openIssue: selectIssue,
     }),
-    [editingId]
+    [editingId, selectIssue]
   );
 
   // ---- Cambios de React Flow
@@ -158,10 +181,8 @@ function Board({ board, onReload }: { board: Whiteboard; onReload: () => Promise
 
     const resizedFrame = dims.some((c) => c.resizing === false && latest.current.nodes.find((n) => n.id === c.id)?.type === 'frame');
     setNodes((nds) => {
-      let next = changes.applyTo(nds);
-      // El texto suelto crece en alto con su contenido.
-      next = next.map((n) => (n.type === 'text' && n.height !== undefined ? { ...n, height: undefined } : n));
-      return resizedFrame ? reparent(next) : next;
+      const next = changes.applyTo(nds);
+      return settle(resizedFrame ? reparent(next) : next);
     });
   }, []);
 
@@ -172,7 +193,15 @@ function Board({ board, onReload }: { board: Whiteboard; onReload: () => Promise
     setLines({});
     const moved = new Set(dragged.map((n) => n.id));
     const hasFrame = dragged.some((n) => n.type === 'frame');
-    setNodes((nds) => reparent(nds, hasFrame ? undefined : moved));
+    setNodes((nds) => settle(reparent(nds, hasFrame ? undefined : moved)));
+  }, []);
+
+  /** Al borrar un nodo de mapa mental se borra su rama. */
+  const onBeforeDelete: OnBeforeDelete<BoardNode, BoardEdge> = useCallback(async ({ nodes: del, edges: delEdges }) => {
+    const all = latest.current.nodes;
+    const ids = new Set(del.map((n) => n.id));
+    for (const n of del) if (n.type === 'mindmap') for (const d of descendants(all, n.id)) ids.add(d);
+    return { nodes: all.filter((n) => ids.has(n.id)), edges: delEdges.filter((e) => !e.id.startsWith('mm-')) };
   }, []);
 
   const onConnect = useCallback((c: Connection) => {
@@ -214,11 +243,12 @@ function Board({ board, onReload }: { board: Whiteboard; onReload: () => Promise
         delete node.height;
       }
       if (tool.kind === 'frame') node = makeNode('frame', at);
+      if (tool.kind === 'mindmap') node = makeMindmapRoot(at);
       if (!node) return;
       const created = { ...node, selected: true };
       setNodes((nds) => {
         const next = sortForFlow([...nds.map((n) => (n.selected ? { ...n, selected: false } : n)), created]);
-        return reparent(next, created.type === 'frame' ? undefined : new Set([created.id]));
+        return settle(reparent(next, created.type === 'frame' ? undefined : new Set([created.id])));
       });
       setEdges((eds) => eds.map((e) => (e.selected ? { ...e, selected: false } : e)));
       if (created.type !== 'frame') setEditingId(created.id);
@@ -268,7 +298,7 @@ function Board({ board, onReload }: { board: Whiteboard; onReload: () => Promise
         delta = pointer.current ? { x: snap(pointer.current.x - center.x), y: snap(pointer.current.y - center.y) } : { x: GRID * 3, y: GRID * 3 };
       }
       const r = pasteInto(latest.current.nodes, latest.current.edges, clip, delta);
-      setNodes(r.nodes);
+      setNodes(settle(r.nodes));
       setEdges(r.edges);
     },
     []
@@ -312,11 +342,17 @@ function Board({ board, onReload }: { board: Whiteboard; onReload: () => Promise
         setTool({ kind: 'select' });
         setNodes((nds) => (nds.some((n) => n.selected) ? nds.map((n) => (n.selected ? { ...n, selected: false } : n)) : nds));
         setEdges((eds) => (eds.some((x) => x.selected) ? eds.map((x) => (x.selected ? { ...x, selected: false } : x)) : eds));
-      } else if (k === 'enter') {
+      } else if (k === 'enter' || k === 'tab' || k === 'f2') {
         const sel = latest.current.nodes.filter((n) => n.selected);
-        if (sel.length === 1 && EDITABLE.has(sel[0]!.type!)) {
+        const one = sel.length === 1 ? sel[0]! : undefined;
+        if (!one) return;
+        // Mapa mental: Tab = hijo, Enter = hermano (F2 edita). En el resto, Enter edita.
+        if (one.type === 'mindmap' && k !== 'f2') {
           e.preventDefault();
-          setEditingId(sel[0]!.id);
+          api.addMindmap(one.id, k === 'tab' ? 'child' : 'sibling');
+        } else if (k !== 'tab' && EDITABLE.has(one.type!)) {
+          e.preventDefault();
+          setEditingId(one.id);
         }
       } else if (k === 'v') setTool({ kind: 'select' });
       else if (k === 'h') setTool({ kind: 'hand' });
@@ -324,10 +360,81 @@ function Board({ board, onReload }: { board: Whiteboard; onReload: () => Promise
       else if (k === 'n') chooseTool({ kind: 'sticky', color: lastSticky });
       else if (k === 't') setTool({ kind: 'text' });
       else if (k === 'f') setTool({ kind: 'frame' });
+      else if (k === 'm') setTool({ kind: 'mindmap' });
+      else if (k === 'i') {
+        e.preventDefault(); // si no, la «i» acaba escrita en el buscador del panel
+        setIssuesOpen((o) => !o);
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [history, deleteSelection, paste, duplicate, chooseTool, lastShape, lastSticky]);
+  }, [history, deleteSelection, paste, duplicate, chooseTool, lastShape, lastSticky, api]);
+
+  // ---- Tarjetas de issues: se cargan todas de una vez y se refrescan al cambiar cualquier issue.
+  const issueIdsKey = useMemo(
+    () =>
+      [...new Set(nodes.filter((n) => n.type === 'issueCard').map((n) => (n.data as IssueCardData).issueId))]
+        .sort((a, b) => a - b)
+        .join(','),
+    [nodes]
+  );
+  const issueIds = useMemo(() => (issueIdsKey ? issueIdsKey.split(',').map(Number) : []), [issueIdsKey]);
+  const issuesQuery = useSearch({ issueIds, limit: 2000 }, issueIds.length > 0);
+  const issuesValue = useMemo(
+    () => ({ issues: new Map((issuesQuery.data ?? []).map((i) => [i.id, i])), loading: issuesQuery.isFetching }),
+    [issuesQuery.data, issuesQuery.isFetching]
+  );
+  const onBoardIssues = useMemo(() => new Set(issueIds), [issueIds]);
+
+  const addIssueCard = useCallback(
+    (issue: { id: number; key: string }, at?: { x: number; y: number }) => {
+      let pos = at;
+      if (!pos) {
+        const r = wrapper.current!.getBoundingClientRect();
+        const c = rf.screenToFlowPosition({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
+        const k = latest.current.nodes.filter((n) => n.type === 'issueCard').length % 6;
+        pos = { x: c.x + k * 24, y: c.y + k * 24 };
+      }
+      const node = { ...makeNode('issueCard', pos, { issueId: issue.id, issueKey: issue.key } satisfies IssueCardData), selected: true };
+      setNodes((nds) => settle(reparent(sortForFlow([...nds.map((n) => (n.selected ? { ...n, selected: false } : n)), node]), new Set([node.id]))));
+    },
+    [rf]
+  );
+
+  const onDrop = useCallback(
+    (e: ReactDragEvent) => {
+      const raw = e.dataTransfer.getData(ISSUE_DND_TYPE);
+      if (!raw) return;
+      e.preventDefault();
+      const issue = JSON.parse(raw) as { id: number; key: string };
+      addIssueCard(issue, rf.screenToFlowPosition({ x: e.clientX, y: e.clientY }));
+    },
+    [addIssueCard, rf]
+  );
+
+  /** Sustituye la forma o nota por la tarjeta de la issue creada (mismo id: conserva conectores). */
+  const replaceWithIssue = useCallback((nodeId: string, issue: Issue) => {
+    setNodes((nds) =>
+      settle(
+        nds.map((n) => {
+          if (n.id !== nodeId) return n;
+          const { height: _h, ...rest } = n;
+          return { ...rest, type: 'issueCard', width: 260, data: { issueId: issue.id, issueKey: issue.key } satisfies IssueCardData };
+        })
+      )
+    );
+  }, []);
+
+  const onNodeDoubleClick = useCallback(
+    (_e: ReactMouseEvent, n: BoardNode) => {
+      if (n.type === 'issueCard') {
+        const d = n.data as IssueCardData;
+        const key = issuesValue.issues.get(d.issueId)?.key ?? d.issueKey;
+        if (key) selectIssue(key);
+      } else if (EDITABLE.has(n.type!)) setEditingId(n.id);
+    },
+    [issuesValue, selectIssue]
+  );
 
   // ---- Exportar PNG
   const exportPng = useCallback(async () => {
@@ -361,7 +468,7 @@ function Board({ board, onReload }: { board: Whiteboard; onReload: () => Promise
     }
   }, [board.name, toast]);
 
-  const decoratedEdges = useMemo(() => edges.map(decorateEdge), [edges]);
+  const decoratedEdges = useMemo(() => [...mindmapEdges(nodes), ...edges.map(decorateEdge)], [edges, nodes]);
   const placing = tool.kind !== 'select' && tool.kind !== 'hand';
 
   const reload = async () => {
@@ -436,88 +543,114 @@ function Board({ board, onReload }: { board: Whiteboard; onReload: () => Promise
             </button>
           </div>
         )}
-        <div className={`wb-canvas ${placing ? 'wb-placing' : ''} ${tool.kind === 'hand' ? 'wb-hand' : ''}`} ref={wrapper}>
-          <ReactFlow<BoardNode, BoardEdge>
-            nodes={nodes}
-            edges={decoratedEdges}
-            nodeTypes={nodeTypes}
-            edgeTypes={edgeTypes}
-            onNodesChange={onNodesChange}
-            onEdgesChange={onEdgesChange}
-            onConnect={onConnect}
-            onConnectEnd={onConnectEnd}
-            onNodeDragStop={onNodeDragStop}
-            onNodeDoubleClick={(_e, n) => EDITABLE.has(n.type!) && setEditingId(n.id)}
-            onPaneClick={onPaneClick}
-            onMoveEnd={() => setViewportTick((t) => t + 1)}
-            onPointerMove={(e) => (pointer.current = rf.screenToFlowPosition({ x: e.clientX, y: e.clientY }))}
-            onPointerLeave={() => (pointer.current = null)}
-            isValidConnection={(c) => c.source !== c.target}
-            connectionMode={ConnectionMode.Loose}
-            connectionRadius={28}
-            defaultViewport={initial.viewport ?? { x: 0, y: 0, zoom: 1 }}
-            fitView={!initial.viewport && initial.nodes.length > 0}
-            fitViewOptions={{ padding: 0.2, maxZoom: 1 }}
-            minZoom={0.1}
-            maxZoom={3}
-            snapToGrid
-            snapGrid={[GRID, GRID]}
-            selectionOnDrag={tool.kind === 'select'}
-            selectionMode={SelectionMode.Full}
-            panOnDrag={tool.kind === 'hand' ? true : [1, 2]}
-            panOnScroll
-            zoomOnDoubleClick={false}
-            deleteKeyCode={['Backspace', 'Delete']}
-            multiSelectionKeyCode={['Shift', 'Meta', 'Control']}
-            elevateNodesOnSelect={false}
-            nodesDraggable={tool.kind === 'select'}
-            elementsSelectable={tool.kind === 'select'}
-            proOptions={{ hideAttribution: true }}
-            aria-label="Lienzo de la pizarra"
-          >
-            <Background variant={BackgroundVariant.Dots} gap={24} size={1.4} color="#cdd4df" />
-            <HelperLinesLayer lines={lines} />
-            <SelectionToolbar
-              selected={selectedNodes}
-              visible={!busy && !editingId && selectedNodes.length > 0}
-              onData={applyToSelection}
-              onAlign={(k) => setNodes((nds) => align(nds, selectedIds, k))}
-              onDistribute={(axis) => setNodes((nds) => distribute(nds, selectedIds, axis))}
-              onOrder={(front) => setNodes((nds) => reorder(nds, selectedIds, front))}
-              onDuplicate={duplicate}
-              onDelete={deleteSelection}
-            />
-            <MiniMap
-              pannable
-              zoomable
-              position="bottom-right"
-              className="wb-minimap"
-              nodeColor={(n) => previewColors(n.type ?? 'shape', (n.data as { color?: string }).color).fill}
-              nodeStrokeColor={(n) => previewColors(n.type ?? 'shape', (n.data as { color?: string }).color).stroke}
-              nodeBorderRadius={2}
-              maskColor="rgba(240, 243, 248, 0.7)"
-              ariaLabel="Minimapa"
-            />
-            <ZoomControls />
-          </ReactFlow>
-          <ToolRail
-            tool={tool}
-            onTool={chooseTool}
-            lastShape={lastShape}
-            lastSticky={lastSticky}
-            canUndo={history.canUndo}
-            canRedo={history.canRedo}
-            onUndo={history.undo}
-            onRedo={history.redo}
-          />
-          {nodes.length === 0 && (
-            <div className="wb-empty-hint">
-              Elige una herramienta a la izquierda y haz clic en el lienzo. <kbd>R</kbd> forma · <kbd>N</kbd> nota · <kbd>T</kbd> texto ·{' '}
-              <kbd>F</kbd> marco
+        <div className="wb-body">
+          <BoardIssuesContext.Provider value={issuesValue}>
+            <div
+              className={`wb-canvas ${placing ? 'wb-placing' : ''} ${tool.kind === 'hand' ? 'wb-hand' : ''}`}
+              ref={wrapper}
+              onDragOver={(e) => {
+                if (e.dataTransfer.types.includes(ISSUE_DND_TYPE)) {
+                  e.preventDefault();
+                  e.dataTransfer.dropEffect = 'copy';
+                }
+              }}
+              onDrop={onDrop}
+            >
+              <ReactFlow<BoardNode, BoardEdge>
+                nodes={nodes}
+                edges={decoratedEdges}
+                nodeTypes={nodeTypes}
+                edgeTypes={edgeTypes}
+                onNodesChange={onNodesChange}
+                onEdgesChange={onEdgesChange}
+                onConnect={onConnect}
+                onConnectEnd={onConnectEnd}
+                onNodeDragStop={onNodeDragStop}
+                onNodeDoubleClick={onNodeDoubleClick}
+                onBeforeDelete={onBeforeDelete}
+                onPaneClick={onPaneClick}
+                onMoveEnd={() => setViewportTick((t) => t + 1)}
+                onPointerMove={(e) => (pointer.current = rf.screenToFlowPosition({ x: e.clientX, y: e.clientY }))}
+                onPointerLeave={() => (pointer.current = null)}
+                isValidConnection={(c) => c.source !== c.target}
+                connectionMode={ConnectionMode.Loose}
+                connectionRadius={28}
+                defaultViewport={initial.viewport ?? { x: 0, y: 0, zoom: 1 }}
+                fitView={!initial.viewport && initial.nodes.length > 0}
+                fitViewOptions={{ padding: 0.2, maxZoom: 1 }}
+                minZoom={0.1}
+                maxZoom={3}
+                snapToGrid
+                snapGrid={[GRID, GRID]}
+                selectionOnDrag={tool.kind === 'select'}
+                selectionMode={SelectionMode.Full}
+                panOnDrag={tool.kind === 'hand' ? true : [1, 2]}
+                panOnScroll
+                zoomOnDoubleClick={false}
+                deleteKeyCode={['Backspace', 'Delete']}
+                multiSelectionKeyCode={['Shift', 'Meta', 'Control']}
+                elevateNodesOnSelect={false}
+                nodesDraggable={tool.kind === 'select'}
+                elementsSelectable={tool.kind === 'select'}
+                proOptions={{ hideAttribution: true }}
+                aria-label="Lienzo de la pizarra"
+              >
+                <Background variant={BackgroundVariant.Dots} gap={24} size={1.4} color="#cdd4df" />
+                <HelperLinesLayer lines={lines} />
+                <SelectionToolbar
+                  selected={selectedNodes}
+                  visible={!busy && !editingId && selectedNodes.length > 0}
+                  onData={applyToSelection}
+                  onAlign={(k) => setNodes((nds) => align(nds, selectedIds, k))}
+                  onDistribute={(axis) => setNodes((nds) => distribute(nds, selectedIds, axis))}
+                  onOrder={(front) => setNodes((nds) => reorder(nds, selectedIds, front))}
+                  onDuplicate={duplicate}
+                  onDelete={deleteSelection}
+                  onConvert={() => {
+                    const n = selectedNodes[0];
+                    if (n) setConverting({ id: n.id, text: String(n.data.label ?? n.data.text ?? '') });
+                  }}
+                />
+                <MiniMap
+                  pannable
+                  zoomable
+                  position="bottom-right"
+                  className="wb-minimap"
+                  nodeColor={(n) => previewColors(n.type ?? 'shape', (n.data as { color?: string }).color).fill}
+                  nodeStrokeColor={(n) => previewColors(n.type ?? 'shape', (n.data as { color?: string }).color).stroke}
+                  nodeBorderRadius={2}
+                  maskColor="rgba(240, 243, 248, 0.7)"
+                  ariaLabel="Minimapa"
+                />
+                <ZoomControls />
+              </ReactFlow>
+              <ToolRail
+                tool={tool}
+                onTool={chooseTool}
+                lastShape={lastShape}
+                lastSticky={lastSticky}
+                canUndo={history.canUndo}
+                canRedo={history.canRedo}
+                onUndo={history.undo}
+                onRedo={history.redo}
+                issuesOpen={issuesOpen}
+                onToggleIssues={() => setIssuesOpen((o) => !o)}
+              />
+              {nodes.length === 0 && (
+                <div className="wb-empty-hint">
+                  Elige una herramienta a la izquierda y haz clic en el lienzo. <kbd>R</kbd> forma · <kbd>N</kbd> nota · <kbd>T</kbd> texto ·{' '}
+                  <kbd>F</kbd> marco · <kbd>M</kbd> mapa mental · <kbd>I</kbd> issues
+                </div>
+              )}
+              {issuesOpen && <IssuesPanel onClose={() => setIssuesOpen(false)} onAdd={(i) => addIssueCard(i)} onBoard={onBoardIssues} />}
             </div>
-          )}
+          </BoardIssuesContext.Provider>
+          <IssueDrawer />
         </div>
       </div>
+      {converting && (
+        <ConvertToIssueModal text={converting.text} onClose={() => setConverting(null)} onCreated={(issue) => replaceWithIssue(converting.id, issue)} />
+      )}
       {renaming && <RenameWhiteboardModal board={board} onClose={() => setRenaming(false)} />}
     </BoardContext.Provider>
   );

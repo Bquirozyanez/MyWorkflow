@@ -12,6 +12,7 @@ import {
   ArrowUpToLine,
   Bold,
   Copy,
+  TicketPlus,
   Trash2,
 } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -29,12 +30,13 @@ interface Props {
   onOrder: (front: boolean) => void;
   onDuplicate: () => void;
   onDelete: () => void;
+  onConvert: () => void;
 }
 
 const FONT_LABELS: Record<FontSize, string> = { s: 'S', m: 'M', l: 'L', xl: 'XL' };
 
 /** Barra flotante sobre la selección: color, forma, tamaño de texto, alinear, orden, duplicar y borrar. */
-export function SelectionToolbar({ selected, visible, onData, onAlign, onDistribute, onOrder, onDuplicate, onDelete }: Props) {
+export function SelectionToolbar({ selected, visible, onData, onAlign, onDistribute, onOrder, onDuplicate, onDelete, onConvert }: Props) {
   const [popover, setPopover] = useState<'color' | 'shape' | null>(null);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -50,6 +52,8 @@ export function SelectionToolbar({ selected, visible, onData, onAlign, onDistrib
   const only = (t: string) => types.size === 1 && types.has(t as BoardNode['type']);
   const first = selected[0]!.data as Record<string, unknown>;
   const hasText = [...types].every((t) => t === 'shape' || t === 'sticky' || t === 'text');
+  const convertible = selected.length === 1 && hasText;
+  const onlyMindmap = only('mindmap');
   const fontSize = (first.fontSize as FontSize) ?? 'm';
 
   let colorButton: ReactNode = null;
@@ -143,7 +147,7 @@ export function SelectionToolbar({ selected, visible, onData, onAlign, onDistrib
             )}
           </>
         )}
-        {selected.length >= 2 && (
+        {selected.length >= 2 && !onlyMindmap && (
           <>
             <span className="wb-toolbar-sep" />
             <TbBtn label="Alinear a la izquierda" onClick={() => onAlign('left')} icon={<AlignStartVertical size={15} />} />
@@ -160,10 +164,22 @@ export function SelectionToolbar({ selected, visible, onData, onAlign, onDistrib
             )}
           </>
         )}
+        {convertible && (
+          <>
+            <span className="wb-toolbar-sep" />
+            <button className="wb-tb-btn wb-tb-label" onClick={onConvert} title="Crear una issue con este texto">
+              <TicketPlus size={15} /> Convertir en issue
+            </button>
+          </>
+        )}
         <span className="wb-toolbar-sep" />
-        <TbBtn label="Traer al frente" onClick={() => onOrder(true)} icon={<ArrowUpToLine size={15} />} />
-        <TbBtn label="Enviar atrás" onClick={() => onOrder(false)} icon={<ArrowDownToLine size={15} />} />
-        <TbBtn label="Duplicar" onClick={onDuplicate} icon={<Copy size={15} />} />
+        {!onlyMindmap && (
+          <>
+            <TbBtn label="Traer al frente" onClick={() => onOrder(true)} icon={<ArrowUpToLine size={15} />} />
+            <TbBtn label="Enviar atrás" onClick={() => onOrder(false)} icon={<ArrowDownToLine size={15} />} />
+            <TbBtn label="Duplicar" onClick={onDuplicate} icon={<Copy size={15} />} />
+          </>
+        )}
         <TbBtn label="Eliminar" onClick={onDelete} icon={<Trash2 size={15} />} />
       </div>
     </NodeToolbar>

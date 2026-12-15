@@ -1,4 +1,4 @@
-import { Frame, Hand, MousePointer2, Redo2, Shapes, StickyNote, Type, Undo2 } from 'lucide-react';
+import { Frame, Hand, MousePointer2, Network, Redo2, Shapes, StickyNote, Ticket, Type, Undo2 } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { shapePath } from '../nodes/BasicNodes';
 import { SHAPE_KINDS, SHAPE_LABELS, type ShapeKind } from '../model';
@@ -10,7 +10,8 @@ export type Tool =
   | { kind: 'shape'; shape: ShapeKind }
   | { kind: 'sticky'; color: StickyColor }
   | { kind: 'text' }
-  | { kind: 'frame' };
+  | { kind: 'frame' }
+  | { kind: 'mindmap' };
 
 interface Props {
   tool: Tool;
@@ -21,13 +22,15 @@ interface Props {
   canRedo: boolean;
   onUndo: () => void;
   onRedo: () => void;
-  /** Herramientas extra (fases siguientes: mapa mental, issues, Gantt). */
+  issuesOpen: boolean;
+  onToggleIssues: () => void;
+  /** Herramientas extra (Gantt). */
   extra?: ReactNode;
 }
 
 const mod = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl+';
 
-export function ToolRail({ tool, onTool, lastShape, lastSticky, canUndo, canRedo, onUndo, onRedo, extra }: Props) {
+export function ToolRail({ tool, onTool, lastShape, lastSticky, canUndo, canRedo, onUndo, onRedo, issuesOpen, onToggleIssues, extra }: Props) {
   const [flyout, setFlyout] = useState<'shape' | 'sticky' | null>(null);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -114,6 +117,12 @@ export function ToolRail({ tool, onTool, lastShape, lastSticky, canUndo, canRedo
       </RailButton>
       <RailButton active={tool.kind === 'frame'} label="Marco" shortcut="F" onClick={() => onTool({ kind: 'frame' })}>
         <Frame size={18} />
+      </RailButton>
+      <RailButton active={tool.kind === 'mindmap'} label="Mapa mental" shortcut="M" onClick={() => onTool({ kind: 'mindmap' })}>
+        <Network size={18} />
+      </RailButton>
+      <RailButton active={issuesOpen} label="Issues" shortcut="I" onClick={onToggleIssues}>
+        <Ticket size={18} />
       </RailButton>
       {extra}
       <span className="wb-rail-sep" />

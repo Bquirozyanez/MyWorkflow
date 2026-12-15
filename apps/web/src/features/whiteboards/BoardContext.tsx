@@ -9,6 +9,11 @@ export interface BoardApi {
   updateNodeData: (id: string, patch: Record<string, unknown>) => void;
   updateEdgeData: (id: string, patch: Record<string, unknown>) => void;
   deleteEdge: (id: string) => void;
+  deleteNode: (id: string) => void;
+  /** Mapa mental: añade un hijo o un hermano y lo deja en edición. */
+  addMindmap: (fromId: string, relation: 'child' | 'sibling') => void;
+  /** Tarjetas de issue: abre el detalle en el panel lateral. */
+  openIssue: (key: string) => void;
 }
 
 export const BoardContext = createContext<BoardApi | null>(null);

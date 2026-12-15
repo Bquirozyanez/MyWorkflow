@@ -210,6 +210,8 @@ export const searchQuerySchema = z.object({
   /** true = con story points; false = sin estimar. */
   estimated: z.boolean().optional(),
   text: z.string().max(200).optional(),
+  /** Issues concretas por id (tarjetas de las pizarras). Incluye proyectos archivados. */
+  issueIds: z.array(z.number().int().positive()).max(2000).optional(),
   sort: z
     .object({ field: z.enum(SEARCH_SORT_FIELDS), dir: z.enum(['asc', 'desc']).default('asc') })
     .optional(),

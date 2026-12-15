@@ -32,6 +32,19 @@ describe('búsqueda de issues', () => {
     expect(search({ projectKeys: ['NOEXISTE'] })).toEqual([]);
   });
 
+  it('issues concretas por id (tarjetas de pizarra), también de proyectos archivados', () => {
+    const { ctx, mk, search } = setup();
+    const w1 = mk('WEB', 'w1');
+    mk('WEB', 'w2');
+    const a1 = mk('APP', 'a1');
+    expect(search({ issueIds: [w1.id, a1.id] })).toEqual(['a1', 'w1']);
+    setProjectArchived(ctx, 'APP', true);
+    expect(search({ issueIds: [w1.id, a1.id] })).toEqual(['a1', 'w1']);
+    expect(search({ issueIds: [w1.id, a1.id], types: ['bug'] })).toEqual([]);
+    expect(search({ issueIds: [] })).toEqual([]);
+    expect(search({ issueIds: [99999] })).toEqual([]);
+  });
+
   it('combina tipos, prioridades y etiquetas (OR dentro, AND entre criterios)', () => {
     const { mk, search } = setup();
     mk('WEB', 'bug alto', { type: 'bug', priority: 'high', labels: ['ui'] });

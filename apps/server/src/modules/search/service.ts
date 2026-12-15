@@ -31,8 +31,12 @@ export function buildSearchSql(db: DB, rawQuery: SearchQuery, sctx: SearchContex
     const ids = q.projectKeys.map((k) => findProjectRowByKey(db, k)?.id).filter((x): x is number => x != null);
     if (!ids.length) add('0');
     else add(`i.project_id IN (${placeholders(ids.length)})`, ...ids);
-  } else {
+  } else if (!q.issueIds) {
     add('p.archived_at IS NULL');
+  }
+  if (q.issueIds) {
+    if (!q.issueIds.length) add('0');
+    else add(`i.id IN (${placeholders(q.issueIds.length)})`, ...q.issueIds);
   }
   if (q.types?.length) add(`i.type IN (${placeholders(q.types.length)})`, ...q.types);
   if (q.priorities?.length) add(`i.priority IN (${placeholders(q.priorities.length)})`, ...q.priorities);

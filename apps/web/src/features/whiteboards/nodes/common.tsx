@@ -1,7 +1,6 @@
 import { Handle, NodeResizer, Position } from '@xyflow/react';
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import { useBoard } from '../BoardContext';
-import { snap } from '../model';
 
 /** Cuatro puntos de anclaje (modo de conexión libre: cualquiera sirve de origen o destino). */
 export function Handles() {
@@ -39,19 +38,29 @@ interface EditableTextProps {
   style?: CSSProperties;
   /** Una sola línea (títulos de marco): Enter confirma. */
   singleLine?: boolean;
+  /**
+   * Teclas especiales mientras se edita (mapa mental: Tab = hijo, Enter = hermano). Si devuelve
+   * true, la tecla se da por atendida: el texto ya se confirmó con `onCommit`.
+   */
+  onKey?: (e: KeyboardEvent<HTMLTextAreaElement>, draft: string) => boolean;
+  /** Al terminar de editar con el texto vacío (el mapa mental borra la idea). */
+  onEmpty?: () => void;
 }
 
 /**
  * Texto de un elemento. Se edita con doble clic (o Enter con el elemento seleccionado): aparece un
  * textarea que confirma al perder el foco; Escape también confirma (Miro hace lo mismo).
  */
-export function EditableText({ nodeId, value, onCommit, placeholder, className, style, singleLine }: EditableTextProps) {
+export function EditableText({ nodeId, value, onCommit, placeholder, className, style, singleLine, onKey, onEmpty }: EditableTextProps) {
   const { editingId, setEditingId } = useBoard();
   const editing = editingId === nodeId;
   const [draft, setDraft] = useState(value);
   const ref = useRef<HTMLTextAreaElement>(null);
+  /** Una tecla especial ya confirmó el texto: el blur posterior no debe hacer nada. */
+  const handled = useRef(false);
 
   useEffect(() => {
+    handled.current = false;
     if (editing) setDraft(value);
     // Solo al entrar en edición.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -68,7 +77,7 @@ export function EditableText({ nodeId, value, onCommit, placeholder, className, 
       if (!el) return;
       el.focus();
       if (document.activeElement === el) el.select();
-      else if (tries++ < 10) raf = requestAnimationFrame(focus);
+      else if (tries++ < 30) raf = requestAnimationFrame(focus);
     };
     focus();
     return () => cancelAnimationFrame(raf);
@@ -82,7 +91,9 @@ export function EditableText({ nodeId, value, onCommit, placeholder, className, 
   }, [draft, editing]);
 
   const finish = () => {
-    if (draft !== value) onCommit(draft);
+    if (handled.current) return;
+    if (onEmpty && !draft.trim()) onEmpty();
+    else if (draft !== value) onCommit(draft);
     setEditingId(null);
   };
 
@@ -98,6 +109,11 @@ export function EditableText({ nodeId, value, onCommit, placeholder, className, 
         onBlur={finish}
         onKeyDown={(e) => {
           e.stopPropagation();
+          if (onKey?.(e, draft)) {
+            handled.current = true;
+            e.preventDefault();
+            return;
+          }
           if (e.key === 'Escape' || (e.key === 'Enter' && (singleLine || e.metaKey || e.ctrlKey))) {
             e.preventDefault();
             (e.target as HTMLTextAreaElement).blur();
@@ -113,5 +129,3 @@ export function EditableText({ nodeId, value, onCommit, placeholder, className, 
     </div>
   );
 }
-
-export const snapSize = (w: number, h: number) => ({ width: Math.max(snap(w), 8), height: Math.max(snap(h), 8) });

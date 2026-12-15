@@ -120,10 +120,27 @@ export function sortForFlow<T extends { id: string; type?: string; parentId?: st
 
 // ---- Conversión documento ⇄ React Flow
 
+/**
+ * Tipos cuyo tamaño sale del contenido: el mapa mental en ancho y alto; el texto y las tarjetas de
+ * issue solo en alto (el ancho se puede ajustar). Se guarda el tamaño medido (para la miniatura),
+ * pero en el lienzo no se fija.
+ */
+export function autoSized(n: BoardNode): BoardNode {
+  if (n.type === 'mindmap' && (n.width !== undefined || n.height !== undefined)) {
+    const { width: _w, height: _h, ...rest } = n;
+    return rest as BoardNode;
+  }
+  if ((n.type === 'text' || n.type === 'issueCard') && n.height !== undefined) {
+    const { height: _h, ...rest } = n;
+    return rest as BoardNode;
+  }
+  return n;
+}
+
 export function fromContent(content: WhiteboardContent): { nodes: BoardNode[]; edges: BoardEdge[]; viewport?: Viewport } {
   const nodes = sortForFlow(
     content.nodes.map(
-      (n): BoardNode => ({
+      (n): BoardNode => autoSized({
         id: n.id,
         type: n.type,
         position: n.position,
