@@ -17,8 +17,9 @@ import {
   type OpenDialogOptions,
   type SaveDialogOptions,
 } from 'electron';
-import { copyDatabase, DatabaseFileError, inspectDatabaseFile } from '../../server/src/db/backup';
+import { autoBackupsDir, copyDatabase, DatabaseFileError, inspectDatabaseFile } from '../../server/src/db/backup';
 import { startServer, type RunningServer } from '../../server/src/server';
+import { showBackupNotice } from './backupNotice';
 import { buildMenu } from './menu';
 import { loadWindowState, trackWindowState } from './windowState';
 
@@ -57,7 +58,7 @@ async function main(): Promise<void> {
     version: '',
     copyright: 'Gestor de proyectos local y personal.',
   });
-  buildMenu({ exportBackup, importDatabase, showDataFolder });
+  buildMenu({ exportBackup, importDatabase, showDataFolder, showAutoBackups });
 
   const seedDemo = await firstRunSetup();
   if (seedDemo === null) {
@@ -121,7 +122,10 @@ function createWindow(): void {
   if (state.maximized) win.maximize();
   trackWindowState(win);
 
-  win.once('ready-to-show', () => win.show());
+  win.once('ready-to-show', () => {
+    win.show();
+    notifyMigrationBackup();
+  });
   win.on('closed', () => {
     if (mainWindow === win) mainWindow = null;
   });
@@ -140,6 +144,11 @@ function createWindow(): void {
   });
 
   void win.loadURL(origin);
+}
+
+/** Si este arranque del servidor migró la base de datos, avisa de dónde quedó la copia previa. */
+function notifyMigrationBackup(): void {
+  if (mainWindow && server?.migrationBackup) showBackupNotice(mainWindow, server.migrationBackup);
 }
 
 // ─── Menú Archivo ─────────────────────────────────────────────────────────────
@@ -204,8 +213,10 @@ async function importDatabase(): Promise<void> {
     dialog.showErrorBox('No se pudo abrir la base de datos importada', `${errorMessage(err)}\n\nSe han restaurado los datos anteriores.`);
   }
   for (const win of BrowserWindow.getAllWindows()) if (win !== mainWindow) win.close();
-  if (mainWindow) void mainWindow.loadURL(server.url);
-  else createWindow();
+  if (mainWindow) {
+    void mainWindow.loadURL(server.url);
+    notifyMigrationBackup();
+  } else createWindow();
 }
 
 async function showDataFolder(): Promise<void> {
@@ -214,12 +225,18 @@ async function showDataFolder(): Promise<void> {
   else await shell.openPath(dataDir);
 }
 
+async function showAutoBackups(): Promise<void> {
+  const dir = autoBackupsDir(dbFile);
+  fs.mkdirSync(dir, { recursive: true });
+  await shell.openPath(dir);
+}
+
 async function pickDatabaseFile(): Promise<string | null> {
   const result = await showOpenDialog({
     title: 'Elegir base de datos de MyWorkflow',
     properties: ['openFile'],
     filters: [
-      { name: 'Base de datos de MyWorkflow', extensions: ['db', 'sqlite', 'sqlite3'] },
+      { name: 'Base de datos de MyWorkflow', extensions: ['db', 'sqlite', 'sqlite3', 'bak'] },
       { name: 'Todos los archivos', extensions: ['*'] },
     ],
   });

@@ -78,7 +78,7 @@ MyWorkflow también se puede usar como aplicación normal (`MyWorkflow.app` / `M
 
 - **macOS**: abre el `.dmg` y arrastra **MyWorkflow** a **Aplicaciones**. La app no está firmada con un certificado de Apple: si la descargaste de internet (por ejemplo, si te la envió otra persona), la primera vez macOS la bloqueará; ve a **Ajustes del Sistema → Privacidad y seguridad** y pulsa **Abrir igualmente**. Después se abre con normalidad.
 - **Windows**: ejecuta el instalador. Si SmartScreen avisa, pulsa **Más información → Ejecutar de todas formas**.
-- Para actualizar, instala la versión nueva encima: los datos se conservan y la base de datos se migra sola.
+- Para actualizar, instala la versión nueva encima: los datos se conservan y la base de datos se migra sola (antes se guarda una copia automática; ver abajo).
 
 ### Datos de la app de escritorio
 
@@ -89,14 +89,15 @@ MyWorkflow también se puede usar como aplicación normal (`MyWorkflow.app` / `M
 - Es **independiente** de la de `npm run dev` / `npm start` (`data/`): los cambios en una no aparecen en la otra.
 - Menú **Archivo**:
   - **Exportar copia de seguridad…**: guarda una copia completa (`.db`) donde elijas.
-  - **Importar base de datos…**: reemplaza los datos de la app por los de un archivo `.db`; antes guarda una copia de los actuales en la subcarpeta `copias`.
+  - **Importar base de datos…**: reemplaza los datos de la app por los de un archivo `.db` o de una copia automática `.bak`; antes guarda una copia de los actuales en la subcarpeta `copias`.
   - **Mostrar carpeta de datos**: abre la carpeta en Finder o en el Explorador.
+  - **Mostrar copias automáticas**: abre la subcarpeta `backups`, con las copias guardadas antes de cada actualización de la base de datos (se conservan las 5 más recientes).
 
 ## Datos
 
 - La base de datos está en `data/myworkflow.db` (fuera del control de versiones). Para hacer una copia de seguridad, para el servidor y copia ese archivo.
 - La primera vez que arranca, con una base de datos nueva, se crea el proyecto de ejemplo **DEMO** (tres sprints cerrados con historial, uno activo y uno futuro; versiones v1.0 publicada, v1.1 y v1.2; filtros guardados y el dashboard «Mi dashboard») y un pequeño proyecto **CASA**.
-- Al actualizar a una versión nueva, la base de datos se migra sola al arrancar y **conserva tus datos**. Si quieres ver los datos de ejemplo nuevos (por ejemplo el historial de sprints, las versiones o el dashboard), usa `npm run db:reset`, que **borra todo lo demás**.
+- Al actualizar a una versión nueva, la base de datos se migra sola al arrancar y **conserva tus datos**; antes guarda una copia en la subcarpeta `backups` de la carpeta de datos (las 5 más recientes). Si quieres ver los datos de ejemplo nuevos (por ejemplo el historial de sprints, las versiones o el dashboard), usa `npm run db:reset`, que **borra todo lo demás**.
 - Para una copia de seguridad completa en un solo archivo también puedes usar **Projects → Importar / exportar → Exportar todo a JSON**.
 - Comandos útiles (iguales en macOS y Windows):
 

@@ -4,6 +4,7 @@ export interface MenuActions {
   exportBackup(): Promise<void>;
   importDatabase(): Promise<void>;
   showDataFolder(): Promise<void>;
+  showAutoBackups(): Promise<void>;
 }
 
 /** Menú de la aplicación en español (en macOS, el menú Editar es necesario para copiar y pegar). */
@@ -38,6 +39,7 @@ export function buildMenu(actions: MenuActions): void {
         { label: 'Importar base de datos…', click: () => void actions.importDatabase() },
         { type: 'separator' },
         { label: 'Mostrar carpeta de datos', click: () => void actions.showDataFolder() },
+        { label: 'Mostrar copias automáticas', click: () => void actions.showAutoBackups() },
         { type: 'separator' },
         isMac ? { role: 'close', label: 'Cerrar ventana' } : { role: 'quit', label: 'Salir' },
       ],

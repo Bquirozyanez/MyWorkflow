@@ -1,7 +1,7 @@
 import type { AddressInfo } from 'node:net';
 import type { FastifyInstance } from 'fastify';
 import { buildApp } from './app';
-import { openDatabase, type DB } from './db/connection';
+import { openDatabaseWithBackup, type DB } from './db/connection';
 import { DEFAULT_USER_ID } from './lib/context';
 import { isDatabaseEmpty, isFirstRun, markInitialized, seedDemo } from './seed/demo';
 
@@ -27,16 +27,19 @@ export interface RunningServer {
   url: string;
   /** El demo se creó en este arranque. */
   seeded: boolean;
+  /** Copia de la base de datos guardada antes de migrarla en este arranque, o null si no hizo falta. */
+  migrationBackup: string | null;
   close(): Promise<void>;
 }
 
 /**
- * Abre la base de datos (aplicando migraciones), crea el demo en el primer arranque y escucha.
+ * Abre la base de datos (aplicando migraciones, con copia previa si ya tenía datos), crea el demo en
+ * el primer arranque y escucha.
  * Lo usan `index.ts` (npm run dev / npm start) y la app de escritorio (Electron).
  */
 export async function startServer(opts: StartServerOptions): Promise<RunningServer> {
   const host = opts.host ?? '127.0.0.1';
-  const db = openDatabase(opts.dbFile, opts.migrationsDir);
+  const { db, backupPath } = await openDatabaseWithBackup(opts.dbFile, opts.migrationsDir);
   try {
     // El demo solo se crea la primera vez que se inicializa la base de datos: si después borras todos
     // los proyectos, no vuelve a aparecer. `PRAGMA user_version` marca que ya se inicializó.
@@ -65,6 +68,7 @@ export async function startServer(opts: StartServerOptions): Promise<RunningServ
       port,
       url: `http://${host === '0.0.0.0' ? '127.0.0.1' : host}:${port}`,
       seeded,
+      migrationBackup: backupPath,
       async close() {
         if (closed) return;
         closed = true;
