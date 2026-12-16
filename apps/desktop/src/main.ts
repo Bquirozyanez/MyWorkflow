@@ -17,7 +17,10 @@ import {
   type OpenDialogOptions,
   type SaveDialogOptions,
 } from 'electron';
+import { developerCredit, type Language } from '@myworkflow/shared';
 import { autoBackupsDir, copyDatabase, DatabaseFileError, inspectDatabaseFile } from '../../server/src/db/backup';
+import { DEFAULT_USER_ID } from '../../server/src/lib/context';
+import { getSettings } from '../../server/src/modules/users/service';
 import { startServer, type RunningServer } from '../../server/src/server';
 import { showBackupNotice } from './backupNotice';
 import { buildMenu } from './menu';
@@ -52,13 +55,8 @@ if (!app.requestSingleInstanceLock()) {
 }
 
 async function main(): Promise<void> {
-  app.setAboutPanelOptions({
-    applicationName: APP_NAME,
-    applicationVersion: app.getVersion(),
-    version: '',
-    copyright: 'Gestor de proyectos local y personal.',
-  });
-  buildMenu({ exportBackup, importDatabase, showDataFolder, showAutoBackups });
+  setAboutPanel('default');
+  buildMenu({ exportBackup, importDatabase, showDataFolder, showAutoBackups, showAbout });
 
   const seedDemo = await firstRunSetup();
   if (seedDemo === null) {
@@ -223,6 +221,29 @@ async function showDataFolder(): Promise<void> {
   fs.mkdirSync(dataDir, { recursive: true });
   if (fs.existsSync(dbFile)) shell.showItemInFolder(dbFile);
   else await shell.openPath(dataDir);
+}
+
+/** «Acerca de»: el crédito sigue el idioma elegido en el menú del perfil (el predeterminado, en inglés). */
+function setAboutPanel(language: Language): void {
+  const es = language === 'es';
+  app.setAboutPanelOptions({
+    applicationName: APP_NAME,
+    applicationVersion: app.getVersion(),
+    version: '',
+    copyright: es ? 'Gestor de proyectos local y personal.' : 'A local, personal project manager.',
+    credits: developerCredit(language),
+  });
+}
+
+function showAbout(): void {
+  let language: Language = 'default';
+  try {
+    if (server) language = getSettings(server.db, DEFAULT_USER_ID).language;
+  } catch {
+    // Sin ajustes legibles: se muestra en el idioma predeterminado.
+  }
+  setAboutPanel(language);
+  app.showAboutPanel();
 }
 
 async function showAutoBackups(): Promise<void> {

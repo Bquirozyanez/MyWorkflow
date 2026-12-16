@@ -116,5 +116,11 @@ export const WHITEBOARD_MAX_BYTES = 5 * 1024 * 1024;
 /** 'default' = español con los términos del tracker en inglés (como siempre); 'es' = todo en español. */
 export const LANGUAGES = ['default', 'es', 'en'] as const;
 export type Language = (typeof LANGUAGES)[number];
+
+/** Crédito del autor (menú del perfil y «Acerca de» del escritorio): en español solo con el idioma `es`; el predeterminado va en inglés. */
+export const DEVELOPER_NAME = 'Benjamin Quiroz';
+export function developerCredit(language: Language): string {
+  return language === 'es' ? `Desarrollado por ${DEVELOPER_NAME}` : `Developed by ${DEVELOPER_NAME}`;
+}
 export const THEMES = ['light', 'dark'] as const;
 export type Theme = (typeof THEMES)[number];

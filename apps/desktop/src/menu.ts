@@ -5,6 +5,7 @@ export interface MenuActions {
   importDatabase(): Promise<void>;
   showDataFolder(): Promise<void>;
   showAutoBackups(): Promise<void>;
+  showAbout(): void;
 }
 
 /** Menú de la aplicación en español (en macOS, el menú Editar es necesario para copiar y pegar). */
@@ -19,7 +20,7 @@ export function buildMenu(actions: MenuActions): void {
           {
             label: name,
             submenu: [
-              { role: 'about', label: `Acerca de ${name}` },
+              { label: `Acerca de ${name}`, click: () => actions.showAbout() },
               { type: 'separator' },
               { role: 'services', label: 'Servicios' },
               { type: 'separator' },
@@ -87,7 +88,7 @@ export function buildMenu(actions: MenuActions): void {
     },
     ...(isMac
       ? []
-      : [{ label: 'Ayuda', submenu: [{ role: 'about', label: `Acerca de ${name}` }] } satisfies MenuItemConstructorOptions]),
+      : [{ label: 'Ayuda', submenu: [{ label: `Acerca de ${name}`, click: () => actions.showAbout() }] } satisfies MenuItemConstructorOptions]),
   ];
 
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));

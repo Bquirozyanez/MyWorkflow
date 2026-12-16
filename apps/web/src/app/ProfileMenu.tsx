@@ -1,4 +1,4 @@
-import type { Language, Theme, User } from '@myworkflow/shared';
+import { developerCredit, type Language, type Theme, type User } from '@myworkflow/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { Check, Moon, Pencil, Sun } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
@@ -160,6 +160,7 @@ export function ProfileMenu({ user }: { user: User | null }) {
               <span className="spacer">{t.label}</span>
             </button>
           ))}
+          <div className={styles.profileCredit}>{developerCredit(language)}</div>
         </div>
       )}
     </div>
